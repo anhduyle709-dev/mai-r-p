@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoxelCraft – Minecraft Mini</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="overlay" class="screen">
+ <div class="panel hero">
+  <div class="logo">VOXEL<span>CRAFT</span></div>
+  <p class="eyebrow">THẾ GIỚI KHỐI VUÔNG • PHIÊN BẢN WEB</p>
+  <h1>Cuộc phiêu lưu<br><em>bắt đầu từ đây.</em></h1>
+  <p class="desc">Xây dựng, khám phá, sinh tồn giữa thế giới được tạo ngẫu nhiên.</p>
+  <label class="mode-select">CHỌN CHẾ ĐỘ
+   <select id="mode"><option value="survival">Sinh tồn – Survival</option><option value="creative">Sáng tạo – Creative</option></select>
+  </label>
+  <button id="start" class="primary">▶ VÀO THẾ GIỚI</button>
+  <div class="controls-note">WASD di chuyển · Chuột nhìn · Space nhảy/bay · E túi đồ</div>
+ </div>
+</div>
+<div id="hud" class="hidden">
+ <div class="top-left"><div class="brand">VOXEL<span>CRAFT</span></div><div id="modeLabel" class="mode-pill">SINH TỒN</div><div id="coords">X 0 Y 0 Z 0</div></div>
+ <div class="status"><div id="health" class="hearts">❤ ❤ ❤ ❤ ❤ ❤ ❤ ❤ ❤ ❤</div><div id="hunger">🍗 🍗 🍗 🍗 🍗 🍗 🍗 🍗 🍗 🍗</div></div>
+ <div id="target" class="target"></div>
+ <div id="crosshair">＋</div>
+ <div id="hotbar" class="hotbar"></div>
+ <div class="hint">WASD di chuyển · Space nhảy · Chuột trái phá/đánh · Chuột phải đặt · E túi đồ · 1–9 chọn khối</div>
+</div>
+<div id="pause" class="screen hidden"><div class="panel small"><h2>Đang tạm dừng</h2><button id="resume" class="primary">TIẾP TỤC</button><button id="save" class="secondary">LƯU THẾ GIỚI</button><button id="load" class="secondary">TẢI BẢN LƯU</button></div></div>
+<div id="inventory" class="screen hidden"><div class="panel inventory-panel"><button id="invClose" class="close">×</button><h2>Túi đồ</h2><p class="sub">Chọn vật phẩm để đưa vào ô đang chọn.</p><div id="invGrid" class="inv-grid"></div><div class="craft-head"><h3>Chế tạo nhanh</h3><button id="craft" class="secondary">CÔNG THỨC</button></div><div id="craftList" class="craft-list hidden"></div></div></div>
+<div id="toast"></div>
+<script type="module" src="./game.js"></script>
+</body></html>

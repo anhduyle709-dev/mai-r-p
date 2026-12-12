@@ -1,18 +1,30 @@
-# Minecraft Mini – GitHub Pages (bản không phụ thuộc thư mục assets)
+# VoxelCraft – Minecraft-inspired browser game
 
-Bản này nhúng trực tiếp cả 4 texture vào `index.html` và `game.js`, vì vậy không cần thư mục `assets` và sẽ không phát sinh 404 cho các ảnh texture.
+A GitHub Pages-ready 3D voxel sandbox built with Three.js.
 
-## Cách cập nhật GitHub
-1. Giải nén ZIP này.
-2. Mở repository GitHub của bạn.
-3. Xóa hoặc ghi đè `index.html`, `game.js`, `style.css`, `README.md` cũ bằng các file cùng tên trong ZIP.
-4. Đặt 4 file này ngay ở thư mục gốc repository (cùng cấp, không đặt trong thư mục con).
-5. Commit changes và chờ GitHub Pages deploy.
-6. Mở lại trang và nhấn `Ctrl + F5`.
+## Run
+Open `index.html` through a static web server, or publish the repository with GitHub Pages (Settings → Pages → Deploy from a branch → main / root).
 
-## Điều khiển
-- WASD: di chuyển; Space: nhảy; chuột: nhìn.
-- Chuột trái: phá khối; chuột phải: đặt khối.
-- Phím 1/2/3: chọn cỏ/đất/đá; Esc: thả chuột.
+## Controls
+- WASD: move
+- Mouse: look
+- Left click: mine blocks / attack mobs
+- Right click: place selected block
+- Space: jump (creative: fly up)
+- Shift: creative fly down
+- E: inventory and crafting
+- 1–9 or mouse wheel: hotbar
+- Escape: pause / release mouse
 
-Three.js được tải từ jsDelivr CDN nên cần Internet.
+## Features
+- Creative and survival modes
+- Procedurally generated voxel terrain, trees, ores and water
+- Pixel-art block textures generated locally in the browser; the four supplied textures are embedded in `game.js`
+- White block selection outline
+- Hotbar, inventory, crafting recipes
+- Zombies, cows and pigs
+- Day/night lighting, shadows, fog, animated water shader
+- Local save button for the current world snapshot
+
+## Notes
+This is an expanding Minecraft-inspired prototype, not a complete clone of every official Minecraft feature. It currently has no online multiplayer, full crafting-table progression, portals, redstone, bosses, or complete survival food/armor systems. Three.js is loaded from jsDelivr and Google Fonts are optional; internet access is required for the 3D library.
