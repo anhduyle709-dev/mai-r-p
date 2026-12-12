@@ -1,36 +1,18 @@
-# Minecraft Mini (GitHub Pages)
+# Minecraft Mini – GitHub Pages (bản không phụ thuộc thư mục assets)
 
-Game Minecraft mini chạy trực tiếp trên trình duyệt bằng Three.js. Dự án dùng 4 texture do bạn cung cấp.
+Bản này nhúng trực tiếp cả 4 texture vào `index.html` và `game.js`, vì vậy không cần thư mục `assets` và sẽ không phát sinh 404 cho các ảnh texture.
 
-## Chạy thử trên máy
-
-Vì game dùng JavaScript module, hãy chạy bằng một web server (không mở `index.html` trực tiếp bằng `file://`). Ví dụ với VS Code, cài extension **Live Server**, sau đó nhấn chuột phải `index.html` → **Open with Live Server**.
-
-## Đưa game lên GitHub Pages
-
-1. Tạo repository mới trên GitHub.
-2. Giải nén ZIP. Mở thư mục `minecraft-github`, sau đó upload **các file bên trong thư mục này** lên ngay thư mục gốc (root) của repository. Không upload nguyên thư mục `minecraft-github` thành một thư mục con.
-3. Kiểm tra repository có `index.html`, `game.js`, `style.css` và thư mục `assets` nằm cùng cấp. Trong `assets` phải có đủ `grass_top.webp`, `grass_side.jpg`, `dirt.webp`, `stone.webp`.
-4. Vào **Settings → Pages**.
-5. Trong **Build and deployment**, chọn **Deploy from a branch**.
-6. Chọn branch `main`, thư mục `/(root)`, rồi nhấn **Save**.
-7. Đợi GitHub Pages xuất bản trang và mở đường dẫn được hiển thị trong phần Pages.
+## Cách cập nhật GitHub
+1. Giải nén ZIP này.
+2. Mở repository GitHub của bạn.
+3. Xóa hoặc ghi đè `index.html`, `game.js`, `style.css`, `README.md` cũ bằng các file cùng tên trong ZIP.
+4. Đặt 4 file này ngay ở thư mục gốc repository (cùng cấp, không đặt trong thư mục con).
+5. Commit changes và chờ GitHub Pages deploy.
+6. Mở lại trang và nhấn `Ctrl + F5`.
 
 ## Điều khiển
+- WASD: di chuyển; Space: nhảy; chuột: nhìn.
+- Chuột trái: phá khối; chuột phải: đặt khối.
+- Phím 1/2/3: chọn cỏ/đất/đá; Esc: thả chuột.
 
-- `W A S D`: di chuyển
-- `Space`: nhảy
-- Di chuyển chuột: xoay camera
-- Chuột trái: phá khối đang ngắm
-- Chuột phải: đặt khối cạnh khối đang ngắm
-- `1`, `2`, `3`: chọn cỏ, đất, đá
-- `Esc`: thả chuột
-
-## Texture
-
-- `assets/grass_side.jpg`: mặt bên khối cỏ
-- `assets/grass_top.webp`: mặt trên khối cỏ
-- `assets/stone.webp`: khối đá
-- `assets/dirt.webp`: khối đất
-
-Three.js được tải từ jsDelivr CDN, nên cần kết nối Internet khi mở game.
+Three.js được tải từ jsDelivr CDN nên cần Internet.
