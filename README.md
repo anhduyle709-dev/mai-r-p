@@ -28,3 +28,7 @@ Open `index.html` through a static web server, or publish the repository with Gi
 
 ## Notes
 This is an expanding Minecraft-inspired prototype, not a complete clone of every official Minecraft feature. It currently has no online multiplayer, full crafting-table progression, portals, redstone, bosses, or complete survival food/armor systems. Three.js is loaded from jsDelivr and Google Fonts are optional; internet access is required for the 3D library.
+
+
+## Troubleshooting
+The HTML includes an import map for the `three` bare module specifier used internally by `PointerLockControls`, and an inline favicon so the browser does not request `/favicon.ico`.
