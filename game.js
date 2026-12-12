@@ -28,10 +28,11 @@ function tex(path) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const grassSide = new THREE.MeshLambertMaterial({ map: tex('assets/grass_side.jpg') });
-const grassTop = new THREE.MeshLambertMaterial({ map: tex('assets/grass_top.webp') });
-const dirt = new THREE.MeshLambertMaterial({ map: tex('assets/dirt.webp') });
-const stone = new THREE.MeshLambertMaterial({ map: tex('assets/stone.webp') });
+const assetUrl = (name) => new URL(`./assets/${name}`, import.meta.url).href;
+const grassSide = new THREE.MeshLambertMaterial({ map: tex(assetUrl('grass_side.jpg')) });
+const grassTop = new THREE.MeshLambertMaterial({ map: tex(assetUrl('grass_top.webp')) });
+const dirt = new THREE.MeshLambertMaterial({ map: tex(assetUrl('dirt.webp')) });
+const stone = new THREE.MeshLambertMaterial({ map: tex(assetUrl('stone.webp')) });
 const grassMaterials = [grassSide, grassSide, grassTop, dirt, grassSide, grassSide];
 const materials = { grass: grassMaterials, dirt, stone };
 const cubeGeo = new THREE.BoxGeometry(1, 1, 1);

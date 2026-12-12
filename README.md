@@ -9,11 +9,12 @@ Vì game dùng JavaScript module, hãy chạy bằng một web server (không m�
 ## Đưa game lên GitHub Pages
 
 1. Tạo repository mới trên GitHub.
-2. Upload toàn bộ file và thư mục trong dự án này, giữ nguyên thư mục `assets`.
-3. Vào **Settings → Pages**.
-4. Trong **Build and deployment**, chọn **Deploy from a branch**.
-5. Chọn branch `main`, thư mục `/(root)`, rồi nhấn **Save**.
-6. Đợi GitHub Pages xuất bản trang và mở đường dẫn được hiển thị trong phần Pages.
+2. Giải nén ZIP. Mở thư mục `minecraft-github`, sau đó upload **các file bên trong thư mục này** lên ngay thư mục gốc (root) của repository. Không upload nguyên thư mục `minecraft-github` thành một thư mục con.
+3. Kiểm tra repository có `index.html`, `game.js`, `style.css` và thư mục `assets` nằm cùng cấp. Trong `assets` phải có đủ `grass_top.webp`, `grass_side.jpg`, `dirt.webp`, `stone.webp`.
+4. Vào **Settings → Pages**.
+5. Trong **Build and deployment**, chọn **Deploy from a branch**.
+6. Chọn branch `main`, thư mục `/(root)`, rồi nhấn **Save**.
+7. Đợi GitHub Pages xuất bản trang và mở đường dẫn được hiển thị trong phần Pages.
 
 ## Điều khiển
 
