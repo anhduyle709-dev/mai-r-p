@@ -223,7 +223,7 @@ async function initTextures(){
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y += (sin(position.x*3.1+uWaterTime*1.35)+cos(position.z*2.7+uWaterTime*1.1))*0.012; vWaterPos=position.xz;');
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat waterFresnel=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.78,.88),waterFresnel*.48);\nfloat glint=pow(max(0.0,sin(vWaterPos.x*2.1+vWaterPos.y*1.7+uWaterTime*1.8)),22.0)*.10;\ndiffuseColor.rgb+=vec3(.65,.82,.92)*glint;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat waterFresnel=pow(1.0-abs(normalize(vViewPosition).z),3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.78,.88),waterFresnel*.48);\nfloat glint=pow(max(0.0,sin(vWaterPos.x*2.1+vWaterPos.y*1.7+uWaterTime*1.8)),22.0)*.10;\ndiffuseColor.rgb+=vec3(.65,.82,.92)*glint;');
   };
   waterMat.customProgramCacheKey=()=> 'voxelcraft-water-v1'; waterMat.needsUpdate=true;
  }
