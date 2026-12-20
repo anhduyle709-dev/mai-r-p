@@ -10,7 +10,7 @@ const filename = rawName.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_
 if (!prompt) throw new Error('Bạn chưa nhập mô tả model.');
 if (!filename) throw new Error('Tên file không hợp lệ.');
 
-const base = 'https://openapi.tripo3d.com/v3';
+const base = 'https://openapi.tripo3d.ai/v3';
 const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -18,7 +18,7 @@ console.log('Đang gửi yêu cầu tạo model tới Tripo...');
 const create = await fetch(`${base}/generation/text-to-model`, {
   method: 'POST',
   headers,
-  body: JSON.stringify({ prompt, model: 'v3.1-20260211', texture: true, pbr: true })
+  body: JSON.stringify({ prompt, model: 'v3.1-20260211' })
 });
 const created = await create.json();
 if (!create.ok || created.code !== 0 || !created.data?.task_id) {
