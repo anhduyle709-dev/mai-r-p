@@ -204,7 +204,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  renderer.render(scene,camera);}
 function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();controls.lock();}
 ui.start.onclick=()=>startGame();
-controls.addEventListener('lock',()=>{ui.help.classList.add('hidden');ui.pause.classList.add('hidden');});
+controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?.classList.add('hidden');});
 controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen){ui.pause.classList.remove('hidden');}});
 ui.resume.onclick=()=>controls.lock();
 ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,health,hunger,camera:[camera.position.x,camera.position.y,camera.position.z]};localStorage.setItem('voxel-world-save',JSON.stringify(data));toast('Đã lưu thế giới trên máy này');};
