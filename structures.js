@@ -62,7 +62,7 @@ export function createNaturalStructureGenerator(api) {
     for (let dz = -2; dz <= 2; dz++) put(x, y + 6, z + dz, wood);
     // A chimney and a little covered entrance make the silhouette easier to recognize.
     for (let yy = y + 3; yy <= y + 7; yy++) put(x + 2, yy, z - 2, 'cobble');
-    put(x + 2, y + 8, z - 2, 'campfire');
+    put(x + 2, y + 8, z - 2, 'torch');
     for (let dx = -2; dx <= 2; dx++) put(x + dx, y, z + 4, boards);
     for (const dx of [-2, 2]) {
       put(x + dx, y + 1, z + 4, 'fence');
@@ -93,7 +93,7 @@ export function createNaturalStructureGenerator(api) {
         put(x + dx, y + yy, z + dz + Math.sign(dz), 'sandstone');
         put(x + dx + Math.sign(dx), y + yy, z + dz + Math.sign(dz), 'sandstone');
       }
-      put(x + dx, y + 7, z + dz, 'cut_sandstone');
+      put(x + dx, y + 7, z + dz, 'sandstone');
     }
     for (let layer = 0; layer < 4; layer++) {
       const edge = 4 - layer;
@@ -105,7 +105,7 @@ export function createNaturalStructureGenerator(api) {
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
       if (Math.abs(dx) === 2 || Math.abs(dz) === 2) put(x + dx, y, z + dz, 'terracotta');
     }
-    put(x, y, z, 'blue_terracotta');
+    put(x, y, z, 'lapis_block');
     put(x, y + 1, z, 'chest');
     put(x - 2, y + 1, z - 2, 'chest');
     put(x + 2, y + 1, z - 2, 'chest');
@@ -132,7 +132,7 @@ export function createNaturalStructureGenerator(api) {
       }
     }
     put(x, y + 1, z + 3, 'door');
-    put(x - 1, y + 1, z - 1, 'cauldron');
+    put(x - 1, y + 1, z - 1, 'furnace');
     put(x + 1, y + 1, z - 1, 'chest');
     for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
       if (Math.abs(dx) === 4 || Math.abs(dz) === 4) put(x + dx, y + 4, z + dz, 'dark_oak_planks');
@@ -214,7 +214,7 @@ export function createNaturalStructureGenerator(api) {
     for (let layer = 0; layer < 3; layer++) {
       const edge = 4 - layer;
       for (let dx = -edge; dx <= edge; dx++) for (let dz = -edge; dz <= edge; dz++) {
-        if (Math.abs(dx) === edge || Math.abs(dz) === edge) put(x + dx, y + 6 + layer, z + dz, layer === 0 ? 'cherry_leaves' : 'cherry_planks');
+        if (Math.abs(dx) === edge || Math.abs(dz) === edge) put(x + dx, y + 6 + layer, z + dz, layer === 0 ? 'cherry_leaves' : 'planks');
       }
     }
     put(x, y + 2, z, 'chest');
@@ -235,7 +235,8 @@ export function createNaturalStructureGenerator(api) {
       put(x + 2, y + 2, z + dz, 'wool_red');
     }
     for (let dz = -1; dz <= 1; dz++) put(x, y + 3, z + dz, 'wool_white');
-    put(x, y + 1, z + 3, 'campfire');
+    put(x, y + 1, z + 3, 'cobble');
+    put(x, y + 2, z + 3, 'fire');
     for (const dx of [-3, 3]) {
       put(x + dx, y + 1, z + 2, 'oak_log');
       put(x + dx, y + 1, z - 2, 'oak_log');
@@ -260,7 +261,7 @@ export function createNaturalStructureGenerator(api) {
       if (dx < 1) put(x + dx, y + 6, z + 2, 'stone_bricks');
     }
     put(x, y + 1, z, 'chest');
-    put(x - 1, y + 2, z - 1, 'cobweb');
+    put(x - 1, y + 2, z - 1, 'web');
     put(x + 1, y + 2, z + 1, 'torch');
     put(x, y + 1, z + 3, 'stone_bricks');
   }
