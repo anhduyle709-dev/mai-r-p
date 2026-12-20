@@ -106,7 +106,7 @@ const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
 const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=-48, MAXY=64;
-let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false;
+let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false, activeVerticalBand=0;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
 let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const NETHER_OFFSET=100000;let dimension='overworld',returnPortal=null,portalGroup=null,portalFrame=null,portalCooldown=false,portalCharge=0,portalNotice=0,villageChunks=new Set();
@@ -217,6 +217,7 @@ function ensureChunks(){
   const key=(dimension==='nether'?'n:':'')+(cx+dx)+','+(cz+dz);if(!generatedChunks.has(key)){generateChunk(cx+dx,cz+dz);changed=true;}
  }
  if(center!==activeChunk){activeChunk=center;changed=true;}
+ const verticalBand=Math.floor(camera.position.y/16);if(verticalBand!==activeVerticalBand){activeVerticalBand=verticalBand;changed=true;}
  if(changed&&texturesReady)rebuildMeshes();
 }
 const cubeGeo=new THREE.BoxGeometry(1,1,1);
@@ -318,7 +319,7 @@ function createTorchInstances(type,arr){const red=type==='redstone_torch';for(co
  const max=red?3:4;for(let i=0;i<arr.length&&dynamicBlockLights.length<max;i+=Math.max(1,Math.ceil(arr.length/max))){const p=arr[i],light=new THREE.PointLight(red?0xff2424:0xffb85b,red?.55:.85,red?4.5:6,2);light.position.set(p.x+.5,p.y+.65,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
 function rebuildMeshes(){
  for(const m of Object.values(meshes)){world.remove(m);}for(const o of specialTorchObjects)world.remove(o);specialTorchObjects=[];for(const l of dynamicBlockLights)world.remove(l);dynamicBlockLights=[];for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
- const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[];for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)nearby.push(...set);}
+ const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[],minVisibleY=Math.floor(camera.position.y-18),maxVisibleY=Math.ceil(camera.position.y+24);for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)for(const key of set){const y=Number(key.split(',')[1]);if(y>=minVisibleY&&y<=maxVisibleY)nearby.push(key);}}
  const grouped=new Map(blockKeys.map(t=>[t,[]]));for(const key of nearby){const type=blocks.get(key);if(grouped.has(type)){const [x,y,z]=key.split(',').map(Number);grouped.get(type).push({x,y,z});}}
  for(const t of blockKeys){const arr=grouped.get(t)||[];if(!arr.length)continue;
   if(t==='torch'||t==='redstone_torch'){createTorchInstances(t,arr);continue;}if(t==='fire')continue;
