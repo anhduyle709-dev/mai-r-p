@@ -200,6 +200,12 @@ function nearbyCraftingTable(){
 function renderInventory(){ui.invGrid.innerHTML='';for(const t of blockKeys){const b=document.createElement('button');b.className='invitem';b.innerHTML=`<span class="swatch" style="--c:#${blockDefs[t].color.toString(16).padStart(6,'0')}"></span><b>${blockDefs[t].name}</b><small>${mode==='creative'?'∞':inventory[t]||0}</small>`;b.onclick=()=>{if(mode==='survival'&&(inventory[t]||0)<=0){toast('Bạn không có vật phẩm này');return;}hot[selected]=t;updateHotbar();ui.inventory.classList.add('hidden');invOpen=false;controls.lock();};ui.invGrid.append(b);}
  const recipes=[
   {name:'Ván gỗ ×4',in:{wood:1},out:{planks:4}},
+  {name:'Ván gỗ sồi ×4',in:{oak_log:1},out:{planks:4}},
+  {name:'Ván vân sam ×4',in:{spruce_log:1},out:{spruce_planks:4}},
+  {name:'Ván bạch dương ×4',in:{birch_log:1},out:{birch_planks:4}},
+  {name:'Ván gỗ rừng ×4',in:{jungle_log:1},out:{jungle_planks:4}},
+  {name:'Ván keo ×4',in:{acacia_log:1},out:{acacia_planks:4}},
+  {name:'Ván sồi đen ×4',in:{dark_oak_log:1},out:{dark_oak_planks:4}},
   {name:'Bàn chế tạo',in:{planks:4},out:{crafting_table:1}},
   {name:'Đá cuội',in:{stone:1},out:{cobble:1}},
   {name:'Gạch đá ×4',in:{stone:4},out:{stone_bricks:4},table:true},
