@@ -25,7 +25,7 @@ export function createDisasterSystem({THREE,scene,camera,get,put,del,rebuildMesh
   if(active===6&&spawn>.13){spawn=0;const q=p.clone().add(new THREE.Vector3((Math.random()-.5)*26,7+Math.random()*10,(Math.random()-.5)*26));particle(q,colors[6],.12,new THREE.Vector3(-2+Math.random()*4,-1,1),2);}
   if(active===7&&spawn>.2){spawn=0;const q=p.clone().add(new THREE.Vector3((Math.random()-.5)*22,14+Math.random()*10,10));particle(q,colors[7],.4,new THREE.Vector3((p.x-q.x)*.1,-9,(p.z-q.z)*.1),2,true);}
   for(let i=particles.length-1;i>=0;i--){const o=particles[i];o.life-=dt;o.mesh.position.addScaledVector(o.vel,dt);o.vel.y-=o.rock?4:1.5;o.mesh.material.opacity=Math.max(0,o.life/o.max);if(o.life<=0){scene.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.dispose();particles.splice(i,1);}}
-  if(active===2){camera.position.x+=quake;camera.position.z-=quake*.6;}if(time>24){status.textContent=names[active]+' kết thúc.';stop();}
+  // No per-frame camera translation: prevents cumulative drift during earthquakes.if(time>24){status.textContent=names[active]+' kết thúc.';stop();}
  }
  return {setEnabled,handleKey,update};
 }
