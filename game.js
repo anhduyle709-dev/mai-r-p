@@ -29,21 +29,33 @@ sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-55; sun.shadow.camera
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
 const clock = new THREE.Clock();
-const SIZE=44, HALF=SIZE/2, MINY=0, MAXY=25;
+const SIZE=64, HALF=SIZE/2, MINY=0, MAXY=32;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
 const keys={};
 const blockDefs = {
- grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'},
- stone:{name:'Đá',color:0x999999,texture:'stone'}, sand:{name:'Cát',color:0xd9c27b},
- wood:{name:'Gỗ sồi',color:0x8c6037}, leaves:{name:'Lá cây',color:0x4b9b39,transparent:true},
- planks:{name:'Ván gỗ',color:0xb88750}, cobble:{name:'Đá cuội',color:0x777777},
- coal:{name:'Quặng than',color:0x454545}, iron:{name:'Quặng sắt',color:0xb6a18d},
- gold:{name:'Quặng vàng',color:0xe2b83e}, diamond:{name:'Kim cương',color:0x47d6d2},
- bedrock:{name:'Đá nền',color:0x333333}, glass:{name:'Kính',color:0x9edee8,transparent:true}, torch:{name:'Đuốc',color:0xffb347}, crafting_table:{name:'Bàn chế tạo',color:0x9b6338}, apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f},
+ grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
+ sand:{name:'Cát',color:0xd9c27b}, sandstone:{name:'Đá sa thạch',color:0xd7bd78}, gravel:{name:'Sỏi',color:0x89877e}, clay:{name:'Đất sét',color:0xa5a5a0},
+ wood:{name:'Gỗ sồi',color:0x8c6037}, leaves:{name:'Lá cây',color:0x4b9b39,transparent:true}, planks:{name:'Ván gỗ',color:0xb88750},
+ cobble:{name:'Đá cuội',color:0x777777}, mossy_cobble:{name:'Đá cuội rêu',color:0x647b58}, stone_bricks:{name:'Gạch đá',color:0x858585},
+ bricks:{name:'Gạch nung',color:0xa6533e}, obsidian:{name:'Hắc diện thạch',color:0x29213e}, snow:{name:'Tuyết',color:0xeaf4f8}, ice:{name:'Băng',color:0x9bd9ec,transparent:true}, bedrock:{name:'Đá nền',color:0x333333},
+ coal:{name:'Quặng than',color:0x454545}, iron:{name:'Quặng sắt',color:0xb6a18d}, gold:{name:'Quặng vàng',color:0xe2b83e}, diamond:{name:'Quặng kim cương',color:0x47d6d2},
+ redstone_ore:{name:'Quặng Redstone',color:0x8f3834}, lapis_ore:{name:'Quặng Lapis',color:0x315db4}, emerald_ore:{name:'Quặng Emerald',color:0x32a96b},
+ iron_block:{name:'Khối sắt',color:0xc4c9cc}, gold_block:{name:'Khối vàng',color:0xf4cf35}, diamond_block:{name:'Khối kim cương',color:0x65e7dc}, lapis_block:{name:'Khối Lapis',color:0x294caa},
+ glass:{name:'Kính',color:0x9edee8,transparent:true}, wool_white:{name:'Len trắng',color:0xe8e5dc}, wool_red:{name:'Len đỏ',color:0xb83232}, wool_blue:{name:'Len xanh dương',color:0x3659b8}, wool_green:{name:'Len xanh lá',color:0x4a873c}, wool_yellow:{name:'Len vàng',color:0xe4c83e}, wool_purple:{name:'Len tím',color:0x7842a8}, wool_black:{name:'Len đen',color:0x292929},
+ bookshelf:{name:'Giá sách',color:0x8b5b32}, farmland:{name:'Đất nông trại',color:0x765039}, pumpkin:{name:'Bí ngô',color:0xd97920}, jack_o_lantern:{name:'Đèn bí ngô',color:0xf28b22},
+ crafting_table:{name:'Bàn chế tạo',color:0x9b6338}, furnace:{name:'Lò nung',color:0x666666}, chest:{name:'Rương',color:0x9b6a2e}, jukebox:{name:'Máy phát nhạc',color:0x68462d}, tnt:{name:'TNT',color:0xc93b32},
+ dispenser:{name:'Máy bắn',color:0x777777}, note_block:{name:'Khối âm thanh',color:0x79503b}, glowstone:{name:'Đá phát sáng',color:0xe8bd54}, netherrack:{name:'Netherrack',color:0x713b36}, soul_sand:{name:'Cát linh hồn',color:0x594337},
+ torch:{name:'Đuốc',color:0xffb347}, redstone_torch:{name:'Đuốc Redstone',color:0x9d342c}, redstone_wire:{name:'Dây Redstone',color:0xb92d28}, repeater:{name:'Bộ lặp Redstone',color:0x9d9180}, lever:{name:'Cần gạt',color:0x817b72},
+ pressure_plate:{name:'Bàn đạp',color:0xa18a6b}, button:{name:'Nút bấm',color:0xaaa69d}, door:{name:'Cửa gỗ',color:0x96643a}, trapdoor:{name:'Cửa sập',color:0x80532f},
+ rail:{name:'Đường ray',color:0x887b62}, powered_rail:{name:'Đường ray điện',color:0xb99c49}, ladder:{name:'Thang',color:0x9c7847}, sign:{name:'Biển báo',color:0x9a6c3e}, fence:{name:'Hàng rào',color:0x9c7046},
+ stairs:{name:'Cầu thang',color:0xa77d50}, slab:{name:'Phiến đá',color:0x999999}, bed:{name:'Giường',color:0xb23b3b}, cake:{name:'Bánh kem',color:0xe8d4bd}, web:{name:'Mạng nhện',color:0xdedbd2,transparent:true},
+ water:{name:'Nước',color:0x287dbb,transparent:true}, lava:{name:'Dung nham',color:0xf05a16}, piston:{name:'Piston',color:0x9a8a69}, sticky_piston:{name:'Piston dính',color:0x64965a},
+ apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}
 };
 const blockKeys=Object.keys(blockDefs);
-const inventory={grass:32,dirt:32,stone:24,wood:8,planks:0,cobble:0,coal:0,iron:0,gold:0,diamond:0,sand:0,glass:0,torch:4,crafting_table:0,apple:2,raw_meat:0,rotten_flesh:0};
+const inventory=Object.fromEntries(blockKeys.map(t=>[t,0]));
+Object.assign(inventory,{grass:32,dirt:32,stone:24,wood:8,planks:0,torch:4,apple:2});
 const hot=['grass','dirt','stone','wood','planks','cobble','sand','torch','crafting_table'];
 const blocks=new Map(), meshes={}, meshIds={};
 const k=(x,y,z)=>`${x},${y},${z}`;
@@ -62,10 +74,12 @@ function generateWorld(){
   for(let y=0;y<=h;y++){
    let t=y===h?'grass':y>h-4?'dirt':'stone';
    if(y===0)t='bedrock';
-   if(y<h-4 && y>1){const r=hash(x*7+y,z*9-y);if(r>.985)t='coal';else if(r>.978)t='iron';else if(r>.997)t='diamond';else if(r>.992)t='gold';}
+   if(y<h-4 && y>1){const r=hash(x*7+y,z*9-y);if(r>.985)t='coal';else if(r>.978)t='iron';else if(r>.997)t='diamond';else if(r>.992)t='gold';else if(r>.970)t='redstone_ore';else if(r>.965)t='lapis_ore';else if(r>.962)t='emerald_ore';}
    put(x,y,z,t);
   }
-  if(h<7 && hash(x+33,z-9)>.4)put(x,h,z,'sand');
+  if(h<7 && hash(x+33,z-9)>.4)put(x,h,z,hash(x-4,z+8)>.5?'sand':'gravel');
+  if(h>10 && hash(x+71,z-18)>.68)put(x,h,z,'snow');
+  if(hash(x*3+9,z*5-2)>.992 && h>5)put(x,h+1,z,'pumpkin');
   if(hash(x+100,z+20)>.986 && Math.abs(x)>3 && Math.abs(z)>3){
    const trunk=3+Math.floor(hash(x,z)*2);
    for(let y=1;y<=trunk;y++)put(x,h+y,z,'wood');
@@ -124,8 +138,47 @@ function spawnMobs(){for(let i=0;i<13;i++){const x=Math.floor((Math.random()-.5)
 function toast(msg){ui.toast.textContent=msg;ui.toast.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>ui.toast.classList.remove('show'),1900);}
 function updateHotbar(){ui.hotbar.innerHTML='';hot.forEach((t,i)=>{const d=document.createElement('button');d.className='slot'+(selected===i?' selected':'');d.innerHTML=`<span class="swatch" style="--c:#${blockDefs[t].color.toString(16).padStart(6,'0')}"></span><small>${i+1}</small><b>${blockDefs[t].name}</b><em>${mode==='creative'?'∞':(inventory[t]||0)}</em>`;d.onclick=()=>{selected=i;updateHotbar();};ui.hotbar.append(d);});}
 function renderInventory(){ui.invGrid.innerHTML='';for(const t of blockKeys){const b=document.createElement('button');b.className='invitem';b.innerHTML=`<span class="swatch" style="--c:#${blockDefs[t].color.toString(16).padStart(6,'0')}"></span><b>${blockDefs[t].name}</b><small>${mode==='creative'?'∞':inventory[t]||0}</small>`;b.onclick=()=>{if(mode==='survival'&&(inventory[t]||0)<=0){toast('Bạn không có vật phẩm này');return;}hot[selected]=t;updateHotbar();ui.inventory.classList.add('hidden');invOpen=false;controls.lock();};ui.invGrid.append(b);}
- const recipes=[['Ván gỗ','wood','planks',1,4],['Đá cuội','stone','cobble',1,1],['Kính','sand','glass',2,1],['Bàn chế tạo','planks','crafting_table',4,1],['Đuốc','coal','torch',1,4]];
- ui.craftList.innerHTML='';recipes.forEach(([name,from,to,cost,out])=>{const b=document.createElement('button');b.className='recipe';b.textContent=`${name}  (${cost} ${blockDefs[from].name} → ${out})`;b.onclick=()=>{if(mode==='survival'&&(inventory[from]||0)<cost){toast('Không đủ nguyên liệu');return;}if(mode==='survival')inventory[from]-=cost;inventory[to]=(inventory[to]||0)+out;renderInventory();updateHotbar();toast('Đã chế tạo '+name);};ui.craftList.append(b);});
+ const recipes=[
+  {name:'Ván gỗ ×4',in:{wood:1},out:{planks:4}},
+  {name:'Bàn chế tạo',in:{planks:4},out:{crafting_table:1}},
+  {name:'Đá cuội',in:{stone:1},out:{cobble:1}},
+  {name:'Gạch đá ×4',in:{stone:4},out:{stone_bricks:4},table:true},
+  {name:'Gạch nung ×4',in:{clay:4},out:{bricks:4},table:true},
+  {name:'Kính',in:{sand:2},out:{glass:1}},
+  {name:'Rương',in:{planks:8},out:{chest:1},table:true},
+  {name:'Lò nung',in:{cobble:8},out:{furnace:1},table:true},
+  {name:'Giá sách',in:{planks:6},out:{bookshelf:1},table:true},
+  {name:'Cửa gỗ ×3',in:{planks:6},out:{door:3},table:true},
+  {name:'Cửa sập ×2',in:{planks:6},out:{trapdoor:2},table:true},
+  {name:'Hàng rào ×3',in:{planks:4},out:{fence:3},table:true},
+  {name:'Thang ×3',in:{wood:3},out:{ladder:3}},
+  {name:'Biển báo ×3',in:{planks:6},out:{sign:3},table:true},
+  {name:'Đuốc ×4',in:{coal:1,wood:1},out:{torch:4}},
+  {name:'Đuốc Redstone',in:{redstone_ore:1,wood:1},out:{redstone_torch:1}},
+  {name:'Khối sắt',in:{iron:9},out:{iron_block:1},table:true},
+  {name:'Khối vàng',in:{gold:9},out:{gold_block:1},table:true},
+  {name:'Khối kim cương',in:{diamond:9},out:{diamond_block:1},table:true},
+  {name:'Khối Lapis',in:{lapis_ore:9},out:{lapis_block:1},table:true},
+  {name:'Bí ngô phát sáng',in:{pumpkin:1,torch:1},out:{jack_o_lantern:1}},
+  {name:'TNT',in:{sand:4,coal:4},out:{tnt:1},table:true},
+  {name:'Máy phát nhạc',in:{planks:8,diamond:1},out:{jukebox:1},table:true},
+  {name:'Máy bắn',in:{cobble:7,redstone_ore:1},out:{dispenser:1},table:true},
+  {name:'Piston',in:{planks:3,cobble:4,iron:1,redstone_ore:1},out:{piston:1},table:true}
+ ];
+ ui.craftList.innerHTML='';
+ recipes.forEach(recipe=>{
+  const needs=Object.entries(recipe.in).map(([id,n])=>n+' '+(blockDefs[id]?.name||id)).join(' + ');
+  const gives=Object.entries(recipe.out).map(([id,n])=>n+' '+blockDefs[id].name).join(', ');
+  const b=document.createElement('button');b.className='recipe';b.textContent=recipe.name+' | '+needs+' → '+gives+(recipe.table?' • cần Bàn chế tạo':'');
+  b.onclick=()=>{
+   if(mode==='survival'&&recipe.table&&(inventory.crafting_table||0)<1){toast('Cần có Bàn chế tạo trong túi đồ');return;}
+   if(mode==='survival'&&!Object.entries(recipe.in).every(([id,n])=>(inventory[id]||0)>=n)){toast('Không đủ nguyên liệu');return;}
+   if(mode==='survival')for(const [id,n] of Object.entries(recipe.in))inventory[id]-=n;
+   for(const [id,n] of Object.entries(recipe.out))inventory[id]=(inventory[id]||0)+n;
+   renderInventory();updateHotbar();toast('Đã chế tạo: '+recipe.name);
+  };
+  ui.craftList.append(b);
+ });
 }
 function openInventory(){invOpen=true;ui.inventory.classList.remove('hidden');renderInventory();controls.unlock();}
 function closeInventory(){invOpen=false;ui.inventory.classList.add('hidden');}
