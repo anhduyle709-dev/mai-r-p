@@ -230,11 +230,33 @@ function makeWater(){
 }
 const water=null;
 function createMob(type,x,y,z){
- const g=new THREE.Group();const colors={zombie:0x4e9b55,cow:0x4a3325,pig:0xe99b9d,sheep:0xe9e4d7,chicken:0xf2eee2,skeleton:0xd8d5c9,creeper:0x4eaa48,spider:0x292a2c,wolf:0x888d92,piglin:0x9c6a53,ghast:0xf0eee9,magma_cube:0x9d3827,villager:0xb98b5d};const body=new THREE.Mesh(new THREE.BoxGeometry(.75,.85,1.15),new THREE.MeshStandardMaterial({color:colors[type]}));body.position.y=.85;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.62,.62),new THREE.MeshStandardMaterial({color:type==='zombie'?0x67ad65:colors[type]}));head.position.set(0,1.55,.35);head.castShadow=true;g.add(head);
- if(['zombie','skeleton','creeper','spider','piglin'].includes(type)){const eyes=new THREE.Mesh(new THREE.BoxGeometry(.34,.07,.04),new THREE.MeshBasicMaterial({color:0xff3333}));eyes.position.set(0,1.62,.67);g.add(eyes);}
- for(const sx of [-.25,.25])for(const sz of [-.38,.38]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.65,.2),new THREE.MeshStandardMaterial({color:colors[type]}));leg.position.set(sx,.32,sz);leg.castShadow=true;g.add(leg);}
- g.position.set(x,y,z);g.userData={type,hp:type==='zombie'?6:3,attack:0,phase:Math.random()*5};scene.add(g);mobs.push(g);
+ const g=new THREE.Group(),colors={zombie:0x4e9b55,cow:0x4a3325,pig:0xe99b9d,sheep:0xe9e4d7,chicken:0xf2eee2,skeleton:0xd8d5c9,creeper:0x4eaa48,spider:0x292a2c,wolf:0x888d92,piglin:0x9c6a53,ghast:0xf0eee9,magma_cube:0x9d3827,villager:0xb98b5d};
+ const mat=new THREE.MeshStandardMaterial({color:colors[type]||0x888888}),dark=new THREE.MeshStandardMaterial({color:0x302821}),white=new THREE.MeshStandardMaterial({color:0xf1eee3}),eye=new THREE.MeshStandardMaterial({color:0x161313}),parts=[];
+ const cube=(w,h,d,m,xp,yp,zp,limb=false)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(xp,yp,zp);o.castShadow=true;g.add(o);if(limb)parts.push(o);return o;};
+ if(type==='spider'){
+  cube(1.15,.42,.85,mat,0,.65,0);cube(.5,.42,.5,mat,0,.72,.58);for(let i=0;i<8;i++){const side=i%2?1:-1,front=(Math.floor(i/2)-1.5)*.28,leg=cube(.12,.78,.12,mat,side*.68,.42,front,true);leg.rotation.z=side*.55;}
+ }else if(type==='ghast'){
+  cube(1.65,1.65,1.65,white,0,1.4,0);for(let i=0;i<9;i++)cube(.12,.6,.12,white,(i%3-1)*.48,.25,((i/3|0)-1)*.48);
+ }else if(type==='magma_cube'){
+  cube(1.05,.9,1.05,mat,0,.55,0);cube(.85,.12,.85,dark,0,1.02,0);cube(.6,.1,.6,mat,0,1.13,0);
+ }else if(type==='creeper'){
+  cube(.65,1.15,.45,mat,0,.95,0);cube(.58,.58,.58,mat,0,1.72,.08);for(const sx of [-.2,.2])cube(.12,.1,.04,eye,sx,1.8,.39);cube(.28,.24,.04,eye,0,1.57,.4);for(const sx of [-.22,.22])cube(.2,.45,.2,mat,sx,.22,-.08,true);
+ }else if(type==='chicken'){
+  cube(.62,.65,.62,white,0,.78,0);cube(.42,.42,.42,white,0,1.25,.18);cube(.16,.13,.18,new THREE.MeshStandardMaterial({color:0xe6a12d}),0,1.18,.43);cube(.18,.12,.18,new THREE.MeshStandardMaterial({color:0xb83a2c}),0,1.48,.1);for(const sx of [-.2,.2])cube(.08,.35,.08,new THREE.MeshStandardMaterial({color:0xe5a32d}),sx,.2,0,true);
+ }else if(type==='cow'||type==='pig'||type==='sheep'||type==='wolf'){
+  cube(.85,.8,1.15,mat,0,.8,0);cube(.58,.58,.58,mat,0,1.38,.55);for(const sx of [-.24,.24])for(const sz of [-.4,.4])cube(.18,.62,.18,mat,sx,.32,sz,true);
+  if(type==='cow'){cube(.12,.3,.12,white,-.25,1.75,.58);cube(.12,.3,.12,white,.25,1.75,.58);cube(.4,.25,.04,white,0,.83,-.59);}
+  if(type==='pig'){cube(.3,.2,.12,new THREE.MeshStandardMaterial({color:0xd77c86}),0,1.35,.88);}
+  if(type==='sheep'){cube(1,.9,1.2,white,0,.9,-.05);}
+  if(type==='wolf'){cube(.16,.22,.16,dark,-.2,1.45,.82);cube(.16,.22,.16,dark,.2,1.45,.82);}
+ }else{
+  cube(.68,.9,.48,mat,0,.9,0);cube(.58,.62,.58,mat,0,1.65,.12);cube(.38,.18,.22,dark,0,1.48,.43);for(const sx of [-.28,.28]){cube(.18,.68,.18,mat,sx,.85,0,true);cube(.2,.55,.2,mat,sx,.32,0,true);}
+  if(type==='villager'){cube(.22,.5,.22,mat,0,1.85,.12);cube(.38,.13,.18,dark,0,1.48,.47);}
+  if(type==='piglin'){cube(.12,.32,.12,mat,-.25,2,.05);cube(.12,.32,.12,mat,.25,2,.05);}
+  if(type==='skeleton'){cube(.16,.16,.04,eye,-.14,1.7,.42);cube(.16,.16,.04,eye,.14,1.7,.42);}
+  if(type==='zombie'){cube(.16,.1,.04,eye,-.14,1.7,.42);cube(.16,.1,.04,eye,.14,1.7,.42);}
+ }
+ g.position.set(x,y,z);g.userData={type,hp:['zombie','skeleton','creeper','spider','piglin'].includes(type)?6:3,attack:0,phase:Math.random()*5,parts};scene.add(g);mobs.push(g);
 }
 const mobs=[];
 function spawnMobs(){const kinds=dimension==='nether'?['piglin','ghast','skeleton','magma_cube']:['zombie','cow','pig','sheep','chicken','skeleton','creeper','spider','wolf'];for(let i=0;i<22;i++){const x=Math.floor(camera.position.x+(Math.random()-.5)*36),z=Math.floor(camera.position.z+(Math.random()-.5)*36),lx=dimension==='nether'?x-NETHER_OFFSET:x;createMob(kinds[i%kinds.length],x,(dimension==='nether'?netherHeight(lx,z):heightAt(x,z))+1,z);}}
@@ -402,7 +424,7 @@ function updatePlayer(dt){
  ensureChunks();
 }
 function updateMobs(dt){
- for(let i=mobs.length-1;i>=0;i--){const m=mobs[i],d=m.userData,dx=camera.position.x-m.position.x,dz=camera.position.z-m.position.z,dist=Math.hypot(dx,dz);d.phase+=dt*5;
+ for(let i=mobs.length-1;i>=0;i--){const m=mobs[i],d=m.userData,dx=camera.position.x-m.position.x,dz=camera.position.z-m.position.z,dist=Math.hypot(dx,dz);d.phase+=dt*5;for(let pi=0;pi<(d.parts||[]).length;pi++)d.parts[pi].rotation.x=Math.sin(d.phase+(pi%2)*Math.PI)*.22;
   if(['zombie','skeleton','creeper','spider','piglin'].includes(d.type)&&mode==='survival'&&dist<18){if(dist>1.5){m.position.x+=dx/dist*dt*1.25;m.position.z+=dz/dist*dt*1.25;m.rotation.y=Math.atan2(dx,dz);}else if(performance.now()-d.attack>1000){d.attack=performance.now();health=Math.max(0,health-1);updateStats();toast('Quái vật tấn công!');}}
   else if(d.type!=='zombie'&&Math.random()<dt*.12){m.rotation.y+=(Math.random()-.5)*1.5;}
   m.position.y=(dimension==='nether'?netherHeight(Math.round(m.position.x-NETHER_OFFSET),Math.round(m.position.z)):heightAt(Math.round(m.position.x),Math.round(m.position.z)))+1;
