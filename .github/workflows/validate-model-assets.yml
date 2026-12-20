@@ -1,0 +1,23 @@
+name: Validate VoxelCraft model assets
+
+on:
+  push:
+    paths:
+      - 'assets/models/**'
+      - 'tools/validate-models.mjs'
+      - '.github/workflows/validate-model-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate manifest and GLB files
+        run: node tools/validate-models.mjs
