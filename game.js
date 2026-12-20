@@ -4,6 +4,7 @@ import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { createDisasterSystem } from './disasters.js';
 import { createWeatherSystem } from './weather.js';
+import { createNaturalStructureGenerator } from './structures.js';
 
 const $ = s => document.querySelector(s);
 const ui = {
@@ -162,6 +163,7 @@ function heightAt(x,z){return Math.floor(5+smoothNoise(x*.075,z*.075)*5+Math.sin
 function netherHeight(x,z){return 12+Math.floor(smoothNoise(x*.045+400,z*.045-200)*5);}
 const CHUNK=16;
 const generatedChunks=new Set(),caveGeneratedChunks=new Set();
+const generateNaturalStructures=createNaturalStructureGenerator({put,del,get,heightAt,hash});
 function addStronghold(cx,cz){if(cx!==5||cz!==5)return;const ox=cx*CHUNK+5,oz=cz*CHUNK+5,y=1;for(let dx=-2;dx<=10;dx++)for(let dz=-2;dz<=10;dz++){put(ox+dx,y-1,oz+dz,'stone_bricks');if(Math.abs(dx)===2||Math.abs(dz)===2){for(let yy=0;yy<4;yy++)put(ox+dx,y+yy,oz+dz,'stone_bricks');}}const cx0=ox+4,cz0=oz+4,ring=[[1,0],[2,0],[3,0],[4,1],[4,2],[4,3],[3,4],[2,4],[1,4],[0,3],[0,2],[0,1]];for(const [a,b] of ring){const xx=cx0+a,zz=cz0+b;put(xx,y+1,zz,'end_portal_frame');if(hash(xx*17,zz*29)>.74)endEyeFrames.add(k(xx,y+1,zz));}put(ox+8,y,oz+4,'chest');put(ox+4,y,oz+8,'chest');}
 function addVillage(cx,cz){
  if(hash(cx+73,cz-41)<.965)return;const key=cx+','+cz;if(villageChunks.has(key))return;villageChunks.add(key);
@@ -213,7 +215,7 @@ function generateChunk(cx,cz){
   }
   if(hash(x*101+17,z*73-9)>.997){for(let ey=Math.max(1,h-5);ey<=h;ey++)del(x,ey,z);}
  }
- addVillage(cx,cz);addStronghold(cx,cz);addDungeon(cx,cz);if(hash(cx*37+17,cz*19-4)>.965){const tx=cx*CHUNK+11,tz=cz*CHUNK+11,ty=heightAt(tx,tz)+1;for(let yy=0;yy<5;yy++){put(tx,ty+yy,tz,'oak_log');put(tx+2,ty+yy,tz,'oak_log');put(tx,ty+yy,tz+2,'oak_log');put(tx+2,ty+yy,tz+2,'oak_log');}for(let dx=0;dx<=2;dx++)for(let dz=0;dz<=2;dz++)put(tx+dx,ty+5,tz+dz,'planks');put(tx+1,ty,tz+1,'chest');}
+ addVillage(cx,cz);addStronghold(cx,cz);addDungeon(cx,cz);generateNaturalStructures(cx,cz,hash(Math.floor((cx*CHUNK+8)/48)+71,Math.floor((cz*CHUNK+8)/48)-31));if(hash(cx*37+17,cz*19-4)>.965){const tx=cx*CHUNK+11,tz=cz*CHUNK+11,ty=heightAt(tx,tz)+1;for(let yy=0;yy<5;yy++){put(tx,ty+yy,tz,'oak_log');put(tx+2,ty+yy,tz,'oak_log');put(tx,ty+yy,tz+2,'oak_log');put(tx+2,ty+yy,tz+2,'oak_log');}for(let dx=0;dx<=2;dx++)for(let dz=0;dz<=2;dz++)put(tx+dx,ty+5,tz+dz,'planks');put(tx+1,ty,tz+1,'chest');}
 }
 function generateCaveChunk(cx,cz){
  const ck=(dimension==='nether'?'n:':'')+cx+','+cz;if(dimension==='nether'||caveGeneratedChunks.has(ck))return false;caveGeneratedChunks.add(ck);
