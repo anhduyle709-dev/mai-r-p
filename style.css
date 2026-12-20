@@ -28,3 +28,7 @@
 
 /* Stack cursor and drag feedback */
 .mc-slot{user-select:none;touch-action:manipulation}.mc-slot:active{filter:brightness(1.18)}.mc-cursor-stack{grid-column:1/-1;padding:8px 10px;background:#3d3d3d;color:#fff;border:2px solid #eee;font-size:11px;font-weight:800;text-align:center;box-shadow:inset 1px 1px #777}
+
+/* Readable miniature item glyphs for blocks, tools and spawn eggs */
+.swatch{display:grid;place-items:center;font-size:15px;line-height:1;color:#fff;text-shadow:0 1px 3px #000;font-weight:900}
+.mc-swatch{display:grid;place-items:center;font-size:15px;line-height:1;color:#fff;text-shadow:0 1px 3px #000;font-weight:900}
