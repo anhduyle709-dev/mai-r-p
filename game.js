@@ -66,7 +66,7 @@ const blockKeys=Object.keys(blockDefs);
 const inventory=Object.fromEntries(blockKeys.map(t=>[t,0]));
 Object.assign(inventory,{grass:32,dirt:32,stone:24,wood:8,planks:0,torch:4,apple:2});
 const hot=['grass','dirt','stone','wood','planks','cobble','sand','tnt','flint_steel'];
-const blocks=new Map(), meshes={}, meshIds={};
+const blocks=new Map(), meshes={}, meshIds={};let dynamicBlockLights=[];
 const k=(x,y,z)=>`${x},${y},${z}`;
 const get=(x,y,z)=>blocks.get(k(x,y,z));
 const chunkOf=(x,z)=>Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK);
@@ -94,7 +94,7 @@ function addVillage(cx,cz){
 }
 function generateChunk(cx,cz){
  const ck=(dimension==='nether'?'n:':'')+cx+','+cz;if(generatedChunks.has(ck))return;
- if(dimension==='nether'){generatedChunks.add(ck);for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){const lx=x, h=netherHeight(lx,z);for(let y=0;y<=h;y++)put(x+NETHER_OFFSET,y,z,y===0?'bedrock':y===h?'netherrack':hash(lx+y,z-y)>.965?'glowstone':'netherrack');if(hash(lx*7-9,z*11+2)>.992)put(x+NETHER_OFFSET,h+1,z,'quartz_ore');if(hash(lx*13+3,z*17-6)>.985)put(x+NETHER_OFFSET,h+1,z,'magma');if(hash(lx*31,z*23)>.994)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)put(x+NETHER_OFFSET+dx,h+1,z+dz,'lava',0);}return;}generatedChunks.add(ck);
+ if(dimension==='nether'){generatedChunks.add(ck);for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){const lx=x-NETHER_OFFSET,h=netherHeight(lx,z);for(let y=0;y<=h;y++)put(x,y,z,y===0?'bedrock':y===h?'netherrack':hash(lx+y,z-y)>.965?'glowstone':'netherrack');if(hash(lx*7-9,z*11+2)>.992)put(x,h+1,z,'quartz_ore');if(hash(lx*13+3,z*17-6)>.985)put(x,h+1,z,'magma');if(hash(lx*31,z*23)>.994)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)put(x+dx,h+1,z+dz,'lava',0);}return;}generatedChunks.add(ck);
  for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){
   const h=heightAt(x,z), biome=hash(Math.floor(x/48)+71,Math.floor(z/48)-31);
   for(let y=0;y<=h;y++){
@@ -125,7 +125,7 @@ function generateChunk(cx,cz){
  addVillage(cx,cz);
 }
 function ensureChunks(){
- const cx=Math.floor((camera.position.x-(dimension==='nether'?NETHER_OFFSET:0))/CHUNK),cz=Math.floor(camera.position.z/CHUNK),center=(dimension==='nether'?'n:':'')+cx+','+cz;
+ const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),center=(dimension==='nether'?'n:':'')+cx+','+cz;
  let changed=false;
  for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){
   const key=(dimension==='nether'?'n:':'')+(cx+dx)+','+(cz+dz);if(!generatedChunks.has(key)){generateChunk(cx+dx,cz+dz);changed=true;}
@@ -212,13 +212,14 @@ async function initTextures(){
  }
 }
 function rebuildMeshes(){
- for(const m of Object.values(meshes)){world.remove(m);m.geometry.dispose();}for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
- const cx=Math.floor((camera.position.x-(dimension==='nether'?NETHER_OFFSET:0))/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[];for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)nearby.push(...set);}
+ for(const m of Object.values(meshes)){world.remove(m);m.geometry.dispose();}for(const l of dynamicBlockLights)world.remove(l);dynamicBlockLights=[];for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
+ const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[];for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)nearby.push(...set);}
  for(const t of blockKeys){const arr=[];for(const key of nearby){const type=blocks.get(key);if(type===t){const [x,y,z]=key.split(',').map(Number);arr.push({x,y,z});}}
   if(!arr.length)continue;
   const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.type=t;
-  const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+.5,p.z+.5);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+  const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+(t==='water'||t==='lava'?.43:.5),p.z+.5);if(t==='water'||t==='lava')dummy.scale.set(1,.86,1);else dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;meshIds[t]=arr;meshes[t]=mesh;world.add(mesh);
+  if(['torch','redstone_torch','lava','glowstone','jack_o_lantern'].includes(t)){const stride=Math.max(1,Math.ceil(arr.length/32));for(let i=0;i<arr.length;i+=stride){const p=arr[i],color=t==='redstone_torch'?0xff3322:t==='lava'||t==='jack_o_lantern'?0xff762d:0xffc46b,light=new THREE.PointLight(color,t==='lava'?2.2:t==='glowstone'?1.35:1.5,t==='lava'?10:t==='glowstone'?8:7,2);light.position.set(p.x+.5,p.y+.7,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
  }
 }
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006,1.006,1.006)),new THREE.LineBasicMaterial({color:0xffffff,depthTest:false}));outline.visible=false;outline.renderOrder=5;scene.add(outline);
