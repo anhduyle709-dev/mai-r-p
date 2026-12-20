@@ -133,6 +133,10 @@ function makeCanvasTexture(type,face='all'){
   ctx.fillStyle=palettes[0];ctx.fillRect(0,0,16,16);for(let yy=0;yy<16;yy+=4)for(let xx=0;xx<16;xx+=4){ctx.fillStyle=palettes[Math.floor(rand()*palettes.length)];ctx.fillRect(xx+(rand()*2|0),yy+(rand()*2|0),3+(rand()*2|0),3+(rand()*2|0));}
  }else if(type==='sandstone'||type==='bricks'||type==='stone_bricks'||type==='nether_bricks'){
   const mortar=type==='sandstone'?'#b49b62':type==='nether_bricks'?'#28151b':'#51483f',fill=type==='sandstone'?'#d8c18a':type==='nether_bricks'?'#542b32':type==='bricks'?'#a6533e':'#858585';ctx.fillStyle=fill;ctx.fillRect(0,0,16,16);for(let yy=0;yy<16;yy+=4){ctx.fillStyle=mortar;ctx.fillRect(0,yy,16,1);for(let xx=(yy%8?0:4);xx<16;xx+=8)ctx.fillRect(xx,yy,1,4);}
+ }else if(type==='tnt'){
+  ctx.fillStyle='#b92e27';ctx.fillRect(0,0,16,16);ctx.fillStyle='#e8dfc6';ctx.fillRect(0,5,16,6);ctx.fillStyle='#27211c';ctx.font='bold 5px monospace';ctx.textAlign='center';ctx.fillText('TNT',8,10);for(let x=0;x<16;x+=4){ctx.fillStyle='#79201d';ctx.fillRect(x,0,1,16);}
+ }else if(type==='fire'){
+  ctx.clearRect(0,0,16,16);for(let i=0;i<12;i++){const x=(i*7)%15,y=5+(i*5)%10;ctx.fillStyle=i%3===0?'#fff27a':i%2?'#ff4c16':'#ff9a20';ctx.fillRect(x,y,2,3);}ctx.fillStyle='#ffce36';ctx.fillRect(6,9,4,6);
  }else if(type==='grass'&&face==='side'){
   ctx.fillStyle='#79502f';ctx.fillRect(0,2,16,14);
   for(let i=0;i<90;i++)px(Math.floor(rand()*16),2+Math.floor(rand()*14),col((rand()-.5)*48));
@@ -175,7 +179,8 @@ const EMBED={"grass_side": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2
 async function initTextures(){
  const mk=(map=null,transparent=false)=>new THREE.MeshStandardMaterial({color:0xffffff,map,roughness:.95,metalness:0,transparent,alphaTest:transparent?.25:0});
  for(const t of blockKeys){
-  if(t==='grass')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture('dirt')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture('dirt')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
+  if(t==='tnt')mats[t]=[mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t))];
+  else if(t==='grass')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture('dirt')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture('dirt')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
   else if(t.includes('log')||t==='wood')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
   else mats[t]=mk(makeCanvasTexture(t),!!blockDefs[t].transparent);
  }
@@ -330,7 +335,7 @@ function tickWorld(dt){
 function sound(freq,dur){try{const ac=sound.ac||(sound.ac=new AudioContext());const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.04,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.start();o.stop(ac.currentTime+dur);}catch{}}
 function updatePlayer(dt){
  const speed=mode==='creative'?8:5.4;const dir=new THREE.Vector3();if(keys.KeyW)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;dir.normalize();
- const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),forward);
+ const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));
  const move=forward.multiplyScalar(-dir.z).add(right.multiplyScalar(dir.x)).multiplyScalar(speed*dt);
  camera.position.x+=move.x;camera.position.z+=move.z;
  if(mode==='creative'){if(keys.Space||keys.KeyR)camera.position.y+=speed*dt;if(keys.ShiftLeft||keys.ShiftRight)camera.position.y-=speed*dt;}
