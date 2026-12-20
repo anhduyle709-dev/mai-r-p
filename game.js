@@ -17,15 +17,19 @@ scene.fog = new THREE.Fog(0x91c9f5, 35, 105);
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .1, 180);
 camera.position.set(0, 10, 8);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type=THREE.PCFShadowMap;
+const graphicsScale = Math.min(devicePixelRatio, 1.15);
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(graphicsScale);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
+renderer.info.autoReset = true;
 document.body.prepend(renderer.domElement);
 const controls = new PointerLockControls(camera, renderer.domElement);
 const hemi = new THREE.HemisphereLight(0xc9e8ff,0x59412b,1.35); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffedc7,2.2); sun.position.set(-35,55,30); sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-55; sun.shadow.camera.right=55; sun.shadow.camera.top=55; sun.shadow.camera.bottom=-55; sun.shadow.bias=-.0003; scene.add(sun);
+sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-30; sun.shadow.camera.right=30; sun.shadow.camera.top=30; sun.shadow.camera.bottom=-30;
+sun.shadow.camera.near=1; sun.shadow.camera.far=110; sun.shadow.bias=-0.00018; sun.shadow.normalBias=0.035; sun.shadow.radius=3;
+sun.target.position.set(0,0,0); scene.add(sun,sun.target);
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
 const clock = new THREE.Clock();
@@ -210,6 +214,19 @@ async function initTextures(){
   else if(t.includes('log')||t==='wood')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
   else mats[t]=mk(makeCanvasTexture(t),!!blockDefs[t].transparent,t);
  }
+ if(mats.water){
+  const waterMat=mats.water; waterMat.color.set(0x9bd9ed); waterMat.transparent=true; waterMat.opacity=.78;
+  waterMat.roughness=.16; waterMat.metalness=.04; waterMat.depthWrite=false;
+  waterMat.clearcoat=.92; waterMat.clearcoatRoughness=.12; waterMat.ior=1.333;
+  waterMat.onBeforeCompile=shader=>{
+   shader.uniforms.uWaterTime={value:0}; waterMat.userData.waterShader=shader;
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y += (sin(position.x*3.1+uWaterTime*1.35)+cos(position.z*2.7+uWaterTime*1.1))*0.012; vWaterPos=position.xz;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat waterFresnel=pow(1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0),3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.78,.88),waterFresnel*.48);\nfloat glint=pow(max(0.0,sin(vWaterPos.x*2.1+vWaterPos.y*1.7+uWaterTime*1.8)),22.0)*.10;\ndiffuseColor.rgb+=vec3(.65,.82,.92)*glint;');
+  };
+  waterMat.customProgramCacheKey=()=> 'voxelcraft-water-v1'; waterMat.needsUpdate=true;
+ }
 }
 const torchFlameCanvas=document.createElement('canvas');torchFlameCanvas.width=torchFlameCanvas.height=16;{const c=torchFlameCanvas.getContext('2d');c.clearRect(0,0,16,16);c.fillStyle='#ffcf45';c.fillRect(6,1,4,4);c.fillStyle='#ff8b22';c.fillRect(5,4,6,7);c.fillStyle='#ffe98a';c.fillRect(7,3,2,5);c.fillStyle='#e65316';c.fillRect(6,9,4,3);}
 const torchFlameTexture=new THREE.CanvasTexture(torchFlameCanvas);torchFlameTexture.magFilter=THREE.NearestFilter;torchFlameTexture.minFilter=THREE.NearestFilter;
@@ -223,7 +240,9 @@ function rebuildMeshes(){
  const grouped=new Map(blockKeys.map(t=>[t,[]]));for(const key of nearby){const type=blocks.get(key);if(grouped.has(type)){const [x,y,z]=key.split(',').map(Number);grouped.get(type).push({x,y,z});}}
  for(const t of blockKeys){const arr=grouped.get(t)||[];if(!arr.length)continue;
   if(t==='torch'||t==='redstone_torch'){createTorchInstances(t,arr);continue;}
-  const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);mesh.castShadow=false;mesh.receiveShadow=false;mesh.userData.type=t;
+  const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);
+   const shadowCaster=['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves','planks','spruce_planks','birch_planks','jungle_planks','acacia_planks','dark_oak_planks','stone','cobble','stone_bricks'];
+   mesh.castShadow=shadowCaster.includes(t); mesh.receiveShadow=!['water','lava','fire'].includes(t); mesh.userData.type=t;
   const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+(t==='water'||t==='lava'?.43:.5),p.z+.5);if(t==='water'||t==='lava')dummy.scale.set(1,.86,1);else dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;meshIds[t]=arr;meshes[t]=mesh;world.add(mesh);
   if(['lava','glowstone','jack_o_lantern'].includes(t)&&dynamicBlockLights.length<10){const stride=Math.max(1,Math.ceil(arr.length/3));for(let i=0;i<arr.length&&dynamicBlockLights.length<10;i+=stride){const p=arr[i],color=t==='lava'?0xff762d:0xffc46b,light=new THREE.PointLight(color,t==='lava'?1.25:.8,t==='lava'?7:5,2);light.position.set(p.x+.5,p.y+.7,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
@@ -445,7 +464,13 @@ function updateMobs(dt){
  }
 }
 function updateStats(){ui.health.textContent='❤ '.repeat(Math.ceil(health/2))+'♡ '.repeat(10-Math.ceil(health/2));ui.hunger.textContent='🍗 '.repeat(Math.ceil(hunger/2))+'▫ '.repeat(10-Math.ceil(hunger/2));}
-function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2;sun.position.set(Math.cos(a)*45,Math.sin(a)*55,25);sun.intensity=dimension==='nether'?.22:Math.max(.12,Math.sin(a)*1.8+.35);hemi.intensity=dimension==='nether'?.24:.45+Math.max(0,Math.sin(a))*.95;const night=Math.max(0,-Math.sin(a));if(dimension==='nether'){scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;}else{scene.background.setRGB(.56-night*.42,.78-night*.62,.96-night*.5);scene.fog.color.copy(scene.background);scene.fog.near=35;scene.fog.far=105;}/* Animated fluid textures are updated in tickWorld. */}
+function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2,day=Math.max(0,Math.sin(a)),night=Math.max(0,-Math.sin(a));
+ sun.position.set(camera.position.x+Math.cos(a)*42,camera.position.y+Math.max(12,Math.sin(a)*52),camera.position.z+24);sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
+ sun.intensity=dimension==='nether'?.2:Math.max(.08,day*2.05+.12);sun.color.setRGB(1,.91+day*.07,.78+day*.18);
+ hemi.intensity=dimension==='nether'?.25:.38+day*.92;hemi.color.set(0xc8e6ff);hemi.groundColor.set(0x65503b);
+ if(dimension==='nether'){scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;}
+ else{scene.background.setRGB(.56-night*.42,.78-night*.62,.96-night*.5);scene.fog.color.copy(scene.background);scene.fog.near=34;scene.fog.far=100;}
+ }
 function updateTarget(){currentHit=getTarget();if(currentHit){outline.position.set(currentHit.x+.5,currentHit.y+.5,currentHit.z+.5);outline.visible=true;ui.target.textContent=blockDefs[currentHit.type].name;}else{outline.visible=false;ui.target.textContent='';}}
 // Load AI-generated GLB assets committed by the Tripo GitHub Action.
 const generatedModelLoader = new GLTFLoader();
@@ -476,7 +501,7 @@ async function loadGeneratedModels(){
   }
  }catch(err){console.warn('Không đọc được danh sách model AI:',err);}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  renderer.render(scene,camera);}
 function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
