@@ -324,7 +324,7 @@ function tickWorld(dt){
   let budget=24;
   for(const [key,type] of active){if(budget<=0)break;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0;
    if(y>1&&!get(x,y-1,z)){put(x,y-1,z,type,level);budget--;continue;}
-   if(level<3){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);for(const [dx,dz] of dirs){if(budget<=0)break;const side=get(x+dx,y,z+dz);if(side&&((type==='water'&&side==='lava')||(type==='lava'&&side==='water'))){put(x+dx,y,z+dz,'obsidian');budget--;break;}if(!side&&!get(x+dx,y-1,z+dz)){put(x+dx,y,z+dz,type,level+1);budget--;break;}}}
+   if(level<3){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);for(const [dx,dz] of dirs){if(budget<=0)break;const side=get(x+dx,y,z+dz);if(side&&((type==='water'&&side==='lava')||(type==='lava'&&side==='water'))){if(type==='water')put(x+dx,y,z+dz,'obsidian');else{put(x,y,z,'obsidian');del(x+dx,y,z+dz);}budget--;break;}if(!side&&!get(x+dx,y-1,z+dz)){put(x+dx,y,z+dz,type,level+1);budget--;break;}}}
   }
   if(budget!==24)rebuildMeshes();
  }
