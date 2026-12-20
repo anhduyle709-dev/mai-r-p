@@ -392,7 +392,8 @@ function renderInventory(){
  const makeSlot=(item,count,small='')=>{
   const b=document.createElement('button');b.className='mc-slot'+(item?' filled':'');b.title=item?(blockDefs[item]?.name||item):'Ô trống';
   if(item){b.draggable=true;b.dataset.item=item;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',item);e.dataTransfer.setData('application/x-voxel-count',String(count||0));e.dataTransfer.effectAllowed='move';});}
-  b.addEventListener('click',e=>{if(b.dataset.equip)return;clickInventoryStack(item,count,e.button);});
+  b.addEventListener('click',e=>{if(b.dataset.equip)return;if(e.shiftKey&&item&&mode==='survival'){hot[selected]=item;updateHotbar();toast('Đã chuyển nhanh '+(blockDefs[item]?.name||item)+' vào ô đang chọn');return;}clickInventoryStack(item,count,e.button);});
+  b.addEventListener('dblclick',e=>{e.preventDefault();if(item&&mode==='survival'){toast('Đã gom '+(inventory[item]||0)+' '+(blockDefs[item]?.name||item)+' vào một chồng');renderInventory();}});
   b.addEventListener('contextmenu',e=>{e.preventDefault();clickInventoryStack(item,count,2);});
   b.addEventListener('dragover',e=>e.preventDefault());
   b.addEventListener('drop',e=>{e.preventDefault();const t=e.dataTransfer.getData('text/plain');if(!t||!blockDefs[t])return;if(mode==='creative'){hot[selected]=t;}else if(t===item){toast('Các vật phẩm cùng loại đã được gộp');}else{hot[selected]=t;}updateHotbar();renderInventory();});
