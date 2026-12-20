@@ -39,25 +39,69 @@ sunCtx.fillStyle=sunGradient;sunCtx.fillRect(0,0,128,128);
 const sunTexture=new THREE.CanvasTexture(sunCanvas);
 const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0xffffff,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,fog:false}));
 sunGlow.scale.set(18,18,1);sunGlow.renderOrder=5;scene.add(sunGlow);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false,fog:false}));
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false,depthTest:false,depthWrite:false,fog:false}));
 scene.add(sunDisc);
 // Moon: a softly glowing, world-space celestial body opposite the sun.
-const moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0x9fcaff,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
-moonGlow.scale.set(22,22,1);moonGlow.renderOrder=4;scene.add(moonGlow);
-const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.0,24,18),new THREE.MeshBasicMaterial({color:0xe3edff,toneMapped:false}));
+const moonCanvas=document.createElement('canvas');moonCanvas.width=moonCanvas.height=64;
+const moonCtx=moonCanvas.getContext('2d');moonCtx.fillStyle='#e5eaf4';moonCtx.fillRect(0,0,64,64);
+for(const [x,y,r,c] of [[17,18,7,'#c4ccda'],[43,15,5,'#b9c4d5'],[34,39,9,'#cbd3e0'],[12,46,4,'#c0c9d8'],[49,48,3,'#b5c0d0']]){moonCtx.fillStyle=c;moonCtx.beginPath();moonCtx.arc(x,y,r,0,Math.PI*2);moonCtx.fill();}
+const moonTexture=new THREE.CanvasTexture(moonCanvas);moonTexture.colorSpace=THREE.SRGBColorSpace;
+const moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0x9fcaff,transparent:true,opacity:.9,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,fog:false}));
+moonGlow.scale.set(26,26,1);moonGlow.renderOrder=4;scene.add(moonGlow);
+const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(3.0,24,18),new THREE.MeshBasicMaterial({map:moonTexture,color:0xffffff,toneMapped:false,depthTest:false,depthWrite:false,fog:false}));
 scene.add(moonDisc);
 // A fixed star sphere: stars do not rotate with the camera and fade in at night.
 const starPositions=[];
 let starSeed=91731;
 const starRand=()=>{starSeed=(starSeed*1664525+1013904223)>>>0;return starSeed/4294967296;};
-for(let i=0;i<850;i++){
- const y=starRand()*1.7-.15, a=starRand()*Math.PI*2, r=Math.sqrt(Math.max(0,1-y*y));
- starPositions.push(Math.cos(a)*r*230,y*230,Math.sin(a)*r*230);
+for(let i=0;i<900;i++){
+ const elevation=.06+starRand()*1.35,azimuth=(starRand()-.5)*2.45;
+ const ring=Math.cos(elevation);
+ starPositions.push(Math.sin(azimuth)*ring*210,Math.sin(elevation)*210,-Math.cos(azimuth)*ring*210);
 }
 const starGeometry=new THREE.BufferGeometry();
 starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
-const starMaterial=new THREE.PointsMaterial({color:0xeaf3ff,size:1.15,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false});
+const starMaterial=new THREE.PointsMaterial({color:0xeaf3ff,size:1.35,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,depthTest:false,fog:false});
 const starField=new THREE.Points(starGeometry,starMaterial);starField.frustumCulled=false;scene.add(starField);
+const fireCanvas=document.createElement('canvas');fireCanvas.width=16;fireCanvas.height=64;
+const fireCtx=fireCanvas.getContext('2d');
+function drawFireFrame(frame){
+ fireCtx.clearRect(0,frame*16,16,16);const y=frame*16;
+ fireCtx.fillStyle=frame%2?'#ff4a12':'#ff6817';fireCtx.beginPath();fireCtx.moveTo(2,y+15);fireCtx.quadraticCurveTo(0,y+7,5,y+2);fireCtx.quadraticCurveTo(5,y+8,8,y);fireCtx.quadraticCurveTo(9,y+7,13,y+3);fireCtx.quadraticCurveTo(17,y+10,13,y+15);fireCtx.closePath();fireCtx.fill();
+ fireCtx.fillStyle='#ffd34b';fireCtx.beginPath();fireCtx.moveTo(5,y+15);fireCtx.quadraticCurveTo(4,y+9,8,y+6);fireCtx.quadraticCurveTo(9,y+10,11,y+8);fireCtx.quadraticCurveTo(13,y+13,10,y+15);fireCtx.closePath();fireCtx.fill();
+}
+for(let frame=0;frame<4;frame++)drawFireFrame(frame);
+const fireTexture=new THREE.CanvasTexture(fireCanvas);fireTexture.colorSpace=THREE.SRGBColorSpace;fireTexture.magFilter=THREE.NearestFilter;fireTexture.minFilter=THREE.NearestFilter;fireTexture.repeat.set(1,.25);
+const fireMaterial=new THREE.SpriteMaterial({map:fireTexture,transparent:true,depthWrite:false,depthTest:true,alphaTest:.08});
+const fireSprites=[];
+const leafCanvas=document.createElement('canvas');leafCanvas.width=leafCanvas.height=8;
+const leafCtx=leafCanvas.getContext('2d');leafCtx.fillStyle='#397b2b';leafCtx.fillRect(1,1,6,6);leafCtx.fillStyle='#69a83c';leafCtx.fillRect(2,1,4,4);leafCtx.fillStyle='#a1c65a';leafCtx.fillRect(3,2,1,3);
+const leafTexture=new THREE.CanvasTexture(leafCanvas);leafTexture.colorSpace=THREE.SRGBColorSpace;leafTexture.magFilter=THREE.NearestFilter;leafTexture.minFilter=THREE.NearestFilter;
+const leafMaterial=new THREE.SpriteMaterial({map:leafTexture,transparent:true,depthWrite:false,alphaTest:.1});
+const leafParticles=[];let leafSpawnClock=0,fireFrameClock=0;
+function rebuildEffectSprites(){
+ for(const sprite of fireSprites){scene.remove(sprite);sprite.material=fireMaterial;}
+ fireSprites.length=0;
+ for(const key of fireKeys){const [x,y,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)>30||Math.abs(z-camera.position.z)>30)continue;
+  const sprite=new THREE.Sprite(fireMaterial);sprite.position.set(x+.5,y+.55,z+.5);sprite.scale.set(.72,1.12,1);sprite.renderOrder=3;scene.add(sprite);fireSprites.push(sprite);
+ }
+}
+function updateWorldEffects(dt){
+ fireFrameClock+=dt;
+ if(fireFrameClock>.11){fireFrameClock=0;const frame=Math.floor(clock.elapsedTime*9)%4;fireTexture.offset.y=frame*.25;fireTexture.needsUpdate=true;}
+ leafSpawnClock+=dt;
+ if(leafSpawnClock>.16&&leafParticles.length<36){
+  leafSpawnClock=0;let checked=0;
+  for(const key of blocks.keys()){
+   if(checked++>900||leafParticles.length>=36)break;
+   const type=blocks.get(key);if(!['leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(type))continue;
+   const [x,y,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)>18||Math.abs(z-camera.position.z)>18)continue;
+   if(Math.random()>.018||get(x,y-1,z))continue;
+   const sprite=new THREE.Sprite(leafMaterial);sprite.position.set(x+.25+Math.random()*.5,y-.15,z+.25+Math.random()*.5);const scale=.13+Math.random()*.13;sprite.scale.set(scale,scale,1);sprite.userData={vx:(Math.random()-.5)*.45,vy:-.35-Math.random()*.35,vz:(Math.random()-.5)*.45,life:2.5+Math.random()*2,spin:Math.random()*6};scene.add(sprite);leafParticles.push(sprite);
+  }
+ }
+ for(let i=leafParticles.length-1;i>=0;i--){const p=leafParticles[i],d=p.userData;d.life-=dt;d.vy-=.45*dt;p.position.x+=d.vx*dt;p.position.y+=d.vy*dt;p.position.z+=d.vz*dt;p.material.rotation=Math.sin(clock.elapsedTime*2+d.spin)*.7;if(d.life<=0||p.position.y<0||p.position.distanceTo(camera.position)>27){scene.remove(p);leafParticles.splice(i,1);}}
+}
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
 const clock = new THREE.Clock();
@@ -267,7 +311,7 @@ function rebuildMeshes(){
  const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[];for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)nearby.push(...set);}
  const grouped=new Map(blockKeys.map(t=>[t,[]]));for(const key of nearby){const type=blocks.get(key);if(grouped.has(type)){const [x,y,z]=key.split(',').map(Number);grouped.get(type).push({x,y,z});}}
  for(const t of blockKeys){const arr=grouped.get(t)||[];if(!arr.length)continue;
-  if(t==='torch'||t==='redstone_torch'){createTorchInstances(t,arr);continue;}
+  if(t==='torch'||t==='redstone_torch'){createTorchInstances(t,arr);continue;}if(t==='fire')continue;
   const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);
    const shadowCaster=['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves','planks','spruce_planks','birch_planks','jungle_planks','acacia_planks','dark_oak_planks','stone','cobble','stone_bricks'];
    mesh.castShadow=shadowCaster.includes(t); mesh.receiveShadow=!['water','lava','fire'].includes(t); mesh.userData.type=t;
@@ -275,6 +319,7 @@ function rebuildMeshes(){
   mesh.instanceMatrix.needsUpdate=true;meshIds[t]=arr;meshes[t]=mesh;world.add(mesh);
   if(['lava','glowstone','jack_o_lantern'].includes(t)&&dynamicBlockLights.length<10){const stride=Math.max(1,Math.ceil(arr.length/3));for(let i=0;i<arr.length&&dynamicBlockLights.length<10;i+=stride){const p=arr[i],color=t==='lava'?0xff762d:0xffc46b,light=new THREE.PointLight(color,t==='lava'?1.25:.8,t==='lava'?7:5,2);light.position.set(p.x+.5,p.y+.7,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
  }
+ rebuildEffectSprites();
 }
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006,1.006,1.006)),new THREE.LineBasicMaterial({color:0xffffff,depthTest:false}));outline.visible=false;outline.renderOrder=5;scene.add(outline);
 function makeWater(){
@@ -495,35 +540,26 @@ function updateStats(){ui.health.textContent='❤ '.repeat(Math.ceil(health/2))+
 function updateDay(dt){
  dayTime=(dayTime+dt*.003)%1;
  const a=dayTime*Math.PI*2,day=Math.max(0,Math.sin(a)),night=Math.max(0,-Math.sin(a));
- // Celestial bodies orbit in world space; only their distant sky-shell origin follows player translation.
- const orbitRadius=190;
- const sunDirection=new THREE.Vector3(Math.cos(a),Math.sin(a)*.82+.08,-.48).normalize();
- const moonDirection=sunDirection.clone().negate();
- const skyOrigin=camera.position.clone();
- sun.position.copy(skyOrigin).addScaledVector(sunDirection,orbitRadius);
- sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
- sunGlow.position.copy(skyOrigin).addScaledVector(sunDirection,orbitRadius);
- sunDisc.position.copy(sunGlow.position);
- sunGlow.visible=sunDisc.visible=dimension!=='nether'&&day>.035&&sunDirection.y>-.08;
- sunGlow.material.opacity=Math.max(0,day)*.8;
- sunGlow.scale.set(18+day*10,18+day*10,1);
- moonGlow.position.copy(skyOrigin).addScaledVector(moonDirection,orbitRadius);
- moonDisc.position.copy(moonGlow.position);
- moonGlow.visible=moonDisc.visible=dimension!=='nether'&&night>.035&&moonDirection.y>-.08;
- moonGlow.material.opacity=Math.max(0,night)*.85;
- moonGlow.scale.set(24+night*8,24+night*8,1);
- starField.position.copy(skyOrigin);
- starMaterial.opacity=dimension==='nether'?0:Math.pow(night,1.35)*.95;
- sun.intensity=dimension==='nether'?.2:Math.max(.025,day*2.25+.025);
- sun.color.setRGB(1,.88+day*.10,.72+day*.22);
- hemi.intensity=dimension==='nether'?.22:.12+day*.95+night*.12;
+ // Sky objects orbit in a fixed world-space arc in front of the starting play area.
+ const radius=175,skyOrigin=camera.position.clone();
+ const sunDirection=new THREE.Vector3(Math.cos(a)*.62,Math.max(.10,Math.sin(a)),-.78).normalize();
+ const moonDirection=new THREE.Vector3(-Math.cos(a)*.62,Math.max(.10,-Math.sin(a)),-.78).normalize();
+ sun.position.copy(skyOrigin).addScaledVector(sunDirection,radius);sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
+ sunGlow.position.copy(skyOrigin).addScaledVector(sunDirection,radius);sunDisc.position.copy(sunGlow.position);
+ sunGlow.visible=sunDisc.visible=dimension!=='nether'&&day>.025;
+ sunGlow.material.opacity=.75;sunGlow.scale.set(20,20,1);
+ moonGlow.position.copy(skyOrigin).addScaledVector(moonDirection,radius);moonDisc.position.copy(moonGlow.position);
+ moonGlow.visible=moonDisc.visible=dimension!=='nether'&&night>.025;
+ moonGlow.material.opacity=.95;moonGlow.scale.set(30,30,1);
+ starField.position.copy(skyOrigin);starField.visible=dimension!=='nether';starMaterial.opacity=dimension==='nether'?0:Math.min(1,night*1.5);
+ sun.intensity=dimension==='nether'?.2:Math.max(.025,day*2.1+.025);
+ sun.color.setRGB(1,.88+day*.1,.72+day*.22);
+ hemi.intensity=dimension==='nether'?.22:.10+day*.95+night*.12;
  hemi.color.setRGB(.22+day*.58,.30+day*.58,.52+day*.45);
  hemi.groundColor.setRGB(.035+day*.34,.045+day*.25,.09+day*.14);
- if(dimension==='nether'){
-  scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;
- }else{
-  const twilight=Math.max(0,1-Math.abs(dayTime-.25)*5)*.18+Math.max(0,1-Math.abs(dayTime-.75)*5)*.12;
-  scene.background.setRGB(.018+day*.53+twilight*.45,.028+day*.72+twilight*.20,.075+day*.88+twilight*.08);
+ if(dimension==='nether'){scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;}
+ else{
+  scene.background.setRGB(.012+day*.53,.018+day*.72,.055+day*.88);
   scene.fog.color.copy(scene.background);scene.fog.near=34;scene.fog.far=100;
  }
 }
@@ -557,7 +593,7 @@ async function loadGeneratedModels(){
   }
  }catch(err){console.warn('Không đọc được danh sách model AI:',err);}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateWorldEffects(Math.min(dt,.05));if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  renderer.render(scene,camera);}
 function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
