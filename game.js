@@ -1,6 +1,7 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $ = s => document.querySelector(s);
 const ui = {
@@ -170,6 +171,35 @@ function updateMobs(dt){
 function updateStats(){ui.health.textContent='❤ '.repeat(Math.ceil(health/2))+'♡ '.repeat(10-Math.ceil(health/2));ui.hunger.textContent='🍗 '.repeat(Math.ceil(hunger/2))+'▫ '.repeat(10-Math.ceil(hunger/2));}
 function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2;sun.position.set(Math.cos(a)*45,Math.sin(a)*55,25);sun.intensity=Math.max(.12,Math.sin(a)*1.8+.35);hemi.intensity=.45+Math.max(0,Math.sin(a))*.95;const night=Math.max(0,-Math.sin(a));scene.background.setRGB(.56-night*.42,.78-night*.62,.96-night*.5);scene.fog.color.copy(scene.background);water.material.uniforms.time.value=clock.elapsedTime;}
 function updateTarget(){currentHit=getTarget();if(currentHit){outline.position.set(currentHit.x+.5,currentHit.y+.5,currentHit.z+.5);outline.visible=true;ui.target.textContent=blockDefs[currentHit.type].name;}else{outline.visible=false;ui.target.textContent='';}}
+// Load AI-generated GLB assets committed by the Tripo GitHub Action.
+const generatedModelLoader = new GLTFLoader();
+async function loadGeneratedModels(){
+ try{
+  const response=await fetch('./assets/models/manifest.json',{cache:'no-store'});
+  if(!response.ok)return;
+  const manifest=await response.json();
+  for(const [index,item] of (manifest.models||[]).entries()){
+   if(!item.file)continue;
+   try{
+    const gltf=await generatedModelLoader.loadAsync('./'+item.file);
+    const model=gltf.scene;
+    model.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
+    const maxDim=Math.max(size.x,size.y,size.z)||1;
+    model.scale.setScalar(3.2/maxDim);
+    model.updateMatrixWorld(true);
+    const x=Number.isFinite(item.x)?item.x:(10+(index%4)*5);
+    const z=Number.isFinite(item.z)?item.z:(10+Math.floor(index/4)*5);
+    const groundY=heightAt(x,z);
+    const scaledBounds=new THREE.Box3().setFromObject(model);
+    model.position.set(x,groundY-scaledBounds.min.y,z);
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    scene.add(model);
+   }catch(err){console.warn('Không tải được model AI:',item.file,err);}
+  }
+ }catch(err){console.warn('Không đọc được danh sách model AI:',err);}
+}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  renderer.render(scene,camera);}
 function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();controls.lock();}
@@ -187,4 +217,4 @@ addEventListener('mousedown',e=>{if(!controls.isLocked||invOpen)return;if(e.butt
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{selected=(selected+(e.deltaY>0?1:8))%9;updateHotbar();});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-generateWorld();await initTextures();rebuildMeshes();spawnMobs();updateHotbar();animate();
+generateWorld();await initTextures();rebuildMeshes();spawnMobs();await loadGeneratedModels();updateHotbar();animate();
