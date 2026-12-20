@@ -386,7 +386,60 @@ function nearbyCraftingTable(){
  for(const [key,type] of blocks){if(type!=='crafting_table')continue;const [x,y,z]=key.split(',').map(Number);if(Math.abs(x-px)<=4&&Math.abs(y-py)<=3&&Math.abs(z-pz)<=4)return true;}
  return false;
 }
-function renderInventory(){ui.invGrid.innerHTML='';const armorPanel=document.createElement('div');armorPanel.style.cssText='grid-column:1/-1;padding:10px;background:#20352e;border-radius:10px;color:#d8f3cb;font-size:12px';armorPanel.textContent='Giáp đang mặc: '+Object.entries(equipment).map(([slot,item])=>slot+': '+(item?blockDefs[item].name:'trống')).join(' • ');ui.invGrid.append(armorPanel);for(const t of blockKeys){const b=document.createElement('button');b.className='invitem';b.innerHTML=`<span class="swatch" style="--c:#${blockDefs[t].color.toString(16).padStart(6,'0')}"></span><b>${blockDefs[t].name}</b><small>${mode==='creative'?'∞':inventory[t]||0}</small>`;b.onclick=()=>{if(itemSlots[t]){if(mode==='survival'&&(inventory[t]||0)<=0){toast('Bạn không có '+blockDefs[t].name);return;}const slot=itemSlots[t];if(equipment[slot]&&mode==='survival')inventory[equipment[slot]]=(inventory[equipment[slot]]||0)+1;equipment[slot]=t;if(mode==='survival')inventory[t]--;toast('Đã mặc '+blockDefs[t].name);renderInventory();return;}if(mode==='survival'&&(inventory[t]||0)<=0){toast('Bạn không có vật phẩm này');return;}hot[selected]=t;updateHotbar();ui.inventory.classList.add('hidden');invOpen=false;controls.lock();};ui.invGrid.append(b);}
+function renderInventory(){
+ ui.invGrid.innerHTML='';
+ ui.invGrid.className='inventory-layout '+(mode==='creative'?'creative-layout':'survival-layout');
+ const makeSlot=(item,count,small='')=>{
+  const b=document.createElement('button');b.className='mc-slot'+(item?' filled':'');b.title=item?(blockDefs[item]?.name||item):'Ô trống';
+  if(item){const def=blockDefs[item]||{color:0x999999,name:item};b.innerHTML='<span class="mc-swatch" style="--c:#'+def.color.toString(16).padStart(6,'0')+'"></span><small class="mc-count">'+(count>1?count:'')+'</small>';}
+  else b.innerHTML='<span class="mc-empty"></span>';
+  return b;
+ };
+ const itemButton=(t,creative=false)=>{
+  const b=document.createElement('button');b.className='mc-item';const def=blockDefs[t]||{name:t,color:0x999999};
+  b.innerHTML='<span class="mc-swatch" style="--c:#'+def.color.toString(16).padStart(6,'0')+'"></span><span class="mc-item-name">'+def.name+'</span><small>'+(creative?'∞':(inventory[t]||0))+'</small>';
+  b.title=def.name;b.onclick=()=>{
+   if(itemSlots[t]){
+    if(mode==='survival'&&(inventory[t]||0)<=0)return toast('Bạn chưa có '+def.name);
+    const slot=itemSlots[t];if(equipment[slot]&&mode==='survival')inventory[equipment[slot]]=(inventory[equipment[slot]]||0)+1;
+    equipment[slot]=t;if(mode==='survival')inventory[t]--;renderInventory();toast('Đã trang bị '+def.name);return;
+   }
+   if(mode==='survival'&&(inventory[t]||0)<=0)return toast('Bạn không có '+def.name);
+   hot[selected]=t;updateHotbar();toast('Đã chọn '+def.name);
+  };return b;
+ };
+ const makeGrid=(items,limit)=>{
+  const grid=document.createElement('div');grid.className='mc-slot-grid';
+  for(let i=0;i<limit;i++){const t=items[i];const count=t?(mode==='creative'?1:(inventory[t]||0)):0;const s=makeSlot(t,count);if(t){s.onclick=()=>{hot[selected]=t;updateHotbar();toast('Đã chọn '+(blockDefs[t]?.name||t));};}grid.append(s);}return grid;
+ };
+ if(mode==='survival'){
+  const left=document.createElement('section');left.className='mc-survival-left';
+  left.innerHTML='<div class="mc-section-title">NHÂN VẬT</div><div class="mc-avatar-area"><div class="mc-armor-column"><div class="mc-armor-label">MŨ</div><div class="mc-armor-slot" data-equip="helmet"></div><div class="mc-armor-label">ÁO</div><div class="mc-armor-slot" data-equip="chestplate"></div><div class="mc-armor-label">QUẦN</div><div class="mc-armor-slot" data-equip="leggings"></div><div class="mc-armor-label">ỦNG</div><div class="mc-armor-slot" data-equip="boots"></div></div><div class="mc-player-preview"><div class="mc-player-head"></div><div class="mc-player-body"></div><div class="mc-player-legs"><i></i><i></i></div></div><div class="mc-offhand"><span>TAY PHỤ</span><div class="mc-armor-slot" data-equip="offhand"></div></div></div><div class="mc-section-title">CHẾ TẠO 2 × 2</div><div class="mc-craft-mini"><div class="mc-mini-grid"></div><span class="mc-craft-arrow">➜</span><div class="mc-slot mc-output">?</div></div>';
+  const right=document.createElement('section');right.className='mc-survival-right';
+  right.innerHTML='<div class="mc-section-title">TÚI ĐỒ</div><div class="mc-slot-grid mc-main-slots"></div><div class="mc-section-title mc-hotbar-title">HOTBAR</div><div class="mc-slot-grid mc-player-hotbar"></div><div class="mc-section-title">VẬT PHẨM ĐANG CÓ</div><div class="mc-items-list"></div>';
+  ui.invGrid.append(left,right);
+  const armorNames=[['helmet','Mũ'],['chestplate','Áo'],['leggings','Quần'],['boots','Ủng']];
+  left.querySelectorAll('[data-equip]').forEach(el=>{const slot=el.dataset.equip,t=equipment[slot];if(t){el.innerHTML='<span class="mc-swatch" style="--c:#'+blockDefs[t].color.toString(16).padStart(6,'0')+'"></span>';el.title=blockDefs[t].name;}else el.textContent='+';el.onclick=()=>{if(t){inventory[t]=(inventory[t]||0)+1;equipment[slot]=null;renderInventory();}};});
+  const owned=Object.keys(inventory).filter(t=>(inventory[t]||0)>0);
+  const main=right.querySelector('.mc-main-slots');owned.slice(0,27).forEach(t=>main.append(makeSlot(t,inventory[t])));for(let i=owned.length;i<27;i++)main.append(makeSlot(null,0));
+  const hb=right.querySelector('.mc-player-hotbar');for(let i=0;i<9;i++){const t=hot[i];const sl=makeSlot(t,t?(inventory[t]||0):0);sl.onclick=()=>{selected=i;updateHotbar();};hb.append(sl);}
+  const list=right.querySelector('.mc-items-list');owned.forEach(t=>list.append(itemButton(t)));
+  const mini=left.querySelector('.mc-mini-grid');for(let i=0;i<4;i++)mini.append(makeSlot(null,0));
+  left.querySelector('.mc-output').textContent='→';
+ }else{
+  const left=document.createElement('section');left.className='mc-creative-player';
+  left.innerHTML='<div class="mc-section-title">INVENTORY</div><div class="mc-creative-player-preview"><div class="mc-player-head"></div><div class="mc-player-body"></div><div class="mc-player-legs"><i></i><i></i></div></div><div class="mc-section-title">HOTBAR</div><div class="mc-slot-grid mc-creative-hotbar"></div><div class="mc-section-title">KHO NGƯỜI CHƠI · 27 Ô</div><div class="mc-slot-grid mc-creative-main"></div>';
+  const right=document.createElement('section');right.className='mc-creative-catalog';
+  right.innerHTML='<div class="mc-section-title">TẤT CẢ KHỐI & VẬT PHẨM</div><input class="mc-search" type="search" placeholder="Tìm khối hoặc vật phẩm..."><div class="mc-category-row"><button data-cat="all" class="active">Tất cả</button><button data-cat="blocks">Khối</button><button data-cat="items">Vật phẩm</button><button data-cat="gear">Vũ khí & giáp</button></div><div class="mc-catalog-grid"></div>';
+  ui.invGrid.append(left,right);
+  const all=Object.keys(blockDefs),catalog=right.querySelector('.mc-catalog-grid');
+  const drawCatalog=(filter='',cat='all')=>{catalog.innerHTML='';all.filter(t=>{const d=blockDefs[t],isGear=!!itemSlots[t]||!!weaponDamage[t]||!!toolDurability[t],isBlock=!isGear&&!['stick','apple','raw_meat','rotten_flesh','iron_ingot','gold_ingot','flint'].includes(t);return d.name.toLowerCase().includes(filter.toLowerCase())&&(cat==='all'||(cat==='gear'?isGear:cat==='blocks'?isBlock:!isBlock&&!isGear));}).forEach(t=>catalog.append(itemButton(t,true)));};
+  drawCatalog();right.querySelector('.mc-search').addEventListener('input',e=>drawCatalog(e.target.value,right.querySelector('[data-cat].active')?.dataset.cat||'all'));
+  right.querySelectorAll('[data-cat]').forEach(btn=>btn.onclick=()=>{right.querySelectorAll('[data-cat]').forEach(x=>x.classList.remove('active'));btn.classList.add('active');drawCatalog(right.querySelector('.mc-search').value,btn.dataset.cat);});
+  const hb=left.querySelector('.mc-creative-hotbar'),main=left.querySelector('.mc-creative-main');
+  for(let i=0;i<9;i++){const sl=makeSlot(hot[i],1);sl.onclick=()=>{selected=i;updateHotbar();};hb.append(sl);}
+  for(let i=0;i<27;i++){const t=hot[i%9];const sl=makeSlot(t,1);sl.onclick=()=>{selected=i%9;updateHotbar();};main.append(sl);}
+ }
  const recipes=[
   {name:'Que gỗ ×4',in:{planks:2},out:{stick:4}},
   {name:'Kiếm gỗ',in:{planks:2,stick:1},out:{wooden_sword:1}},{name:'Kiếm đá',in:{cobble:2,stick:1},out:{stone_sword:1}},{name:'Kiếm sắt',in:{iron_ingot:2,stick:1},out:{iron_sword:1}},{name:'Kiếm kim cương',in:{diamond:2,stick:1},out:{diamond_sword:1}},
