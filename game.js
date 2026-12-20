@@ -110,7 +110,7 @@ let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStar
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
 let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const NETHER_OFFSET=100000;let dimension='overworld',returnPortal=null,portalGroup=null,portalFrame=null,portalCooldown=false,portalCharge=0,portalNotice=0,villageChunks=new Set();
-const equipment={helmet:null,chestplate:null,leggings:null,boots:null,offhand:null};const durability={};let lastSpikeDamage=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
+const equipment={helmet:null,chestplate:null,leggings:null,boots:null,offhand:null};const durability={};let cursorStack=null;const droppedItems=[];let lastSpikeDamage=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
 const keys={};
 const blockDefs = {
  grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
@@ -391,9 +391,11 @@ function renderInventory(){
  ui.invGrid.className='inventory-layout '+(mode==='creative'?'creative-layout':'survival-layout');
  const makeSlot=(item,count,small='')=>{
   const b=document.createElement('button');b.className='mc-slot'+(item?' filled':'');b.title=item?(blockDefs[item]?.name||item):'Ô trống';
-  if(item){b.draggable=true;b.dataset.item=item;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',item);e.dataTransfer.effectAllowed='copy';});}
-  b.addEventListener('dragover',e=>{e.preventDefault();});
-  b.addEventListener('drop',e=>{e.preventDefault();const t=e.dataTransfer.getData('text/plain');if(!t||!blockDefs[t])return;if(mode==='survival'&&(inventory[t]||0)<=0)return toast('Bạn không có vật phẩm này');hot[selected]=t;updateHotbar();renderInventory();});
+  if(item){b.draggable=true;b.dataset.item=item;b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',item);e.dataTransfer.setData('application/x-voxel-count',String(count||0));e.dataTransfer.effectAllowed='move';});}
+  b.addEventListener('click',e=>{if(b.dataset.equip)return;clickInventoryStack(item,count,e.button);});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();clickInventoryStack(item,count,2);});
+  b.addEventListener('dragover',e=>e.preventDefault());
+  b.addEventListener('drop',e=>{e.preventDefault();const t=e.dataTransfer.getData('text/plain');if(!t||!blockDefs[t])return;if(mode==='creative'){hot[selected]=t;}else if(t===item){toast('Các vật phẩm cùng loại đã được gộp');}else{hot[selected]=t;}updateHotbar();renderInventory();});
 
   if(item){const def=blockDefs[item]||{color:0x999999,name:item};b.innerHTML='<span class="mc-swatch" style="--c:#'+def.color.toString(16).padStart(6,'0')+'"></span><small class="mc-count">'+(count>1?count:'')+'</small>';}
   else b.innerHTML='<span class="mc-empty"></span>';
@@ -501,8 +503,46 @@ function renderInventory(){
   ui.craftList.append(b);
  });
 }
-function openInventory(){invOpen=true;ui.inventory.classList.remove('hidden');renderInventory();controls.unlock();}
-function closeInventory(){invOpen=false;ui.inventory.classList.add('hidden');}
+function openInventory(){if(invOpen)return;invOpen=true;paused=false;ui.pause?.classList.add('hidden');ui.inventory.classList.remove('hidden');renderInventory();if(!isTouchDevice&&controls.isLocked)controls.unlock();}
+function closeInventory(){if(!invOpen)return;invOpen=false;ui.inventory.classList.add('hidden');if(gameStarted&&!isTouchDevice){ui.pause?.classList.add('hidden');controls.lock();}cursorStack=null;}
+function updateDroppedItems(dt){
+ for(let i=droppedItems.length-1;i>=0;i--){
+  const d=droppedItems[i];d.life-=dt;d.velocity.y-=18*dt;d.mesh.position.addScaledVector(d.velocity,dt);
+  if(d.mesh.position.y<d.groundY+.18){d.mesh.position.y=d.groundY+.18;d.velocity.y=Math.max(0,d.velocity.y)*-.18;d.velocity.x*=.78;d.velocity.z*=.78;}
+  d.mesh.rotation.y+=dt*1.8;d.mesh.position.y+=Math.sin(clock.elapsedTime*4+d.phase)*.0015;
+  if(mode==='survival'&&d.mesh.position.distanceTo(camera.position)<1.55){inventory[d.item]=(inventory[d.item]||0)+d.count;scene.remove(d.mesh);droppedItems.splice(i,1);updateHotbar();if(invOpen)renderInventory();sound(620,.045);continue;}
+  if(d.life<=0){scene.remove(d.mesh);droppedItems.splice(i,1);}
+ }
+}
+function spawnDroppedItem(item,count=1){
+ if(!item||!blockDefs[item]||count<=0)return;
+ const color=blockDefs[item].color??0xaaaaaa,geometry=new THREE.BoxGeometry(.28,.28,.28),material=new THREE.MeshStandardMaterial({color,roughness:.82});
+ const mesh=new THREE.Mesh(geometry,material);mesh.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(1.15));mesh.position.y-=.2;
+ mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+ const forward=camera.getWorldDirection(new THREE.Vector3());const groundY=heightAt(mesh.position.x,mesh.position.z);
+ droppedItems.push({item,count,mesh,groundY,life:180,phase:Math.random()*6,velocity:new THREE.Vector3(forward.x*2.2,2.4,forward.z*2.2)});
+}
+function updateCursorLabel(){
+ let label=ui.invGrid.querySelector('.mc-cursor-stack');
+ if(!cursorStack){label?.remove();return;}
+ if(!label){label=document.createElement('div');label.className='mc-cursor-stack';ui.invGrid.append(label);}
+ label.textContent='ĐANG CẦM: '+(blockDefs[cursorStack.item]?.name||cursorStack.item)+' × '+cursorStack.count+' · nhấp ô để đặt';
+}
+function clickInventoryStack(item,count,button=0){
+ if(mode==='creative'){if(item){hot[selected]=item;updateHotbar();}return;}
+ if(!cursorStack){
+  if(!item||count<=0)return;
+  const take=button===2?Math.ceil(count/2):count;
+  inventory[item]=Math.max(0,(inventory[item]||0)-take);if(!inventory[item])delete inventory[item];
+  cursorStack={item,count:take};
+ }else if(!item||item===cursorStack.item){
+  const current=inventory[cursorStack.item]||0,space=Math.max(0,64-current),put=button===2?Math.min(1,cursorStack.count):Math.min(space,cursorStack.count);
+  if(put){inventory[cursorStack.item]=current+put;cursorStack.count-=put;if(!cursorStack.count)cursorStack=null;}
+ }else{
+  const oldCount=inventory[item]||0;inventory[item]=cursorStack.count;cursorStack={item,count:oldCount};if(!oldCount)cursorStack=null;
+ }
+ renderInventory();updateHotbar();updateCursorLabel();
+}
 function selectedBlock(){return hot[selected];}
 function getTarget(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects([...Object.values(meshes),...specialTorchObjects],true);if(!hits.length)return null;const h=hits[0];let o=h.object;while(o&&!o.userData.type)o=o.parent;if(!o)return null;const type=o.userData.type;if(o.userData.x!==undefined)return {x:o.userData.x,y:o.userData.y,z:o.userData.z,type,normal:h.face.normal.clone(),point:h.point};const p=meshIds[type]?.[h.instanceId];if(!p)return null;return {x:p.x,y:p.y,z:p.z,type,normal:h.face.normal.clone(),point:h.point};}
 function wearTool(item){if(!toolDurability[item]||mode==='creative')return;durability[item]=(durability[item]??toolDurability[item])-1;if(durability[item]<=0){inventory[item]=Math.max(0,(inventory[item]||0)-1);durability[item]=toolDurability[item];toast('Công cụ đã hỏng: '+blockDefs[item].name);updateHotbar();}}
@@ -672,7 +712,7 @@ async function loadGeneratedModels(){
  }catch(err){console.warn('Không đọc được danh sách model AI:',err);}
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateWorldEffects(Math.min(dt,.05));if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
- renderer.render(scene,camera);}
+ updateDroppedItems(Math.min(dt,.05));renderer.render(scene,camera);}
 function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
 controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?.classList.add('hidden');});
@@ -683,8 +723,8 @@ ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-sa
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();const held=hot[selected];hot[selected]=equipment.offhand||held;equipment.offhand=held;updateHotbar();toast('Đã đổi vật phẩm tay chính / tay phụ');}
-if(e.code==='KeyQ'&&gameStarted&&!invOpen){e.preventDefault();const held=selectedBlock();if(held&&mode==='survival'&&(inventory[held]||0)>0){inventory[held]=Math.max(0,inventory[held]-(e.ctrlKey?(inventory[held]||0):1));if(!inventory[held])delete inventory[held];updateHotbar();toast(e.ctrlKey?'Đã bỏ cả chồng vật phẩm':'Đã bỏ 1 vật phẩm');}}
-if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen)closeInventory();});
+if(e.code==='KeyQ'&&gameStarted&&!invOpen){e.preventDefault();const held=selectedBlock();if(held&&mode==='survival'&&(inventory[held]||0)>0){const amount=e.ctrlKey?(inventory[held]||0):1;inventory[held]=Math.max(0,(inventory[held]||0)-amount);if(!inventory[held])delete inventory[held];spawnDroppedItem(held,amount);updateHotbar();toast(e.ctrlKey?'Đã thả cả chồng vật phẩm':'Đã thả 1 vật phẩm');}}
+if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen){e.preventDefault();closeInventory();}});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',e=>{if(!controls.isLocked||invOpen)return;if(e.button===0)mine();if(e.button===2)place();});
 addEventListener('contextmenu',e=>e.preventDefault());
