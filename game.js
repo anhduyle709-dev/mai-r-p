@@ -32,7 +32,7 @@ const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=0, MAXY=32;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
-let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map();
+let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const keys={};
 const blockDefs = {
  grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
@@ -69,8 +69,8 @@ const blocks=new Map(), meshes={}, meshIds={};
 const k=(x,y,z)=>`${x},${y},${z}`;
 const get=(x,y,z)=>blocks.get(k(x,y,z));
 const chunkOf=(x,z)=>Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK);
-const put=(x,y,z,t,level=0)=>{if(y<0||y>MAXY)return;const key=k(x,y,z),ck=chunkOf(x,z);blocks.set(key,t);if(!chunkBlocks.has(ck))chunkBlocks.set(ck,new Set());chunkBlocks.get(ck).add(key);if(t==='water'||t==='lava')fluidLevel.set(key,level);else fluidLevel.delete(key);};
-const del=(x,y,z)=>{const key=k(x,y,z),ck=chunkOf(x,z);fluidLevel.delete(key);const set=chunkBlocks.get(ck);if(set)set.delete(key);return blocks.delete(key);};
+const put=(x,y,z,t,level=0)=>{if(y<0||y>MAXY)return;const key=k(x,y,z),ck=chunkOf(x,z);blocks.set(key,t);if(!chunkBlocks.has(ck))chunkBlocks.set(ck,new Set());chunkBlocks.get(ck).add(key);if(t==='water'||t==='lava'){fluidLevel.set(key,level);fluidKeys.add(key);}else{fluidLevel.delete(key);fluidKeys.delete(key);}if(t==='fire')fireKeys.add(key);else fireKeys.delete(key);};
+const del=(x,y,z)=>{const key=k(x,y,z),ck=chunkOf(x,z);fluidLevel.delete(key);fluidKeys.delete(key);fireKeys.delete(key);const set=chunkBlocks.get(ck);if(set)set.delete(key);return blocks.delete(key);};
 function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
 function smoothNoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);
  const a=hash(xi,zi),b=hash(xi+1,zi),c=hash(xi,zi+1),d=hash(xi+1,zi+1);
@@ -89,6 +89,8 @@ function generateChunk(cx,cz){
    put(x,y,z,t);
   }
   if(h<7&&hash(x*11-4,z*13+6)>.965)put(x,h,z,'clay');
+  if(h<6){for(let wy=h+1;wy<=6;wy++)put(x,wy,z,'water',0);}
+  if(hash(x*19+33,z*23-5)>.993){del(x,2,z);del(x,3,z);put(x,2,z,'lava',0);}
   if(h>10&&hash(x+71,z-18)>.68)put(x,h+1,z,'snow');
   if(hash(x*3+9,z*5-2)>.992&&h>5)put(x,h+1,z,'pumpkin');
   if(h>7&&hash(x*17+4,z*13-8)>.975)put(x,h+1,z,biome>.82?'red_flower':'yellow_flower');
@@ -298,16 +300,16 @@ function explodeTNT(x,y,z){
 function tickWorld(dt){
  fluidClock+=dt;fireClock+=dt;
  if(fluidClock>.55){
-  fluidClock=0;const active=[];for(const [key,type] of blocks){if(type!=='water'&&type!=='lava')continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)active.push([key,type]);}
+  fluidClock=0;const active=[];for(const key of fluidKeys){const type=blocks.get(key);if(!type)continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)active.push([key,type]);}
   let budget=24;
   for(const [key,type] of active){if(budget<=0)break;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0;
    if(y>1&&!get(x,y-1,z)){put(x,y-1,z,type,level);budget--;continue;}
-   if(level<3){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);for(const [dx,dz] of dirs){if(budget<=0)break;if(!get(x+dx,y,z+dz)&&!get(x+dx,y-1,z+dz)){put(x+dx,y,z+dz,type,level+1);budget--;break;}}}
+   if(level<3){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);for(const [dx,dz] of dirs){if(budget<=0)break;const side=get(x+dx,y,z+dz);if(side&&((type==='water'&&side==='lava')||(type==='lava'&&side==='water'))){put(x+dx,y,z+dz,'obsidian');budget--;break;}if(!side&&!get(x+dx,y-1,z+dz)){put(x+dx,y,z+dz,type,level+1);budget--;break;}}}
   }
   if(budget!==24)rebuildMeshes();
  }
  if(fireClock>.45){
-  fireClock=0;const burning=[];for(const [key,type] of blocks){if(type!=='fire')continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)burning.push(key);}
+  fireClock=0;const burning=[];for(const key of fireKeys){const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)burning.push(key);}
   let changed=false;
   for(const key of burning){let left=(fireTimers.get(key)??5)-.45;fireTimers.set(key,left);const [x,y,z]=key.split(',').map(Number);
    const neighbors=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
@@ -389,7 +391,7 @@ controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?
 controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen){ui.pause.classList.remove('hidden');}});
 ui.resume.onclick=()=>controls.lock();
 ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,health,hunger,camera:[camera.position.x,camera.position.y,camera.position.z]};localStorage.setItem('voxel-world-save',JSON.stringify(data));toast('Đã lưu thế giới trên máy này');};
-ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);}Object.assign(inventory,d.inventory||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
+ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();fluidKeys.clear();fireKeys.clear();for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);}Object.assign(inventory,d.inventory||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen)closeInventory();});
