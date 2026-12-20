@@ -32,6 +32,7 @@ const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=0, MAXY=32;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
+let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), fluidCanvases={};
 const keys={};
 const blockDefs = {
  grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
@@ -58,7 +59,7 @@ const blockDefs = {
  concrete_white:{name:'Bê tông trắng',color:0xe1e1dc}, concrete_red:{name:'Bê tông đỏ',color:0x9e2928}, concrete_blue:{name:'Bê tông xanh',color:0x354b9b}, terracotta:{name:'Đất nung',color:0x985f49}, hardened_clay:{name:'Đất sét cứng',color:0x9c7760},
  sponge:{name:'Bọt biển',color:0xd6c94d}, wet_sponge:{name:'Bọt biển ướt',color:0xb6a83c}, end_stone:{name:'Đá End',color:0xd9d6a0}, purpur:{name:'Purpur',color:0xa77ca9}, prismarine:{name:'Prismarine',color:0x5a9c8c}, sea_lantern:{name:'Đèn biển',color:0xb6e5d6}, quartz_ore:{name:'Quặng thạch anh Nether',color:0xe8dfd3}, quartz_block:{name:'Khối thạch anh',color:0xe9e5dc}, nether_bricks:{name:'Gạch Nether',color:0x351b22},
  tall_grass:{name:'Cỏ cao',color:0x5e9b35,transparent:true}, dead_bush:{name:'Bụi cây khô',color:0x8b6339,transparent:true}, sugar_cane:{name:'Mía',color:0x77a944,transparent:true}, cactus:{name:'Xương rồng',color:0x287c3a}, red_flower:{name:'Hoa đỏ',color:0xc83c32,transparent:true}, yellow_flower:{name:'Hoa vàng',color:0xe7d23d,transparent:true}, brown_mushroom:{name:'Nấm nâu',color:0x95613d,transparent:true}, red_mushroom:{name:'Nấm đỏ',color:0xb93632,transparent:true}, wheat:{name:'Lúa mì',color:0xc5a33c,transparent:true}, melon:{name:'Dưa hấu',color:0x4d9843}, melon_slice:{name:'Miếng dưa hấu',color:0xd94e57},
- apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}
+ apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}, fire:{name:'Lửa',color:0xff7925,transparent:true}, flint_steel:{name:'Bật lửa',color:0xb8b8b8}
 };
 const blockKeys=Object.keys(blockDefs);
 const inventory=Object.fromEntries(blockKeys.map(t=>[t,0]));
@@ -67,50 +68,56 @@ const hot=['grass','dirt','stone','wood','planks','cobble','sand','torch','craft
 const blocks=new Map(), meshes={}, meshIds={};
 const k=(x,y,z)=>`${x},${y},${z}`;
 const get=(x,y,z)=>blocks.get(k(x,y,z));
-const put=(x,y,z,t)=>{ if(y<0||y>MAXY)return; blocks.set(k(x,y,z),t); };
-const del=(x,y,z)=>blocks.delete(k(x,y,z));
+const put=(x,y,z,t,level=0)=>{ if(y<0||y>MAXY)return; const key=k(x,y,z);blocks.set(key,t);if(t==='water'||t==='lava')fluidLevel.set(key,level);else fluidLevel.delete(key); };
+const del=(x,y,z)=>{const key=k(x,y,z);fluidLevel.delete(key);return blocks.delete(key);};
 function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
 function smoothNoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);
  const a=hash(xi,zi),b=hash(xi+1,zi),c=hash(xi,zi+1),d=hash(xi+1,zi+1);
  return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;}
 function heightAt(x,z){return Math.floor(5+smoothNoise(x*.075,z*.075)*5+Math.sin(x*.16)*1.2+Math.cos(z*.13)*1.1);}
-function generateWorld(){
- blocks.clear();
- for(let x=-HALF;x<HALF;x++)for(let z=-HALF;z<HALF;z++){
-  const h=heightAt(x,z);
+const CHUNK=16;
+const generatedChunks=new Set();
+function generateChunk(cx,cz){
+ const ck=cx+','+cz;if(generatedChunks.has(ck))return;generatedChunks.add(ck);
+ for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){
+  const h=heightAt(x,z), biome=hash(Math.floor(x/48)+71,Math.floor(z/48)-31);
   for(let y=0;y<=h;y++){
-   let t=y===h?'grass':y>h-4?'dirt':'stone';
+   let t=y===h?(h<7?'sand':h>12?'stone':'grass'):y>h-4?'dirt':'stone';
    if(y===0)t='bedrock';
-   if(y<h-4 && y>1){const r=hash(x*7+y,z*9-y);if(r>.985)t='coal';else if(r>.978)t='iron';else if(r>.997)t='diamond';else if(r>.992)t='gold';else if(r>.970)t='redstone_ore';else if(r>.965)t='lapis_ore';else if(r>.962)t='emerald_ore';}
+   if(y<h-4&&y>1){const r=hash(x*7+y,z*9-y);if(r>.985)t='coal';else if(r>.978)t='iron';else if(r>.997)t='diamond';else if(r>.992)t='gold';else if(r>.970)t='redstone_ore';else if(r>.965)t='lapis_ore';else if(r>.962)t='emerald_ore';}
    put(x,y,z,t);
   }
-  if(h<7 && hash(x+33,z-9)>.4)put(x,h,z,hash(x-4,z+8)>.5?'sand':'gravel');
-  if(h<7 && hash(x*11-4,z*13+6)>.965)put(x,h,z,'clay');
-  if(h>10 && hash(x+71,z-18)>.68)put(x,h,z,'snow');
-  if(hash(x*3+9,z*5-2)>.992 && h>5)put(x,h+1,z,'pumpkin');
-  const biome=hash(Math.floor(x/9)+71,Math.floor(z/9)-31);
-  if(h>7 && hash(x*17+4,z*13-8)>.975)put(x,h+1,z,biome>.82?'red_flower':'yellow_flower');
-  else if(h>7 && hash(x*19-6,z*7+12)>.986)put(x,h+1,z,'tall_grass');
-  if(h<7 && hash(x*23+9,z*5-4)>.988)put(x,h+1,z,'sugar_cane');
-  if(h<8 && hash(x*5-17,z*11+8)>.992)put(x,h+1,z,'cactus');
-  if(hash(x*31+5,z*29-3)>.996 && h>6)put(x,h+1,z,biome>.5?'red_mushroom':'brown_mushroom');
-  if(hash(x*7+29,z*13-17)>.994 && h>6)put(x,h+1,z,'melon');
-  if(hash(x+100,z+20)>.986 && Math.abs(x)>3 && Math.abs(z)>3){
-   const trunk=3+Math.floor(hash(x,z)*2);
-   const tree=hash(x*3,z*5);
+  if(h<7&&hash(x*11-4,z*13+6)>.965)put(x,h,z,'clay');
+  if(h>10&&hash(x+71,z-18)>.68)put(x,h+1,z,'snow');
+  if(hash(x*3+9,z*5-2)>.992&&h>5)put(x,h+1,z,'pumpkin');
+  if(h>7&&hash(x*17+4,z*13-8)>.975)put(x,h+1,z,biome>.82?'red_flower':'yellow_flower');
+  else if(h>7&&hash(x*19-6,z*7+12)>.986)put(x,h+1,z,'tall_grass');
+  if(h<7&&hash(x*23+9,z*5-4)>.988)put(x,h+1,z,'sugar_cane');
+  if(h<8&&hash(x*5-17,z*11+8)>.992)put(x,h+1,z,'cactus');
+  if(hash(x*31+5,z*29-3)>.996&&h>6)put(x,h+1,z,biome>.5?'red_mushroom':'brown_mushroom');
+  if(hash(x+100,z+20)>.986&&Math.abs(x)>3&&Math.abs(z)>3){
+   const trunk=3+Math.floor(hash(x,z)*2),tree=hash(x*3,z*5);
    const woodType=tree>.86?'birch_log':tree>.72?'spruce_log':tree>.55?'jungle_log':tree>.36?'acacia_log':tree>.18?'dark_oak_log':'oak_log';
    const leafType=woodType==='birch_log'?'birch_leaves':woodType==='spruce_log'?'spruce_leaves':woodType==='jungle_log'?'jungle_leaves':woodType==='acacia_log'?'acacia_leaves':woodType==='dark_oak_log'?'dark_oak_leaves':'leaves';
    for(let y=1;y<=trunk;y++)put(x,h+y,z,woodType);
-   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=trunk-1;dy<=trunk+2;dy++){
-    if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5 && !get(x+dx,h+dy,z+dz))put(x+dx,h+dy,z+dz,leafType);
-   }
+   for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=trunk-1;dy<=trunk+2;dy++)
+    if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5&&!get(x+dx,h+dy,z+dz))put(x+dx,h+dy,z+dz,leafType);
   }
  }
+}
+function ensureChunks(){
+ const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),center=cx+','+cz;
+ let changed=false;
+ for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){
+  const key=(cx+dx)+','+(cz+dz);if(!generatedChunks.has(key)){generateChunk(cx+dx,cz+dz);changed=true;}
+ }
+ if(center!==activeChunk){activeChunk=center;changed=true;}
+ if(changed)rebuildMeshes();
 }
 const cubeGeo=new THREE.BoxGeometry(1,1,1);
 const mats={};
 function makeCanvasTexture(type,face='all'){
- const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');
+ const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');if(type==='water'||type==='lava')fluidCanvases[type]={canvas:c,ctx};
  const hex=blockDefs[type]?.color||0x888888,base=[(hex>>16)&255,(hex>>8)&255,hex&255];
  let state=(type.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),17))>>>0;
  const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
@@ -118,7 +125,12 @@ function makeCanvasTexture(type,face='all'){
  const col=(d=0)=>'rgb('+base.map(v=>shade(v,d)).join(',')+')';
  const px=(x,y,v)=>{ctx.fillStyle=v;ctx.fillRect(x,y,1,1);};
  ctx.fillStyle=col();ctx.fillRect(0,0,16,16);
- if(type==='grass'&&face==='side'){
+ if(type==='cobble'||type==='mossy_cobble'||type==='stone'||type==='bedrock'||type==='obsidian'||type==='end_stone'||type==='netherrack'){
+  const palettes=type==='cobble'?['#777777','#8b8b8b','#555555']:type==='mossy_cobble'?['#647b58','#7e8768','#4e5e48']:type==='obsidian'?['#211b35','#39304f','#171323']:type==='netherrack'?['#713b36','#8a4b42','#4f2928']:type==='end_stone'?['#d9d6a0','#c9c38a','#eee6b4']:type==='bedrock'?['#292929','#484848','#171717']:['#888888','#999999','#707070'];
+  ctx.fillStyle=palettes[0];ctx.fillRect(0,0,16,16);for(let yy=0;yy<16;yy+=4)for(let xx=0;xx<16;xx+=4){ctx.fillStyle=palettes[Math.floor(rand()*palettes.length)];ctx.fillRect(xx+(rand()*2|0),yy+(rand()*2|0),3+(rand()*2|0),3+(rand()*2|0));}
+ }else if(type==='sandstone'||type==='bricks'||type==='stone_bricks'||type==='nether_bricks'){
+  const mortar=type==='sandstone'?'#b49b62':type==='nether_bricks'?'#28151b':'#51483f',fill=type==='sandstone'?'#d8c18a':type==='nether_bricks'?'#542b32':type==='bricks'?'#a6533e':'#858585';ctx.fillStyle=fill;ctx.fillRect(0,0,16,16);for(let yy=0;yy<16;yy+=4){ctx.fillStyle=mortar;ctx.fillRect(0,yy,16,1);for(let xx=(yy%8?0:4);xx<16;xx+=8)ctx.fillRect(xx,yy,1,4);}
+ }else if(type==='grass'&&face==='side'){
   ctx.fillStyle='#79502f';ctx.fillRect(0,2,16,14);
   for(let i=0;i<90;i++)px(Math.floor(rand()*16),2+Math.floor(rand()*14),col((rand()-.5)*48));
   ctx.fillStyle='#65a936';ctx.fillRect(0,0,16,3);
@@ -166,8 +178,9 @@ async function initTextures(){
  }
 }
 function rebuildMeshes(){
- for(const m of Object.values(meshes)){world.remove(m);m.geometry.dispose();}
- for(const t of blockKeys){const arr=[];for(const [key,type] of blocks){if(type===t){const [x,y,z]=key.split(',').map(Number);arr.push({x,y,z});}}
+ for(const m of Object.values(meshes)){world.remove(m);m.geometry.dispose();}for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
+ const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),minX=(cx-chunkRenderRadius)*CHUNK,minZ=(cz-chunkRenderRadius)*CHUNK,maxX=(cx+chunkRenderRadius+1)*CHUNK,maxZ=(cz+chunkRenderRadius+1)*CHUNK;
+ for(const t of blockKeys){const arr=[];for(const [key,type] of blocks){if(type===t){const [x,y,z]=key.split(',').map(Number);if(x>=minX&&x<maxX&&z>=minZ&&z<maxZ)arr.push({x,y,z});}}
   if(!arr.length)continue;
   const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.type=t;
   const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+.5,p.z+.5);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
@@ -180,7 +193,7 @@ function makeWater(){
  const mat=new THREE.ShaderMaterial({transparent:true,uniforms:{time:{value:0}},vertexShader:`varying vec2 vUv; varying vec3 vPos; void main(){vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.);vPos=position;gl_Position=projectionMatrix*mv;}`,fragmentShader:`uniform float time; varying vec2 vUv; varying vec3 vPos; void main(){float w=sin(vUv.x*38.+time*1.4)*.025+cos(vUv.y*31.+time)*.02;vec3 c=mix(vec3(.025,.25,.38),vec3(.08,.58,.67),vUv.y+w);gl_FragColor=vec4(c,.58);}`});
  const water=new THREE.Mesh(geo,mat);water.rotation.x=-Math.PI/2;water.position.y=5.1;water.userData.water=true;scene.add(water);return water;
 }
-const water=makeWater();
+const water=null;
 function createMob(type,x,y,z){
  const g=new THREE.Group();const colors={zombie:0x4e9b55,cow:0x4a3325,pig:0xe99b9d};const body=new THREE.Mesh(new THREE.BoxGeometry(.75,.85,1.15),new THREE.MeshStandardMaterial({color:colors[type]}));body.position.y=.85;body.castShadow=true;g.add(body);
  const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.62,.62),new THREE.MeshStandardMaterial({color:type==='zombie'?0x67ad65:colors[type]}));head.position.set(0,1.55,.35);head.castShadow=true;g.add(head);
@@ -262,12 +275,58 @@ function mine(){
    updateHotbar();toast(type==='zombie'?'Đã hạ zombie!':'Đã săn được '+(type==='cow'?'bò':'lợn'));sound(110,.12);return;
   }
  }
- if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='bedrock'&&mode==='survival')return;del(x,y,z);if(mode==='survival'){const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast('Đã phá '+blockDefs[type].name);}
-function place(){const held=selectedBlock();if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z);if(get(x,y,z))return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;const t=selectedBlock();if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
+ if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='tnt'){igniteTNT(x,y,z);return;}if(type==='bedrock'&&mode==='survival')return;del(x,y,z);if(mode==='survival'){const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast('Đã phá '+blockDefs[type].name);}
+function place(){const held=selectedBlock();if(held==='flint_steel'&&currentHit){if(currentHit.type==='tnt'){igniteTNT(currentHit.x,currentHit.y,currentHit.z);return;}const fx=currentHit.x+Math.round(currentHit.normal.x),fy=currentHit.y+Math.round(currentHit.normal.y),fz=currentHit.z+Math.round(currentHit.normal.z);if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(get(fx,fy-1,fz))||get(fx,fy-1,fz)==='netherrack'){put(fx,fy,fz,'fire');fireTimers.set(k(fx,fy,fz),8);rebuildMeshes();toast('Đã châm lửa!');}return;}if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z);if(get(x,y,z))return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;const t=selectedBlock();if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
+
+function igniteTNT(x,y,z){
+ const key=k(x,y,z);if(get(x,y,z)!=='tnt'||tntTimers.has(key))return;
+ tntTimers.set(key,5);toast('TNT đã kích hoạt! 5 giây...');
+}
+function explodeTNT(x,y,z){
+ const radius=4;
+ for(let dx=-radius;dx<=radius;dx++)for(let dy=-radius;dy<=radius;dy++)for(let dz=-radius;dz<=radius;dz++){
+  const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dist>radius||Math.random()>Math.max(.12,1-dist/(radius+1)))continue;
+  const xx=x+dx,yy=y+dy,zz=z+dz,type=get(xx,yy,zz);if(!type||type==='bedrock')continue;
+  del(xx,yy,zz);if(type==='tnt'&&!(xx===x&&yy===y&&zz===z))igniteTNT(xx,yy,zz);
+ }
+ const burst=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xff9b35,transparent:true,opacity:.75}));burst.position.set(x+.5,y+.5,z+.5);scene.add(burst);let life=.35;
+ const remove=()=>{scene.remove(burst);burst.geometry.dispose();burst.material.dispose();};setTimeout(remove,350);
+ sound(55,.5);rebuildMeshes();toast('BOOM! TNT phát nổ!');
+}
+function tickWorld(dt){
+ fluidClock+=dt;fireClock+=dt;
+ if(fluidClock>.55){
+  fluidClock=0;const active=[];for(const [key,type] of blocks)if(type==='water'||type==='lava')active.push([key,type]);
+  let budget=24;
+  for(const [key,type] of active){if(budget<=0)break;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0;
+   if(y>1&&!get(x,y-1,z)){put(x,y-1,z,type,level);budget--;continue;}
+   if(level<3){const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);for(const [dx,dz] of dirs){if(budget<=0)break;if(!get(x+dx,y,z+dz)&&!get(x+dx,y-1,z+dz)){put(x+dx,y,z+dz,type,level+1);budget--;break;}}}
+  }
+  if(budget!==24)rebuildMeshes();
+ }
+ if(fireClock>.45){
+  fireClock=0;const burning=[];for(const [key,type] of blocks)if(type==='fire')burning.push(key);
+  let changed=false;
+  for(const key of burning){let left=(fireTimers.get(key)??5)-.45;fireTimers.set(key,left);const [x,y,z]=key.split(',').map(Number);
+   const neighbors=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+   for(const [dx,dy,dz] of neighbors){const xx=x+dx,yy=y+dy,zz=z+dz,t=get(xx,yy,zz);
+    if(t==='water'){del(x,y,z);fireTimers.delete(key);changed=true;break;}
+    if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(t)&&Math.random()<.22){del(xx,yy,zz);if(!get(xx,yy+1,zz)){put(xx,yy+1,zz,'fire');fireTimers.set(k(xx,yy+1,zz),5);}changed=true;}
+   }
+   if(left<=0){del(x,y,z);fireTimers.delete(key);changed=true;}
+  }
+  if(changed)rebuildMeshes();
+ }
+ for(const [key,remaining] of [...tntTimers]){const next=remaining-dt;tntTimers.set(key,next);if(next<=0){tntTimers.delete(key);const [x,y,z]=key.split(',').map(Number);if(get(x,y,z)==='tnt')del(x,y,z);explodeTNT(x,y,z);}}
+ const canvasTime=clock.elapsedTime;
+ for(const type of ['water','lava']){const entry=fluidCanvases[type];if(entry){const ctx=entry.ctx;ctx.clearRect(0,0,16,16);ctx.fillStyle=type==='water'?'#236fb8':'#e94b13';ctx.fillRect(0,0,16,16);for(let i=0;i<45;i++){const x=(i*7+Math.floor(canvasTime*(type==='water'?5:2)))%16,y=(i*11+Math.floor(canvasTime*3))%16;ctx.fillStyle=type==='water'?(i%3?'#398bd0':'#a8ddff'):(i%3?'#ff7921':'#ffd04a');ctx.fillRect(x,y,1,1);}if(mats[type]?.map)mats[type].map.needsUpdate=true;}
+ }
+}
+
 function sound(freq,dur){try{const ac=sound.ac||(sound.ac=new AudioContext());const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.04,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.start();o.stop(ac.currentTime+dur);}catch{}}
 function updatePlayer(dt){
  const speed=mode==='creative'?8:5.4;const dir=new THREE.Vector3();if(keys.KeyW)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;dir.normalize();
- const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).negate();
+ const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),forward);
  const move=forward.multiplyScalar(-dir.z).add(right.multiplyScalar(dir.x)).multiplyScalar(speed*dt);
  camera.position.x+=move.x;camera.position.z+=move.z;
  if(mode==='creative'){if(keys.Space)camera.position.y+=speed*dt;if(keys.ShiftLeft||keys.ShiftRight)camera.position.y-=speed*dt;}
@@ -279,7 +338,7 @@ function updatePlayer(dt){
   if(camera.position.y-1.65<ground+1){camera.position.y=ground+2.65;velocityY=0;onGround=true;}else onGround=false;
   camera.position.y=Math.max(1.5,camera.position.y);
  }
- camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
+ ensureChunks();
 }
 function updateMobs(dt){
  for(let i=mobs.length-1;i>=0;i--){const m=mobs[i],d=m.userData,dx=camera.position.x-m.position.x,dz=camera.position.z-m.position.z,dist=Math.hypot(dx,dz);d.phase+=dt*5;
@@ -320,9 +379,9 @@ async function loadGeneratedModels(){
   }
  }catch(err){console.warn('Không đọc được danh sách model AI:',err);}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  renderer.render(scene,camera);}
-function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();controls.lock();}
+function startGame(){mode=ui.mode.value;ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
 controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?.classList.add('hidden');});
 controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen){ui.pause.classList.remove('hidden');}});
@@ -335,6 +394,18 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',e=>{if(!controls.isLocked||invOpen)return;if(e.button===0)mine();if(e.button===2)place();});
 addEventListener('contextmenu',e=>e.preventDefault());
+if(isTouchDevice){
+ const canvas=renderer.domElement;let lookPointer=null,lastX=0,lastY=0;
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!gameStarted||invOpen)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=Math.max(-1.5,Math.min(1.5,camera.rotation.x-dy*.004));});
+ canvas.addEventListener('pointerup',e=>{if(lookPointer===e.pointerId)lookPointer=null;});
+ document.querySelectorAll('[data-key]').forEach(btn=>{const code=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;btn.setPointerCapture(e.pointerId);});const release=()=>keys[code]=false;btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',release);});
+ document.querySelector('#touchMine').addEventListener('pointerdown',e=>{e.preventDefault();mine();});
+ document.querySelector('#touchPlace').addEventListener('pointerdown',e=>{e.preventDefault();place();});
+ document.querySelector('#touchJump').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=true;});document.querySelector('#touchJump').addEventListener('pointerup',()=>keys.Space=false);document.querySelector('#touchJump').addEventListener('pointercancel',()=>keys.Space=false);
+ document.querySelector('#touchInventory').addEventListener('pointerdown',e=>{e.preventDefault();invOpen?closeInventory():openInventory();});
+ document.querySelector('#touchUp').addEventListener('pointerdown',e=>{e.preventDefault();keys.ShiftLeft=true;});document.querySelector('#touchUp').addEventListener('pointerup',()=>keys.ShiftLeft=false);document.querySelector('#touchUp').addEventListener('pointercancel',()=>keys.ShiftLeft=false);
+}
 addEventListener('wheel',e=>{selected=(selected+(e.deltaY>0?1:8))%9;updateHotbar();});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-generateWorld();await initTextures();rebuildMeshes();spawnMobs();await loadGeneratedModels();updateHotbar();animate();
+ensureChunks();await initTextures();rebuildMeshes();spawnMobs();await loadGeneratedModels();updateHotbar();animate();
