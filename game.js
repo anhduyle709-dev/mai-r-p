@@ -110,7 +110,7 @@ let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStar
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
 let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const NETHER_OFFSET=100000;let dimension='overworld',returnPortal=null,portalGroup=null,portalFrame=null,portalCooldown=false,portalCharge=0,portalNotice=0,villageChunks=new Set();
-const equipment={helmet:null,chestplate:null,leggings:null,boots:null,offhand:null};const durability={};let cursorStack=null;const droppedItems=[];let lastSpikeDamage=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
+const equipment={helmet:null,chestplate:null,leggings:null,boots:null,offhand:null};const durability={};let cursorStack=null,inventoryViewQuaternion=null,inventoryViewPosition=null;const droppedItems=[];let lastSpikeDamage=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
 const keys={};
 const blockDefs = {
  grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
@@ -504,8 +504,8 @@ function renderInventory(){
   ui.craftList.append(b);
  });
 }
-function openInventory(){if(invOpen)return;invOpen=true;paused=false;ui.pause?.classList.add('hidden');ui.inventory.classList.remove('hidden');renderInventory();if(!isTouchDevice&&controls.isLocked)controls.unlock();}
-function closeInventory(){if(!invOpen)return;invOpen=false;ui.inventory.classList.add('hidden');if(gameStarted&&!isTouchDevice){ui.pause?.classList.add('hidden');controls.lock();}cursorStack=null;}
+function openInventory(){if(invOpen)return;inventoryViewQuaternion=camera.quaternion.clone();inventoryViewPosition=camera.position.clone();invOpen=true;paused=false;ui.pause?.classList.add('hidden');ui.inventory.classList.remove('hidden');renderInventory();if(!isTouchDevice&&controls.isLocked)controls.unlock();}
+function closeInventory(){if(!invOpen)return;invOpen=false;ui.inventory.classList.add('hidden');if(inventoryViewQuaternion)camera.quaternion.copy(inventoryViewQuaternion);if(inventoryViewPosition)camera.position.copy(inventoryViewPosition);camera.updateMatrixWorld(true);if(gameStarted&&!isTouchDevice){ui.pause?.classList.add('hidden');controls.lock();}cursorStack=null;inventoryViewQuaternion=null;inventoryViewPosition=null;}
 function updateDroppedItems(dt){
  for(let i=droppedItems.length-1;i>=0;i--){
   const d=droppedItems[i];d.life-=dt;d.velocity.y-=18*dt;d.mesh.position.addScaledVector(d.velocity,dt);
