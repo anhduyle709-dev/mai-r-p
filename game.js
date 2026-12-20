@@ -37,9 +37,9 @@ sunGradient.addColorStop(0,'rgba(255,255,235,1)');sunGradient.addColorStop(.22,'
 sunGradient.addColorStop(.48,'rgba(255,205,110,.42)');sunGradient.addColorStop(1,'rgba(255,190,90,0)');
 sunCtx.fillStyle=sunGradient;sunCtx.fillRect(0,0,128,128);
 const sunTexture=new THREE.CanvasTexture(sunCanvas);
-const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0xffffff,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
+const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0xffffff,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,fog:false}));
 sunGlow.scale.set(18,18,1);sunGlow.renderOrder=5;scene.add(sunGlow);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false}));
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false,fog:false}));
 scene.add(sunDisc);
 // Moon: a softly glowing, world-space celestial body opposite the sun.
 const moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0x9fcaff,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -56,7 +56,7 @@ for(let i=0;i<850;i++){
 }
 const starGeometry=new THREE.BufferGeometry();
 starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
-const starMaterial=new THREE.PointsMaterial({color:0xeaf3ff,size:1.15,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false});
+const starMaterial=new THREE.PointsMaterial({color:0xeaf3ff,size:1.15,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false,fog:false});
 const starField=new THREE.Points(starGeometry,starMaterial);starField.frustumCulled=false;scene.add(starField);
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
