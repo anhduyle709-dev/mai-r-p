@@ -180,7 +180,7 @@ function addDungeon(cx,cz){
  const seed=hash(cx*131+47,cz*197-23);if(seed<.982)return;
  const ox=cx*CHUNK+5+Math.floor(hash(cx+9,cz-4)*5),oz=cz*CHUNK+5+Math.floor(hash(cx-7,cz+3)*5),floorY=-7;
  for(let dx=0;dx<7;dx++)for(let dz=0;dz<7;dz++){put(ox+dx,floorY,oz+dz,'mossy_cobble');put(ox+dx,floorY+4,oz+dz,'stone_bricks');for(let dy=1;dy<=3;dy++){if(dx===0||dx===6||dz===0||dz===6)put(ox+dx,floorY+dy,oz+dz,(hash(dx+cx,dz+cz)>.55?'mossy_cobble':'stone_bricks'));else del(ox+dx,floorY+dy,oz+dz);}}
- put(ox+3,floorY+1,oz+3,'chest');put(ox+1,floorY+1,oz+1,'spawner');put(ox+5,floorY+1,oz+5,'torch');
+ put(ox+3,floorY+1,oz+3,'chest');put(ox+1,floorY+1,oz+1,'cobble');put(ox+5,floorY+1,oz+5,'torch');if(typeof mobs!=='undefined'&&mobs.length<18)createMob('zombie',ox+3,floorY+1,oz+3);
  if(hash(cx+51,cz-91)>.5){put(ox+3,floorY+1,oz+1,'tnt');put(ox+3,floorY+2,oz+1,'redstone_dust');}
 }
 function generateChunk(cx,cz){
