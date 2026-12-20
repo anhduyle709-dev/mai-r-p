@@ -10,7 +10,7 @@ const filename = rawName.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_
 if (!prompt) throw new Error('Bạn chưa nhập mô tả model.');
 if (!filename) throw new Error('Tên file không hợp lệ.');
 
-const base = 'https://openapi.tripo3d.ai/v3';
+const base = 'https://openapi.tripo3d.com/v3';
 const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
