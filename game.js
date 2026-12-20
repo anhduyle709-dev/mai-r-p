@@ -37,9 +37,9 @@ sunGradient.addColorStop(0,'rgba(255,255,235,1)');sunGradient.addColorStop(.22,'
 sunGradient.addColorStop(.48,'rgba(255,205,110,.42)');sunGradient.addColorStop(1,'rgba(255,190,90,0)');
 sunCtx.fillStyle=sunGradient;sunCtx.fillRect(0,0,128,128);
 const sunTexture=new THREE.CanvasTexture(sunCanvas);
-const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0xffffff,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
 sunGlow.scale.set(18,18,1);sunGlow.renderOrder=5;scene.add(sunGlow);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false}));
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false,depthTest:false,depthWrite:false}));
 scene.add(sunDisc);
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
@@ -477,7 +477,7 @@ function updateMobs(dt){
 function updateStats(){ui.health.textContent='❤ '.repeat(Math.ceil(health/2))+'♡ '.repeat(10-Math.ceil(health/2));ui.hunger.textContent='🍗 '.repeat(Math.ceil(hunger/2))+'▫ '.repeat(10-Math.ceil(hunger/2));}
 function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2,day=Math.max(0,Math.sin(a)),night=Math.max(0,-Math.sin(a));
  sun.position.set(camera.position.x+Math.cos(a)*42,camera.position.y+Math.max(12,Math.sin(a)*52),camera.position.z-58);sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
- sunGlow.position.copy(sun.position);sunDisc.position.copy(sun.position);sunGlow.visible=sunDisc.visible=dimension!=='nether'&&day>.08;sunGlow.material.opacity=.28+day*.72;sunGlow.scale.set(14+day*8,14+day*8,1);
+ const sunViewDirection=camera.getWorldDirection(new THREE.Vector3());const visibleSunPosition=camera.position.clone().addScaledVector(sunViewDirection,75).add(new THREE.Vector3(0,18,0));sunGlow.position.copy(visibleSunPosition);sunDisc.position.copy(visibleSunPosition);sunGlow.visible=sunDisc.visible=dimension!=='nether'&&day>.08;sunGlow.material.opacity=.28+day*.72;sunGlow.scale.set(14+day*8,14+day*8,1);
  sun.intensity=dimension==='nether'?.2:Math.max(.08,day*2.45+.12);sun.color.setRGB(1,.91+day*.07,.78+day*.18);
  hemi.intensity=dimension==='nether'?.25:.38+day*.92;hemi.color.set(0xc8e6ff);hemi.groundColor.set(0x65503b);
  if(dimension==='nether'){scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;}
