@@ -17,15 +17,15 @@ scene.fog = new THREE.Fog(0x91c9f5, 35, 105);
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .1, 180);
 camera.position.set(0, 10, 8);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.prepend(renderer.domElement);
 const controls = new PointerLockControls(camera, renderer.domElement);
 const hemi = new THREE.HemisphereLight(0xc9e8ff,0x59412b,1.35); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffedc7,2.2); sun.position.set(-35,55,30); sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-55; sun.shadow.camera.right=55; sun.shadow.camera.top=55; sun.shadow.camera.bottom=-55; sun.shadow.bias=-.0003; scene.add(sun);
+sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-55; sun.shadow.camera.right=55; sun.shadow.camera.top=55; sun.shadow.camera.bottom=-55; sun.shadow.bias=-.0003; scene.add(sun);
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
 const clock = new THREE.Clock();
@@ -66,7 +66,7 @@ const blockKeys=Object.keys(blockDefs);
 const inventory=Object.fromEntries(blockKeys.map(t=>[t,0]));
 Object.assign(inventory,{grass:32,dirt:32,stone:24,wood:8,planks:0,torch:4,apple:2});
 const hot=['grass','dirt','stone','wood','planks','cobble','sand','tnt','flint_steel'];
-const blocks=new Map(), meshes={}, meshIds={};let dynamicBlockLights=[];
+const blocks=new Map(), meshes={}, meshIds={};let dynamicBlockLights=[],specialTorchObjects=[];
 const k=(x,y,z)=>`${x},${y},${z}`;
 const get=(x,y,z)=>blocks.get(k(x,y,z));
 const chunkOf=(x,z)=>Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK);
@@ -211,15 +211,22 @@ async function initTextures(){
   else mats[t]=mk(makeCanvasTexture(t),!!blockDefs[t].transparent,t);
  }
 }
+const torchFlameCanvas=document.createElement('canvas');torchFlameCanvas.width=torchFlameCanvas.height=16;{const c=torchFlameCanvas.getContext('2d');c.clearRect(0,0,16,16);c.fillStyle='#ffcf45';c.fillRect(6,1,4,4);c.fillStyle='#ff8b22';c.fillRect(5,4,6,7);c.fillStyle='#ffe98a';c.fillRect(7,3,2,5);c.fillStyle='#e65316';c.fillRect(6,9,4,3);}
+const torchFlameTexture=new THREE.CanvasTexture(torchFlameCanvas);torchFlameTexture.magFilter=THREE.NearestFilter;torchFlameTexture.minFilter=THREE.NearestFilter;
+const torchStickMaterial=new THREE.MeshStandardMaterial({color:0x79502d,roughness:1}),torchFlameMaterial=new THREE.MeshBasicMaterial({map:torchFlameTexture,transparent:true,side:THREE.DoubleSide,depthWrite:false}),redstoneTipMaterial=new THREE.MeshBasicMaterial({color:0xff2525});
+const torchStickGeometry=new THREE.BoxGeometry(.105,.38,.105),torchFlameGeometry=new THREE.PlaneGeometry(.22,.28);
+function createTorchInstances(type,arr){const red=type==='redstone_torch';for(const p of arr){const g=new THREE.Group();g.position.set(p.x+.5,p.y,p.z+.5);g.userData={type,x:p.x,y:p.y,z:p.z};const stick=new THREE.Mesh(torchStickGeometry,torchStickMaterial);stick.position.set(0,.22,0);stick.rotation.z=-.13;g.add(stick);if(red){const tip=new THREE.Mesh(new THREE.BoxGeometry(.13,.12,.13),redstoneTipMaterial);tip.position.set(0,.45,0);g.add(tip);}else{const flame=new THREE.Group();flame.position.set(0,.47,0);const a=new THREE.Mesh(torchFlameGeometry,torchFlameMaterial),b=new THREE.Mesh(torchFlameGeometry,torchFlameMaterial);b.rotation.y=Math.PI/2;flame.add(a,b);g.add(flame);}world.add(g);specialTorchObjects.push(g);}
+ const max=red?3:4;for(let i=0;i<arr.length&&dynamicBlockLights.length<max;i+=Math.max(1,Math.ceil(arr.length/max))){const p=arr[i],light=new THREE.PointLight(red?0xff2424:0xffb85b,red?.55:.85,red?4.5:6,2);light.position.set(p.x+.5,p.y+.65,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
 function rebuildMeshes(){
- for(const m of Object.values(meshes)){world.remove(m);m.geometry.dispose();}for(const l of dynamicBlockLights)world.remove(l);dynamicBlockLights=[];for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
+ for(const m of Object.values(meshes)){world.remove(m);}for(const o of specialTorchObjects)world.remove(o);specialTorchObjects=[];for(const l of dynamicBlockLights)world.remove(l);dynamicBlockLights=[];for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
  const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[];for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)nearby.push(...set);}
- for(const t of blockKeys){const arr=[];for(const key of nearby){const type=blocks.get(key);if(type===t){const [x,y,z]=key.split(',').map(Number);arr.push({x,y,z});}}
-  if(!arr.length)continue;
-  const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.type=t;
+ const grouped=new Map(blockKeys.map(t=>[t,[]]));for(const key of nearby){const type=blocks.get(key);if(grouped.has(type)){const [x,y,z]=key.split(',').map(Number);grouped.get(type).push({x,y,z});}}
+ for(const t of blockKeys){const arr=grouped.get(t)||[];if(!arr.length)continue;
+  if(t==='torch'||t==='redstone_torch'){createTorchInstances(t,arr);continue;}
+  const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);mesh.castShadow=false;mesh.receiveShadow=false;mesh.userData.type=t;
   const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+(t==='water'||t==='lava'?.43:.5),p.z+.5);if(t==='water'||t==='lava')dummy.scale.set(1,.86,1);else dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;meshIds[t]=arr;meshes[t]=mesh;world.add(mesh);
-  if(['torch','redstone_torch','lava','glowstone','jack_o_lantern'].includes(t)){const stride=Math.max(1,Math.ceil(arr.length/32));for(let i=0;i<arr.length;i+=stride){const p=arr[i],color=t==='redstone_torch'?0xff3322:t==='lava'||t==='jack_o_lantern'?0xff762d:0xffc46b,light=new THREE.PointLight(color,t==='lava'?2.2:t==='glowstone'?1.35:1.5,t==='lava'?10:t==='glowstone'?8:7,2);light.position.set(p.x+.5,p.y+.7,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
+  if(['lava','glowstone','jack_o_lantern'].includes(t)&&dynamicBlockLights.length<10){const stride=Math.max(1,Math.ceil(arr.length/3));for(let i=0;i<arr.length&&dynamicBlockLights.length<10;i+=stride){const p=arr[i],color=t==='lava'?0xff762d:0xffc46b,light=new THREE.PointLight(color,t==='lava'?1.25:.8,t==='lava'?7:5,2);light.position.set(p.x+.5,p.y+.7,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
  }
 }
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006,1.006,1.006)),new THREE.LineBasicMaterial({color:0xffffff,depthTest:false}));outline.visible=false;outline.renderOrder=5;scene.add(outline);
@@ -321,7 +328,7 @@ function renderInventory(){ui.invGrid.innerHTML='';for(const t of blockKeys){con
 function openInventory(){invOpen=true;ui.inventory.classList.remove('hidden');renderInventory();controls.unlock();}
 function closeInventory(){invOpen=false;ui.inventory.classList.add('hidden');}
 function selectedBlock(){return hot[selected];}
-function getTarget(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const list=Object.values(meshes);const hits=raycaster.intersectObjects(list,false);if(!hits.length)return null;const h=hits[0],type=h.object.userData.type,p=meshIds[type][h.instanceId];if(!p)return null;return {x:p.x,y:p.y,z:p.z,type,normal:h.face.normal.clone(),point:h.point};}
+function getTarget(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects([...Object.values(meshes),...specialTorchObjects],true);if(!hits.length)return null;const h=hits[0];let o=h.object;while(o&&!o.userData.type)o=o.parent;if(!o)return null;const type=o.userData.type;if(o.userData.x!==undefined)return {x:o.userData.x,y:o.userData.y,z:o.userData.z,type,normal:h.face.normal.clone(),point:h.point};const p=meshIds[type]?.[h.instanceId];if(!p)return null;return {x:p.x,y:p.y,z:p.z,type,normal:h.face.normal.clone(),point:h.point};}
 function mine(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const mobHits=raycaster.intersectObjects(mobs,true);
@@ -385,7 +392,7 @@ function tickWorld(dt){
     if(!side){if(!get(nx,y-1,nz)&&y>1){put(nx,y-1,nz,type,level+1);}else put(nx,y,nz,type,level+1);budget--;break;}
    }
   }
-  if(budget!==24)rebuildMeshes();
+  if(budget<48)rebuildMeshes();
  }
  if(fireClock>.45){
   fireClock=0;const burning=[];for(const key of fireKeys){const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)burning.push(key);}
