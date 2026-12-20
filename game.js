@@ -158,7 +158,7 @@ function smoothNoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-z
 function heightAt(x,z){return Math.floor(5+smoothNoise(x*.075,z*.075)*5+Math.sin(x*.16)*1.2+Math.cos(z*.13)*1.1);}
 function netherHeight(x,z){return 12+Math.floor(smoothNoise(x*.045+400,z*.045-200)*5);}
 const CHUNK=16;
-const generatedChunks=new Set();
+const generatedChunks=new Set(),caveGeneratedChunks=new Set();
 function addVillage(cx,cz){
  if(hash(cx+73,cz-41)<.965)return;const key=cx+','+cz;if(villageChunks.has(key))return;villageChunks.add(key);
  const ox=cx*CHUNK+5,oz=cz*CHUNK+5;
@@ -176,8 +176,8 @@ function generateChunk(cx,cz){
  if(dimension==='nether'){generatedChunks.add(ck);for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){const lx=x-NETHER_OFFSET,h=netherHeight(lx,z);for(let y=0;y<=h;y++)put(x,y,z,y===0?'bedrock':y===h?'netherrack':hash(lx+y,z-y)>.965?'glowstone':'netherrack');if(hash(lx*7-9,z*11+2)>.992)put(x,h+1,z,'quartz_ore');if(hash(lx*13+3,z*17-6)>.985)put(x,h+1,z,'magma');if(hash(lx*31,z*23)>.994)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)put(x+dx,h+1,z+dz,'lava',0);}return;}generatedChunks.add(ck);
  for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){
   const h=heightAt(x,z), biome=hash(Math.floor(x/48)+71,Math.floor(z/48)-31), caveBiome=hash(cx+317,cz-811);
-  for(let y=MINY;y<=h;y++){
-   let t=y===h?(h<7?'sand':h>12?'stone':'grass'):y>h-4?'dirt':'stone';if(y===MINY)t='bedrock';
+  for(let y=0;y<=h;y++){
+   let t=y===h?(h<7?'sand':h>12?'stone':'grass'):y>h-4?'dirt':'stone';if(y===0)t='bedrock';
    if(y<h-4&&y>MINY+2){const r=hash(x*7+y*3,z*9-y*5);if(r>.985)t='coal';else if(r>.978)t='iron';else if(r>.997&&y<8)t='diamond';else if(r>.992&&y<18)t='gold';else if(r>.970&&y<10)t='redstone_ore';else if(r>.965&&y<16)t='lapis_ore';else if(r>.962&&y<20)t='emerald_ore';}
    put(x,y,z,t);
   }
@@ -199,16 +199,25 @@ function generateChunk(cx,cz){
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=trunk-1;dy<=trunk+2;dy++)
     if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5&&!get(x+dx,h+dy,z+dz))put(x+dx,h+dy,z+dz,leafType);
   }
-  // Cave networks are carved only when the chunk streams into the nearby area.
+  if(hash(x*101+17,z*73-9)>.997){for(let ey=Math.max(1,h-5);ey<=h;ey++)del(x,ey,z);}
+ }
+ addVillage(cx,cz);
+}
+function generateCaveChunk(cx,cz){
+ const ck=(dimension==='nether'?'n:':'')+cx+','+cz;if(dimension==='nether'||caveGeneratedChunks.has(ck))return false;caveGeneratedChunks.add(ck);
+ const caveBiome=hash(cx+317,cz-811);
+ for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){
+  const h=heightAt(x,z);
+  for(let y=MINY;y<0;y++){let t=y===MINY?'bedrock':'stone';const r=hash(x*7+y*3,z*9-y*5);if(y< -4){if(r>.986)t='coal';else if(r>.978)t='iron';else if(r>.997&&y< -24)t='diamond';else if(r>.992&&y< -15)t='gold';else if(r>.970&&y< -20)t='redstone_ore';else if(r>.965&&y< -12)t='lapis_ore';}put(x,y,z,t);}
   for(let y=MINY+2;y<h-2;y++){
    const n=Math.sin(x*.17+y*.23+Math.sin(z*.11))*.48+Math.cos(z*.16-y*.19+Math.sin(x*.09))*.42+Math.sin((x+z)*.07+y*.12)*.28;
    if(n>.78){del(x,y,z);if(caveBiome<.24&&y<8&&hash(x+y*7,z-y*3)>.91){put(x,y-1,z,'moss_block');if(hash(x*3+y,z*5)>.65)put(x,y,z,'water');}else if(caveBiome>.80&&y<18&&hash(x+y*11,z-y*7)>.86){put(x,y-1,z,'packed_ice');if(hash(x*7+y,z*9)>.73)put(x,y,z,'ice_spike');}else if(caveBiome>=.24&&caveBiome<=.80&&y<12&&hash(x*5+y,z*7-y)>.96)put(x,y-1,z,'dripstone');}
   }
   if(caveBiome<.24){for(let y=MINY+2;y<h-3;y++)if(!get(x,y,z)&&get(x,y-1,z)==='stone'&&hash(x*13+y*7,z*17-y*3)>.986){put(x,y-1,z,'moss_block');if(hash(x*9+y,z*11)>.5)put(x,y,z,'cave_mushroom');}}
   if(caveBiome>.80){for(let y=MINY+2;y<h-3;y++)if(!get(x,y,z)&&get(x,y-1,z)==='stone'&&hash(x*19+y,z*23-y)>.991)put(x,y,z,'ice_spike');}
-  if(hash(x*101+17,z*73-9)>.997){for(let ey=Math.max(MINY+2,h-6);ey<h;ey++)del(x,ey,z);}
+  if(hash(x*101+17,z*73-9)>.997){for(let ey=MINY+1;ey<h;ey++)del(x,ey,z);for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let ey=-8;ey<=-3;ey++){if(Math.abs(dx)+Math.abs(dz)<=3)del(x+dx,ey,z+dz);}}
  }
- addVillage(cx,cz);
+ return true;
 }
 function ensureChunks(){
  const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),center=(dimension==='nether'?'n:':'')+cx+','+cz;
@@ -217,6 +226,7 @@ function ensureChunks(){
   const key=(dimension==='nether'?'n:':'')+(cx+dx)+','+(cz+dz);if(!generatedChunks.has(key)){generateChunk(cx+dx,cz+dz);changed=true;}
  }
  if(center!==activeChunk){activeChunk=center;changed=true;}
+ const px=Math.floor(camera.position.x),pz=Math.floor(camera.position.z);if(dimension==='overworld'&&camera.position.y<heightAt(px,pz)-1){for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(generateCaveChunk(cx+dx,cz+dz))changed=true;}
  const verticalBand=Math.floor(camera.position.y/16);if(verticalBand!==activeVerticalBand){activeVerticalBand=verticalBand;changed=true;}
  if(changed&&texturesReady)rebuildMeshes();
 }
