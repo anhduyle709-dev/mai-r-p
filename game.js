@@ -32,7 +32,7 @@ const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=0, MAXY=32;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
-let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
+let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const keys={};
 const blockDefs = {
  grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
@@ -59,7 +59,7 @@ const blockDefs = {
  concrete_white:{name:'Bê tông trắng',color:0xe1e1dc}, concrete_red:{name:'Bê tông đỏ',color:0x9e2928}, concrete_blue:{name:'Bê tông xanh',color:0x354b9b}, terracotta:{name:'Đất nung',color:0x985f49}, hardened_clay:{name:'Đất sét cứng',color:0x9c7760},
  sponge:{name:'Bọt biển',color:0xd6c94d}, wet_sponge:{name:'Bọt biển ướt',color:0xb6a83c}, end_stone:{name:'Đá End',color:0xd9d6a0}, purpur:{name:'Purpur',color:0xa77ca9}, prismarine:{name:'Prismarine',color:0x5a9c8c}, sea_lantern:{name:'Đèn biển',color:0xb6e5d6}, quartz_ore:{name:'Quặng thạch anh Nether',color:0xe8dfd3}, quartz_block:{name:'Khối thạch anh',color:0xe9e5dc}, nether_bricks:{name:'Gạch Nether',color:0x351b22},
  tall_grass:{name:'Cỏ cao',color:0x5e9b35,transparent:true}, dead_bush:{name:'Bụi cây khô',color:0x8b6339,transparent:true}, sugar_cane:{name:'Mía',color:0x77a944,transparent:true}, cactus:{name:'Xương rồng',color:0x287c3a}, red_flower:{name:'Hoa đỏ',color:0xc83c32,transparent:true}, yellow_flower:{name:'Hoa vàng',color:0xe7d23d,transparent:true}, brown_mushroom:{name:'Nấm nâu',color:0x95613d,transparent:true}, red_mushroom:{name:'Nấm đỏ',color:0xb93632,transparent:true}, wheat:{name:'Lúa mì',color:0xc5a33c,transparent:true}, melon:{name:'Dưa hấu',color:0x4d9843}, melon_slice:{name:'Miếng dưa hấu',color:0xd94e57},
- apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}, fire:{name:'Lửa',color:0xff7925,transparent:true}, flint_steel:{name:'Bật lửa',color:0xb8b8b8}, flint:{name:'Đá lửa',color:0x77736c}
+ apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}, fire:{name:'Lửa',color:0xff7925,transparent:true}, flint_steel:{name:'Bật lửa',color:0xb8b8b8}, flint:{name:'Đá lửa',color:0x77736c}, iron_ingot:{name:'Thỏi sắt',color:0xc9c9c5}, gold_ingot:{name:'Thỏi vàng',color:0xf0c43c}
 };
 const blockKeys=Object.keys(blockDefs);
 const inventory=Object.fromEntries(blockKeys.map(t=>[t,0]));
@@ -133,6 +133,12 @@ function makeCanvasTexture(type,face='all'){
   ctx.fillStyle=palettes[0];ctx.fillRect(0,0,16,16);for(let yy=0;yy<16;yy+=4)for(let xx=0;xx<16;xx+=4){ctx.fillStyle=palettes[Math.floor(rand()*palettes.length)];ctx.fillRect(xx+(rand()*2|0),yy+(rand()*2|0),3+(rand()*2|0),3+(rand()*2|0));}
  }else if(type==='sandstone'||type==='bricks'||type==='stone_bricks'||type==='nether_bricks'){
   const mortar=type==='sandstone'?'#b49b62':type==='nether_bricks'?'#28151b':'#51483f',fill=type==='sandstone'?'#d8c18a':type==='nether_bricks'?'#542b32':type==='bricks'?'#a6533e':'#858585';ctx.fillStyle=fill;ctx.fillRect(0,0,16,16);for(let yy=0;yy<16;yy+=4){ctx.fillStyle=mortar;ctx.fillRect(0,yy,16,1);for(let xx=(yy%8?0:4);xx<16;xx+=8)ctx.fillRect(xx,yy,1,4);}
+ }else if(type==='chest'){
+  ctx.fillStyle='#6f4525';ctx.fillRect(0,0,16,16);ctx.fillStyle='#b47a35';ctx.fillRect(1,2,14,12);ctx.fillStyle='#59391f';ctx.fillRect(0,1,16,2);ctx.fillRect(0,13,16,2);ctx.fillStyle='#e4c06a';ctx.fillRect(7,6,3,4);ctx.fillStyle='#38291e';ctx.fillRect(8,7,1,2);
+ }else if(type==='furnace'){
+  ctx.fillStyle='#777777';ctx.fillRect(0,0,16,16);for(let i=0;i<35;i++)px(Math.floor(rand()*16),Math.floor(rand()*16),rand()>.5?'#929292':'#5b5b5b');if(face==='front'||face==='all'){ctx.fillStyle='#292929';ctx.fillRect(3,4,10,8);ctx.fillStyle='#bd5b24';ctx.fillRect(5,9,6,3);ctx.fillStyle='#f4a13a';ctx.fillRect(7,8,2,4);}
+ }else if(type==='crafting_table'){
+  ctx.fillStyle='#98633a';ctx.fillRect(0,0,16,16);if(face==='top'){ctx.fillStyle='#4d3524';ctx.fillRect(2,2,12,12);ctx.fillStyle='#d1a46b';for(let i=0;i<4;i++){ctx.fillRect(3+i*3,3,1,10);ctx.fillRect(3,3+i*3,10,1);}}else{ctx.fillStyle='#634126';for(let y=2;y<16;y+=4)ctx.fillRect(0,y,16,1);ctx.fillStyle='#d1a46b';ctx.fillRect(2,2,12,2);}
  }else if(type==='tnt'){
   ctx.fillStyle='#b92e27';ctx.fillRect(0,0,16,16);ctx.fillStyle='#e8dfc6';ctx.fillRect(0,5,16,6);ctx.fillStyle='#27211c';ctx.font='bold 5px monospace';ctx.textAlign='center';ctx.fillText('TNT',8,10);for(let x=0;x<16;x+=4){ctx.fillStyle='#79201d';ctx.fillRect(x,0,1,16);}
  }else if(type==='fire'){
@@ -180,6 +186,8 @@ async function initTextures(){
  const mk=(map=null,transparent=false)=>new THREE.MeshStandardMaterial({color:0xffffff,map,roughness:.95,metalness:0,transparent,alphaTest:transparent?.25:0});
  for(const t of blockKeys){
   if(t==='tnt')mats[t]=[mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t))];
+  else if(t==='furnace')mats[t]=[mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t)),mk(makeCanvasTexture(t,'front')),mk(makeCanvasTexture(t))];
+  else if(t==='crafting_table')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
   else if(t==='grass')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture('dirt')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture('dirt')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
   else if(t.includes('log')||t==='wood')mats[t]=[mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'top')),mk(makeCanvasTexture(t,'side')),mk(makeCanvasTexture(t,'side'))];
   else mats[t]=mk(makeCanvasTexture(t),!!blockDefs[t].transparent);
@@ -285,8 +293,14 @@ function mine(){
   }
  }
  if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='tnt'){igniteTNT(x,y,z);return;}if(type==='bedrock'&&mode==='survival')return;del(x,y,z);if(mode==='survival'){const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else if(type==='gravel'&&Math.random()<.18)inventory.flint=(inventory.flint||0)+1;else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast('Đã phá '+blockDefs[type].name);}
-function place(){const held=selectedBlock();if(held==='flint_steel'&&currentHit){if(currentHit.type==='tnt'){igniteTNT(currentHit.x,currentHit.y,currentHit.z);return;}const fx=currentHit.x+Math.round(currentHit.normal.x),fy=currentHit.y+Math.round(currentHit.normal.y),fz=currentHit.z+Math.round(currentHit.normal.z);if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(get(fx,fy-1,fz))||get(fx,fy-1,fz)==='netherrack'){put(fx,fy,fz,'fire');fireTimers.set(k(fx,fy,fz),8);rebuildMeshes();toast('Đã châm lửa!');}return;}if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z);if(get(x,y,z))return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;const t=selectedBlock();if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
+function place(){const held=selectedBlock();if(currentHit?.type==='crafting_table'){openInventory();return;}if(currentHit?.type==='furnace'){startFurnace(currentHit.x,currentHit.y,currentHit.z);return;}if(held==='flint_steel'&&currentHit){if(currentHit.type==='tnt'){igniteTNT(currentHit.x,currentHit.y,currentHit.z);return;}const fx=currentHit.x+Math.round(currentHit.normal.x),fy=currentHit.y+Math.round(currentHit.normal.y),fz=currentHit.z+Math.round(currentHit.normal.z);if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(get(fx,fy-1,fz))||get(fx,fy-1,fz)==='netherrack'){put(fx,fy,fz,'fire');fireTimers.set(k(fx,fy,fz),8);rebuildMeshes();toast('Đã châm lửa!');}return;}if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z);if(get(x,y,z))return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;const t=selectedBlock();if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
 
+function startFurnace(x,y,z){
+ const key=k(x,y,z);if(furnaceJobs.has(key)){toast('Lò nung đang hoạt động');return;}
+ let ore=null,out=null;if((inventory.iron||0)>0){ore='iron';out='iron_ingot';}else if((inventory.gold||0)>0){ore='gold';out='gold_ingot';}
+ if(!ore){toast('Cần quặng sắt hoặc vàng trong túi đồ');return;}if((inventory.coal||0)<1){toast('Cần 1 than để đốt lò');return;}
+ inventory[ore]--;inventory.coal--;furnaceJobs.set(key,{time:4,output:out});updateHotbar();toast('Đang nung '+blockDefs[ore].name+'...');
+}
 function igniteTNT(x,y,z){
  const key=k(x,y,z);if(get(x,y,z)!=='tnt'||tntTimers.has(key))return;
  tntTimers.set(key,5);toast('TNT đã kích hoạt! 5 giây...');
@@ -303,6 +317,7 @@ function explodeTNT(x,y,z){
  sound(55,.5);rebuildMeshes();toast('BOOM! TNT phát nổ!');
 }
 function tickWorld(dt){
+ for(const [key,job] of [...furnaceJobs]){job.time-=dt;if(job.time<=0){inventory[job.output]=(inventory[job.output]||0)+1;furnaceJobs.delete(key);updateHotbar();toast('Lò nung hoàn thành: '+blockDefs[job.output].name);}}
  fluidClock+=dt;fireClock+=dt;
  if(fluidClock>.55){
   fluidClock=0;const active=[];for(const key of fluidKeys){const type=blocks.get(key);if(!type)continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)active.push([key,type]);}
