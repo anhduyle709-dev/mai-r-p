@@ -1,3 +1,10 @@
 {
-  "models": []
+  "models": [
+    {
+      "name": "VoxelCraft Classic Zombie",
+      "file": "assets/models/zombie.glb",
+      "source": "generated",
+      "importedAt": "2026-12-20T10:40:20.743Z"
+    }
+  ]
 }
