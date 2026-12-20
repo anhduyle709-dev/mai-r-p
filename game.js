@@ -39,8 +39,25 @@ sunCtx.fillStyle=sunGradient;sunCtx.fillRect(0,0,128,128);
 const sunTexture=new THREE.CanvasTexture(sunCanvas);
 const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0xffffff,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
 sunGlow.scale.set(18,18,1);sunGlow.renderOrder=5;scene.add(sunGlow);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false,depthTest:false,depthWrite:false}));
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,20,16),new THREE.MeshBasicMaterial({color:0xfff0b5,toneMapped:false}));
 scene.add(sunDisc);
+// Moon: a softly glowing, world-space celestial body opposite the sun.
+const moonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,color:0x9fcaff,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+moonGlow.scale.set(22,22,1);moonGlow.renderOrder=4;scene.add(moonGlow);
+const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.0,24,18),new THREE.MeshBasicMaterial({color:0xe3edff,toneMapped:false}));
+scene.add(moonDisc);
+// A fixed star sphere: stars do not rotate with the camera and fade in at night.
+const starPositions=[];
+let starSeed=91731;
+const starRand=()=>{starSeed=(starSeed*1664525+1013904223)>>>0;return starSeed/4294967296;};
+for(let i=0;i<850;i++){
+ const y=starRand()*1.7-.15, a=starRand()*Math.PI*2, r=Math.sqrt(Math.max(0,1-y*y));
+ starPositions.push(Math.cos(a)*r*230,y*230,Math.sin(a)*r*230);
+}
+const starGeometry=new THREE.BufferGeometry();
+starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+const starMaterial=new THREE.PointsMaterial({color:0xeaf3ff,size:1.15,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false});
+const starField=new THREE.Points(starGeometry,starMaterial);starField.frustumCulled=false;scene.add(starField);
 const world = new THREE.Group(); scene.add(world);
 const raycaster = new THREE.Raycaster(); raycaster.far=6.5;
 const clock = new THREE.Clock();
@@ -475,14 +492,41 @@ function updateMobs(dt){
  }
 }
 function updateStats(){ui.health.textContent='❤ '.repeat(Math.ceil(health/2))+'♡ '.repeat(10-Math.ceil(health/2));ui.hunger.textContent='🍗 '.repeat(Math.ceil(hunger/2))+'▫ '.repeat(10-Math.ceil(hunger/2));}
-function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2,day=Math.max(0,Math.sin(a)),night=Math.max(0,-Math.sin(a));
- sun.position.set(camera.position.x+Math.cos(a)*42,camera.position.y+Math.max(12,Math.sin(a)*52),camera.position.z-58);sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
- const sunViewDirection=camera.getWorldDirection(new THREE.Vector3());const visibleSunPosition=camera.position.clone().addScaledVector(sunViewDirection,75).add(new THREE.Vector3(0,18,0));sunGlow.position.copy(visibleSunPosition);sunDisc.position.copy(visibleSunPosition);sunGlow.visible=sunDisc.visible=dimension!=='nether'&&day>.08;sunGlow.material.opacity=.28+day*.72;sunGlow.scale.set(14+day*8,14+day*8,1);
- sun.intensity=dimension==='nether'?.2:Math.max(.08,day*2.45+.12);sun.color.setRGB(1,.91+day*.07,.78+day*.18);
- hemi.intensity=dimension==='nether'?.25:.38+day*.92;hemi.color.set(0xc8e6ff);hemi.groundColor.set(0x65503b);
- if(dimension==='nether'){scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;}
- else{scene.background.setRGB(.56-night*.42,.78-night*.62,.96-night*.5);scene.fog.color.copy(scene.background);scene.fog.near=34;scene.fog.far=100;}
+function updateDay(dt){
+ dayTime=(dayTime+dt*.003)%1;
+ const a=dayTime*Math.PI*2,day=Math.max(0,Math.sin(a)),night=Math.max(0,-Math.sin(a));
+ // Celestial bodies orbit in world space; only their distant sky-shell origin follows player translation.
+ const orbitRadius=190;
+ const sunDirection=new THREE.Vector3(Math.cos(a),Math.sin(a)*.82+.08,-.48).normalize();
+ const moonDirection=sunDirection.clone().negate();
+ const skyOrigin=camera.position.clone();
+ sun.position.copy(skyOrigin).addScaledVector(sunDirection,orbitRadius);
+ sun.target.position.copy(camera.position);sun.target.updateMatrixWorld();
+ sunGlow.position.copy(skyOrigin).addScaledVector(sunDirection,orbitRadius);
+ sunDisc.position.copy(sunGlow.position);
+ sunGlow.visible=sunDisc.visible=dimension!=='nether'&&day>.035&&sunDirection.y>-.08;
+ sunGlow.material.opacity=Math.max(0,day)*.8;
+ sunGlow.scale.set(18+day*10,18+day*10,1);
+ moonGlow.position.copy(skyOrigin).addScaledVector(moonDirection,orbitRadius);
+ moonDisc.position.copy(moonGlow.position);
+ moonGlow.visible=moonDisc.visible=dimension!=='nether'&&night>.035&&moonDirection.y>-.08;
+ moonGlow.material.opacity=Math.max(0,night)*.85;
+ moonGlow.scale.set(24+night*8,24+night*8,1);
+ starField.position.copy(skyOrigin);
+ starMaterial.opacity=dimension==='nether'?0:Math.pow(night,1.35)*.95;
+ sun.intensity=dimension==='nether'?.2:Math.max(.025,day*2.25+.025);
+ sun.color.setRGB(1,.88+day*.10,.72+day*.22);
+ hemi.intensity=dimension==='nether'?.22:.12+day*.95+night*.12;
+ hemi.color.setRGB(.22+day*.58,.30+day*.58,.52+day*.45);
+ hemi.groundColor.setRGB(.035+day*.34,.045+day*.25,.09+day*.14);
+ if(dimension==='nether'){
+  scene.background.setRGB(.12,.025,.018);scene.fog.color.setRGB(.19,.045,.025);scene.fog.near=12;scene.fog.far=62;
+ }else{
+  const twilight=Math.max(0,1-Math.abs(dayTime-.25)*5)*.18+Math.max(0,1-Math.abs(dayTime-.75)*5)*.12;
+  scene.background.setRGB(.018+day*.53+twilight*.45,.028+day*.72+twilight*.20,.075+day*.88+twilight*.08);
+  scene.fog.color.copy(scene.background);scene.fog.near=34;scene.fog.far=100;
  }
+}
 function updateTarget(){currentHit=getTarget();if(currentHit){outline.position.set(currentHit.x+.5,currentHit.y+.5,currentHit.z+.5);outline.visible=true;ui.target.textContent=blockDefs[currentHit.type].name;}else{outline.visible=false;ui.target.textContent='';}}
 // Load AI-generated GLB assets committed by the Tripo GitHub Action.
 const generatedModelLoader = new GLTFLoader();
