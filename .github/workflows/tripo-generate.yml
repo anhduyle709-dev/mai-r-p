@@ -1,0 +1,33 @@
+name: Tripo AI - Generate 3D Asset
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Mô tả model 3D muốn tạo (ví dụ: voxel fantasy oak tree)"
+        required: true
+        type: string
+      filename:
+        description: "Tên file không có đuôi .glb (ví dụ: oak_tree)"
+        required: true
+        default: "ai_asset"
+        type: string
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout game
+        uses: actions/checkout@v4
+      - name: Generate model with Tripo and save GLB
+        env:
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+          MODEL_PROMPT: ${{ inputs.prompt }}
+          MODEL_FILENAME: ${{ inputs.filename }}
+        run: node scripts/tripo-generate.mjs
+      - name: Commit generated model into game
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models
+          git diff --cached --quiet || (git commit -m "Add AI-generated 3D asset" && git push)
