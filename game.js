@@ -16,6 +16,7 @@ scene.background = new THREE.Color(0x91c9f5);
 scene.fog = new THREE.Fog(0x91c9f5, 35, 105);
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .1, 180);
 camera.position.set(0, 10, 8);
+scene.add(camera); // Camera-attached arms and held item models render in first person.
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 const graphicsScale = Math.min(devicePixelRatio, 1.15);
 renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(graphicsScale);
