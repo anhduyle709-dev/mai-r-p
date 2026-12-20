@@ -329,7 +329,7 @@ function findPortalFrame(x,y,z){
 function showPortal(f){if(portalGroup)scene.remove(portalGroup);portalFrame=f;const g=new THREE.Group(),p=new THREE.Mesh(new THREE.PlaneGeometry(1.94,2.94),new THREE.MeshBasicMaterial({color:0x922fe0,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));p.position.set(f.x+2,f.y+2.5,f.z+.5);if(f.axis==='x'){p.position.set(f.x+.5,f.y+2.5,f.z+2);p.rotation.y=Math.PI/2;}g.add(p);g.add(new THREE.PointLight(0x963cff,4,12));g.children[1].position.copy(p.position);scene.add(g);portalGroup=g;}
 function portalInside(){if(!portalFrame)return false;const f=portalFrame,px=camera.position.x,py=camera.position.y-1,pz=camera.position.z;return f.axis==='z'?Math.abs(px-f.x-2)<1.25&&Math.abs(pz-f.z-.5)<1.1&&py>f.y+.5&&py<f.y+4.3:Math.abs(px-f.x-.5)<1.1&&Math.abs(pz-f.z-2)<1.25&&py>f.y+.5&&py<f.y+4.3;}
 function buildPortalAt(x,y,z){const f={x,y,z,axis:'z'};for(let a=0;a<4;a++)for(let b=0;b<5;b++)if(a===0||a===3||b===0||b===4)put(x+a,y+b,z,'obsidian');showPortal(f);rebuildMeshes();}
-function portalTick(dt){if(!portalGroup)return;if(!portalInside()){portalCooldown=false;portalCharge=0;return;}if(portalCooldown)return;portalCharge+=dt;if(portalCharge>=5){portalCooldown=true;portalCharge=0;if(dimension==='overworld'){returnPortal={x:camera.position.x,y:camera.position.y,z:camera.position.z,frame:{...portalFrame}};const lx=Math.floor(camera.position.x),lz=Math.floor(camera.position.z);dimension='nether';camera.position.set(NETHER_OFFSET+lx,netherHeight(lx,lz)+3,lz);buildPortalAt(NETHER_OFFSET+lx-2,Math.floor(camera.position.y)-2,lz-1);toast('Đã đến Nether!');}else{dimension='overworld';const p=returnPortal||{x:0,y:10,z:0};camera.position.set(p.x,p.y,p.z);if(p.frame)showPortal(p.frame);toast('Đã trở về thế giới thường!');}ensureChunks();rebuildMeshes();}else if(performance.now()-portalNotice>1000){portalNotice=performance.now();toast('Dịch chuyển sau '+Math.ceil(5-portalCharge)+' giây');}}
+function portalTick(dt){if(!portalGroup)return;if(!portalInside()){portalCooldown=false;portalCharge=0;return;}if(portalCooldown)return;portalCharge+=dt;if(portalCharge>=5){portalCooldown=true;portalCharge=0;if(dimension==='overworld'){returnPortal={x:camera.position.x,y:camera.position.y,z:camera.position.z,frame:{...portalFrame}};const lx=Math.floor(camera.position.x),lz=Math.floor(camera.position.z);dimension='nether';for(const mob of mobs)scene.remove(mob);mobs.length=0;camera.position.set(NETHER_OFFSET+lx,netherHeight(lx,lz)+3,lz);buildPortalAt(NETHER_OFFSET+lx-2,Math.floor(camera.position.y)-2,lz-1);toast('Đã đến Nether!');}else{dimension='overworld';for(const mob of mobs)scene.remove(mob);mobs.length=0;const p=returnPortal||{x:0,y:10,z:0};camera.position.set(p.x,p.y,p.z);if(p.frame)showPortal(p.frame);toast('Đã trở về thế giới thường!');}ensureChunks();spawnMobs();rebuildMeshes();}else if(performance.now()-portalNotice>1000){portalNotice=performance.now();toast('Dịch chuyển sau '+Math.ceil(5-portalCharge)+' giây');}}
 function igniteTNT(x,y,z){
  const key=k(x,y,z);if(get(x,y,z)!=='tnt'||tntTimers.has(key))return;
  tntTimers.set(key,5);toast('TNT đã kích hoạt! 5 giây...');
@@ -351,16 +351,16 @@ function tickWorld(dt){
  if(fluidClock>.55){
   fluidClock=0;const active=[];for(const key of fluidKeys){const type=blocks.get(key);if(!type)continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)active.push([key,type]);}
   let budget=48;
-  for(const [key,type] of active){if(budget<=0)break;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0,below=get(x,y-1,z);
+  for(const [key,type] of active){if(budget<=0)break;if(type==='lava'&&clock.elapsedTime%2.2>.55)continue;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0,below=get(x,y-1,z);
    if(y>1&&!below){put(x,y-1,z,type,level);budget--;continue;}
    if(type==='water'&&level>0&&below){let sources=0;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(get(x+dx,y,z+dz)==='water'&&(fluidLevel.get(k(x+dx,y,z+dz))||0)===0)sources++;if(sources>=2){put(x,y,z,'water',0);budget--;continue;}}
    const max=type==='water'?7:3;if(level>=max)continue;
    const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);
    for(const [dx,dz] of dirs){if(budget<=0)break;const nx=x+dx,nz=z+dz,side=get(nx,y,nz);
     if(side==='water'||side==='lava'||side==='obsidian'||side==='bedrock')continue;
-    if(side&&type==='water'&&side==='lava'){put(nx,y,nz,(fluidLevel.get(k(nx,y,nz))||0)===0?'obsidian':'stone');budget--;break;}
+    if(side&&type==='water'&&side==='lava'){put(nx,y,nz,'stone');budget--;break;}
     if(side&&type==='lava'&&side==='water'){put(x,y,z,level===0?'obsidian':'stone');if((fluidLevel.get(k(nx,y,nz))||0)>0)put(nx,y,nz,'stone');budget--;break;}
-    if(!side){put(nx,y,nz,type,level+1);budget--;break;}
+    if(!side){if(!get(nx,y-1,nz)&&y>1){put(nx,y-1,nz,type,level+1);}else put(nx,y,nz,type,level+1);budget--;break;}
    }
   }
   if(budget!==24)rebuildMeshes();
