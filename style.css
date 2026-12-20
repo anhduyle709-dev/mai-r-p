@@ -8,4 +8,5 @@
 #mobileControls button{pointer-events:auto;touch-action:none;border:1px solid #ffffff70;background:#18252caa;color:white;border-radius:12px;font-size:20px;font-weight:900;min-width:48px;min-height:46px;backdrop-filter:blur(5px)}
 .move-pad{position:absolute;left:14px;bottom:100px;display:grid;justify-items:center;gap:5px}.move-pad>div{display:flex;gap:5px}
 .action-pad{position:absolute;right:14px;bottom:95px;display:grid;grid-template-columns:repeat(2,54px);gap:7px}.action-pad button{font-size:15px}
+#touchPortal{grid-column:1 / span 2;background:#572c86dd;border-color:#d7a6ff;color:#fff;font-size:13px;min-height:42px}
 @media(pointer:coarse),(max-width:800px){#mobileControls{display:block}.hint{display:none}.hotbar{bottom:12px;max-width:94vw;overflow-x:auto}.status{font-size:12px}}
