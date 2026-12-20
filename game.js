@@ -88,11 +88,21 @@ function generateWorld(){
   if(h<7 && hash(x*11-4,z*13+6)>.965)put(x,h,z,'clay');
   if(h>10 && hash(x+71,z-18)>.68)put(x,h,z,'snow');
   if(hash(x*3+9,z*5-2)>.992 && h>5)put(x,h+1,z,'pumpkin');
+  const biome=hash(Math.floor(x/9)+71,Math.floor(z/9)-31);
+  if(h>7 && hash(x*17+4,z*13-8)>.975)put(x,h+1,z,biome>.82?'red_flower':'yellow_flower');
+  else if(h>7 && hash(x*19-6,z*7+12)>.986)put(x,h+1,z,'tall_grass');
+  if(h<7 && hash(x*23+9,z*5-4)>.988)put(x,h+1,z,'sugar_cane');
+  if(h<8 && hash(x*5-17,z*11+8)>.992)put(x,h+1,z,'cactus');
+  if(hash(x*31+5,z*29-3)>.996 && h>6)put(x,h+1,z,biome>.5?'red_mushroom':'brown_mushroom');
+  if(hash(x*7+29,z*13-17)>.994 && h>6)put(x,h+1,z,'melon');
   if(hash(x+100,z+20)>.986 && Math.abs(x)>3 && Math.abs(z)>3){
    const trunk=3+Math.floor(hash(x,z)*2);
-   for(let y=1;y<=trunk;y++)put(x,h+y,z,'wood');
+   const tree=hash(x*3,z*5);
+   const woodType=tree>.86?'birch_log':tree>.72?'spruce_log':tree>.55?'jungle_log':tree>.36?'acacia_log':tree>.18?'dark_oak_log':'oak_log';
+   const leafType=woodType==='birch_log'?'birch_leaves':woodType==='spruce_log'?'spruce_leaves':woodType==='jungle_log'?'jungle_leaves':woodType==='acacia_log'?'acacia_leaves':woodType==='dark_oak_log'?'dark_oak_leaves':'leaves';
+   for(let y=1;y<=trunk;y++)put(x,h+y,z,woodType);
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=trunk-1;dy<=trunk+2;dy++){
-    if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5 && !get(x+dx,h+dy,z+dz))put(x+dx,h+dy,z+dz,'leaves');
+    if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5 && !get(x+dx,h+dy,z+dz))put(x+dx,h+dy,z+dz,leafType);
    }
   }
  }
