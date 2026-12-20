@@ -32,7 +32,7 @@ const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=0, MAXY=32;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
-let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), fluidCanvases={};
+let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map();
 const keys={};
 const blockDefs = {
  grass:{name:'Cỏ',color:0x75b94b,texture:'grass'}, dirt:{name:'Đất',color:0x9b6846,texture:'dirt'}, stone:{name:'Đá',color:0x999999,texture:'stone'},
@@ -59,17 +59,18 @@ const blockDefs = {
  concrete_white:{name:'Bê tông trắng',color:0xe1e1dc}, concrete_red:{name:'Bê tông đỏ',color:0x9e2928}, concrete_blue:{name:'Bê tông xanh',color:0x354b9b}, terracotta:{name:'Đất nung',color:0x985f49}, hardened_clay:{name:'Đất sét cứng',color:0x9c7760},
  sponge:{name:'Bọt biển',color:0xd6c94d}, wet_sponge:{name:'Bọt biển ướt',color:0xb6a83c}, end_stone:{name:'Đá End',color:0xd9d6a0}, purpur:{name:'Purpur',color:0xa77ca9}, prismarine:{name:'Prismarine',color:0x5a9c8c}, sea_lantern:{name:'Đèn biển',color:0xb6e5d6}, quartz_ore:{name:'Quặng thạch anh Nether',color:0xe8dfd3}, quartz_block:{name:'Khối thạch anh',color:0xe9e5dc}, nether_bricks:{name:'Gạch Nether',color:0x351b22},
  tall_grass:{name:'Cỏ cao',color:0x5e9b35,transparent:true}, dead_bush:{name:'Bụi cây khô',color:0x8b6339,transparent:true}, sugar_cane:{name:'Mía',color:0x77a944,transparent:true}, cactus:{name:'Xương rồng',color:0x287c3a}, red_flower:{name:'Hoa đỏ',color:0xc83c32,transparent:true}, yellow_flower:{name:'Hoa vàng',color:0xe7d23d,transparent:true}, brown_mushroom:{name:'Nấm nâu',color:0x95613d,transparent:true}, red_mushroom:{name:'Nấm đỏ',color:0xb93632,transparent:true}, wheat:{name:'Lúa mì',color:0xc5a33c,transparent:true}, melon:{name:'Dưa hấu',color:0x4d9843}, melon_slice:{name:'Miếng dưa hấu',color:0xd94e57},
- apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}, fire:{name:'Lửa',color:0xff7925,transparent:true}, flint_steel:{name:'Bật lửa',color:0xb8b8b8}
+ apple:{name:'Táo',color:0xd94335}, raw_meat:{name:'Thịt sống',color:0xd87575}, rotten_flesh:{name:'Thịt thối',color:0x72513f}, fire:{name:'Lửa',color:0xff7925,transparent:true}, flint_steel:{name:'Bật lửa',color:0xb8b8b8}, flint:{name:'Đá lửa',color:0x77736c}
 };
 const blockKeys=Object.keys(blockDefs);
 const inventory=Object.fromEntries(blockKeys.map(t=>[t,0]));
 Object.assign(inventory,{grass:32,dirt:32,stone:24,wood:8,planks:0,torch:4,apple:2});
-const hot=['grass','dirt','stone','wood','planks','cobble','sand','torch','crafting_table'];
+const hot=['grass','dirt','stone','wood','planks','cobble','sand','tnt','flint_steel'];
 const blocks=new Map(), meshes={}, meshIds={};
 const k=(x,y,z)=>`${x},${y},${z}`;
 const get=(x,y,z)=>blocks.get(k(x,y,z));
-const put=(x,y,z,t,level=0)=>{ if(y<0||y>MAXY)return; const key=k(x,y,z);blocks.set(key,t);if(t==='water'||t==='lava')fluidLevel.set(key,level);else fluidLevel.delete(key); };
-const del=(x,y,z)=>{const key=k(x,y,z);fluidLevel.delete(key);return blocks.delete(key);};
+const chunkOf=(x,z)=>Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK);
+const put=(x,y,z,t,level=0)=>{if(y<0||y>MAXY)return;const key=k(x,y,z),ck=chunkOf(x,z);blocks.set(key,t);if(!chunkBlocks.has(ck))chunkBlocks.set(ck,new Set());chunkBlocks.get(ck).add(key);if(t==='water'||t==='lava')fluidLevel.set(key,level);else fluidLevel.delete(key);};
+const del=(x,y,z)=>{const key=k(x,y,z),ck=chunkOf(x,z);fluidLevel.delete(key);const set=chunkBlocks.get(ck);if(set)set.delete(key);return blocks.delete(key);};
 function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
 function smoothNoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;const u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf);
  const a=hash(xi,zi),b=hash(xi+1,zi),c=hash(xi,zi+1),d=hash(xi+1,zi+1);
@@ -112,7 +113,7 @@ function ensureChunks(){
   const key=(cx+dx)+','+(cz+dz);if(!generatedChunks.has(key)){generateChunk(cx+dx,cz+dz);changed=true;}
  }
  if(center!==activeChunk){activeChunk=center;changed=true;}
- if(changed)rebuildMeshes();
+ if(changed&&texturesReady)rebuildMeshes();
 }
 const cubeGeo=new THREE.BoxGeometry(1,1,1);
 const mats={};
@@ -179,8 +180,8 @@ async function initTextures(){
 }
 function rebuildMeshes(){
  for(const m of Object.values(meshes)){world.remove(m);m.geometry.dispose();}for(const t of blockKeys){delete meshes[t];delete meshIds[t];}
- const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),minX=(cx-chunkRenderRadius)*CHUNK,minZ=(cz-chunkRenderRadius)*CHUNK,maxX=(cx+chunkRenderRadius+1)*CHUNK,maxZ=(cz+chunkRenderRadius+1)*CHUNK;
- for(const t of blockKeys){const arr=[];for(const [key,type] of blocks){if(type===t){const [x,y,z]=key.split(',').map(Number);if(x>=minX&&x<maxX&&z>=minZ&&z<maxZ)arr.push({x,y,z});}}
+ const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),nearby=[];for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(set)nearby.push(...set);}
+ for(const t of blockKeys){const arr=[];for(const key of nearby){const type=blocks.get(key);if(type===t){const [x,y,z]=key.split(',').map(Number);arr.push({x,y,z});}}
   if(!arr.length)continue;
   const mesh=new THREE.InstancedMesh(cubeGeo,mats[t],arr.length);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.type=t;
   const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+.5,p.z+.5);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
@@ -241,6 +242,7 @@ function renderInventory(){ui.invGrid.innerHTML='';for(const t of blockKeys){con
   {name:'Khối Emerald',in:{emerald:9},out:{emerald_block:1},table:true},
   {name:'Bí ngô phát sáng',in:{pumpkin:1,torch:1},out:{jack_o_lantern:1}},
   {name:'TNT',in:{sand:4,coal:4},out:{tnt:1},table:true},
+  {name:'Bật lửa',in:{iron:1,flint:1},out:{flint_steel:1},table:true},
   {name:'Máy phát nhạc',in:{planks:8,diamond:1},out:{jukebox:1},table:true},
   {name:'Máy bắn',in:{cobble:7,redstone_dust:1},out:{dispenser:1},table:true},
   {name:'Piston',in:{planks:3,cobble:4,iron:1,redstone_dust:1},out:{piston:1},table:true}
@@ -275,7 +277,7 @@ function mine(){
    updateHotbar();toast(type==='zombie'?'Đã hạ zombie!':'Đã săn được '+(type==='cow'?'bò':'lợn'));sound(110,.12);return;
   }
  }
- if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='tnt'){igniteTNT(x,y,z);return;}if(type==='bedrock'&&mode==='survival')return;del(x,y,z);if(mode==='survival'){const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast('Đã phá '+blockDefs[type].name);}
+ if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='tnt'){igniteTNT(x,y,z);return;}if(type==='bedrock'&&mode==='survival')return;del(x,y,z);if(mode==='survival'){const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else if(type==='gravel'&&Math.random()<.18)inventory.flint=(inventory.flint||0)+1;else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast('Đã phá '+blockDefs[type].name);}
 function place(){const held=selectedBlock();if(held==='flint_steel'&&currentHit){if(currentHit.type==='tnt'){igniteTNT(currentHit.x,currentHit.y,currentHit.z);return;}const fx=currentHit.x+Math.round(currentHit.normal.x),fy=currentHit.y+Math.round(currentHit.normal.y),fz=currentHit.z+Math.round(currentHit.normal.z);if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(get(fx,fy-1,fz))||get(fx,fy-1,fz)==='netherrack'){put(fx,fy,fz,'fire');fireTimers.set(k(fx,fy,fz),8);rebuildMeshes();toast('Đã châm lửa!');}return;}if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z);if(get(x,y,z))return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;const t=selectedBlock();if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
 
 function igniteTNT(x,y,z){
@@ -296,7 +298,7 @@ function explodeTNT(x,y,z){
 function tickWorld(dt){
  fluidClock+=dt;fireClock+=dt;
  if(fluidClock>.55){
-  fluidClock=0;const active=[];for(const [key,type] of blocks)if(type==='water'||type==='lava')active.push([key,type]);
+  fluidClock=0;const active=[];for(const [key,type] of blocks){if(type!=='water'&&type!=='lava')continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)active.push([key,type]);}
   let budget=24;
   for(const [key,type] of active){if(budget<=0)break;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0;
    if(y>1&&!get(x,y-1,z)){put(x,y-1,z,type,level);budget--;continue;}
@@ -305,7 +307,7 @@ function tickWorld(dt){
   if(budget!==24)rebuildMeshes();
  }
  if(fireClock>.45){
-  fireClock=0;const burning=[];for(const [key,type] of blocks)if(type==='fire')burning.push(key);
+  fireClock=0;const burning=[];for(const [key,type] of blocks){if(type!=='fire')continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)burning.push(key);}
   let changed=false;
   for(const key of burning){let left=(fireTimers.get(key)??5)-.45;fireTimers.set(key,left);const [x,y,z]=key.split(',').map(Number);
    const neighbors=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
@@ -329,7 +331,7 @@ function updatePlayer(dt){
  const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),forward);
  const move=forward.multiplyScalar(-dir.z).add(right.multiplyScalar(dir.x)).multiplyScalar(speed*dt);
  camera.position.x+=move.x;camera.position.z+=move.z;
- if(mode==='creative'){if(keys.Space)camera.position.y+=speed*dt;if(keys.ShiftLeft||keys.ShiftRight)camera.position.y-=speed*dt;}
+ if(mode==='creative'){if(keys.Space||keys.KeyR)camera.position.y+=speed*dt;if(keys.ShiftLeft||keys.ShiftRight)camera.position.y-=speed*dt;}
  else{
   if(keys.Space&&onGround){velocityY=8;onGround=false;}
   velocityY-=22*dt;camera.position.y+=velocityY*dt;
@@ -348,7 +350,7 @@ function updateMobs(dt){
  }
 }
 function updateStats(){ui.health.textContent='❤ '.repeat(Math.ceil(health/2))+'♡ '.repeat(10-Math.ceil(health/2));ui.hunger.textContent='🍗 '.repeat(Math.ceil(hunger/2))+'▫ '.repeat(10-Math.ceil(hunger/2));}
-function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2;sun.position.set(Math.cos(a)*45,Math.sin(a)*55,25);sun.intensity=Math.max(.12,Math.sin(a)*1.8+.35);hemi.intensity=.45+Math.max(0,Math.sin(a))*.95;const night=Math.max(0,-Math.sin(a));scene.background.setRGB(.56-night*.42,.78-night*.62,.96-night*.5);scene.fog.color.copy(scene.background);water.material.uniforms.time.value=clock.elapsedTime;}
+function updateDay(dt){dayTime=(dayTime+dt*.003)%1;const a=dayTime*Math.PI*2;sun.position.set(Math.cos(a)*45,Math.sin(a)*55,25);sun.intensity=Math.max(.12,Math.sin(a)*1.8+.35);hemi.intensity=.45+Math.max(0,Math.sin(a))*.95;const night=Math.max(0,-Math.sin(a));scene.background.setRGB(.56-night*.42,.78-night*.62,.96-night*.5);scene.fog.color.copy(scene.background);/* Animated fluid textures are updated in tickWorld. */}
 function updateTarget(){currentHit=getTarget();if(currentHit){outline.position.set(currentHit.x+.5,currentHit.y+.5,currentHit.z+.5);outline.visible=true;ui.target.textContent=blockDefs[currentHit.type].name;}else{outline.visible=false;ui.target.textContent='';}}
 // Load AI-generated GLB assets committed by the Tripo GitHub Action.
 const generatedModelLoader = new GLTFLoader();
@@ -387,7 +389,7 @@ controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?
 controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen){ui.pause.classList.remove('hidden');}});
 ui.resume.onclick=()=>controls.lock();
 ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,health,hunger,camera:[camera.position.x,camera.position.y,camera.position.z]};localStorage.setItem('voxel-world-save',JSON.stringify(data));toast('Đã lưu thế giới trên máy này');};
-ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();for(const [key,type] of d.blocks)blocks.set(key,type);Object.assign(inventory,d.inventory||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
+ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);}Object.assign(inventory,d.inventory||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen)closeInventory();});
@@ -404,8 +406,8 @@ if(isTouchDevice){
  document.querySelector('#touchPlace').addEventListener('pointerdown',e=>{e.preventDefault();place();});
  document.querySelector('#touchJump').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=true;});document.querySelector('#touchJump').addEventListener('pointerup',()=>keys.Space=false);document.querySelector('#touchJump').addEventListener('pointercancel',()=>keys.Space=false);
  document.querySelector('#touchInventory').addEventListener('pointerdown',e=>{e.preventDefault();invOpen?closeInventory():openInventory();});
- document.querySelector('#touchUp').addEventListener('pointerdown',e=>{e.preventDefault();keys.ShiftLeft=true;});document.querySelector('#touchUp').addEventListener('pointerup',()=>keys.ShiftLeft=false);document.querySelector('#touchUp').addEventListener('pointercancel',()=>keys.ShiftLeft=false);
+ document.querySelector('#touchUp').addEventListener('pointerdown',e=>{e.preventDefault();keys.KeyR=true;});document.querySelector('#touchUp').addEventListener('pointerup',()=>keys.KeyR=false);document.querySelector('#touchUp').addEventListener('pointercancel',()=>keys.KeyR=false);
 }
 addEventListener('wheel',e=>{selected=(selected+(e.deltaY>0?1:8))%9;updateHotbar();});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-ensureChunks();await initTextures();rebuildMeshes();spawnMobs();await loadGeneratedModels();updateHotbar();animate();
+ensureChunks();await initTextures();texturesReady=true;rebuildMeshes();spawnMobs();await loadGeneratedModels();updateHotbar();animate();
