@@ -379,20 +379,20 @@ function tickWorld(dt){
  portalTick(dt);fluidClock+=dt;fireClock+=dt;
  if(fluidClock>.55){
   fluidClock=0;const active=[];for(const key of fluidKeys){const type=blocks.get(key);if(!type)continue;const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)active.push([key,type]);}
-  let budget=48;
+  let budget=48,fluidChanged=false;
   for(const [key,type] of active){if(budget<=0)break;if(type==='lava'&&clock.elapsedTime%2.2>.55)continue;const [x,y,z]=key.split(',').map(Number),level=fluidLevel.get(key)||0,below=get(x,y-1,z);
-   if(y>1&&!below){put(x,y-1,z,type,level);budget--;continue;}
-   if(type==='water'&&level>0&&below){let sources=0;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(get(x+dx,y,z+dz)==='water'&&(fluidLevel.get(k(x+dx,y,z+dz))||0)===0)sources++;if(sources>=2){put(x,y,z,'water',0);budget--;continue;}}
+   if(y>1&&!below){put(x,y-1,z,type,level);fluidChanged=true;budget--;continue;}
+   if(type==='water'&&level>0&&below){let sources=0;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(get(x+dx,y,z+dz)==='water'&&(fluidLevel.get(k(x+dx,y,z+dz))||0)===0)sources++;if(sources>=2){put(x,y,z,'water',0);fluidChanged=true;budget--;continue;}}
    const max=type==='water'?7:3;if(level>=max)continue;
    const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-.5);
    for(const [dx,dz] of dirs){if(budget<=0)break;const nx=x+dx,nz=z+dz,side=get(nx,y,nz);
     if(side==='water'||side==='lava'||side==='obsidian'||side==='bedrock')continue;
-    if(side&&type==='water'&&side==='lava'){put(nx,y,nz,'stone');budget--;break;}
-    if(side&&type==='lava'&&side==='water'){put(x,y,z,level===0?'obsidian':'stone');if((fluidLevel.get(k(nx,y,nz))||0)>0)put(nx,y,nz,'stone');budget--;break;}
-    if(!side){if(!get(nx,y-1,nz)&&y>1){put(nx,y-1,nz,type,level+1);}else put(nx,y,nz,type,level+1);budget--;break;}
+    if(side&&type==='water'&&side==='lava'){put(nx,y,nz,'stone');fluidChanged=true;budget--;break;}
+    if(side&&type==='lava'&&side==='water'){put(x,y,z,level===0?'obsidian':'stone');if((fluidLevel.get(k(nx,y,nz))||0)>0)put(nx,y,nz,'stone');fluidChanged=true;budget--;break;}
+    if(!side){if(!get(nx,y-1,nz)&&y>1){put(nx,y-1,nz,type,level+1);}else put(nx,y,nz,type,level+1);fluidChanged=true;budget--;break;}
    }
   }
-  if(budget<48)rebuildMeshes();
+  if(fluidChanged)rebuildMeshes();
  }
  if(fireClock>.45){
   fireClock=0;const burning=[];for(const key of fireKeys){const [x,,z]=key.split(',').map(Number);if(Math.abs(x-camera.position.x)<28&&Math.abs(z-camera.position.z)<28)burning.push(key);}
