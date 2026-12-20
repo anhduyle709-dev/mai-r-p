@@ -135,7 +135,7 @@ const blockDefs = {
  water:{name:'Nước',color:0x287dbb,transparent:true}, lava:{name:'Dung nham',color:0xf05a16}, magma:{name:'Khối magma',color:0xd64a24}, quartz_ore:{name:'Quặng thạch anh Nether',color:0xe6ddd2}, piston:{name:'Piston',color:0x9a8a69}, sticky_piston:{name:'Piston dính',color:0x64965a},
  oak_log:{name:'Thân gỗ sồi',color:0x76502f}, spruce_log:{name:'Thân vân sam',color:0x493426}, birch_log:{name:'Thân bạch dương',color:0xd8cf9c}, jungle_log:{name:'Thân gỗ rừng',color:0x765034}, acacia_log:{name:'Thân keo',color:0x6c4530}, dark_oak_log:{name:'Thân sồi đen',color:0x38271c},
  spruce_planks:{name:'Ván vân sam',color:0x765438}, birch_planks:{name:'Ván bạch dương',color:0xd9c58b}, jungle_planks:{name:'Ván gỗ rừng',color:0xa8754b}, acacia_planks:{name:'Ván keo',color:0xb85b32}, dark_oak_planks:{name:'Ván sồi đen',color:0x49301f},
- spruce_leaves:{name:'Lá vân sam',color:0x315b35,transparent:true}, birch_leaves:{name:'Lá bạch dương',color:0x6c9c42,transparent:true}, jungle_leaves:{name:'Lá rừng rậm',color:0x28733c,transparent:true}, acacia_leaves:{name:'Lá keo',color:0x6b8b3b,transparent:true}, dark_oak_leaves:{name:'Lá sồi đen',color:0x345b2d,transparent:true},
+ spruce_leaves:{name:'Lá vân sam',color:0x315b35,transparent:true}, birch_leaves:{name:'Lá bạch dương',color:0x6c9c42,transparent:true}, jungle_leaves:{name:'Lá rừng rậm',color:0x28733c,transparent:true}, acacia_leaves:{name:'Lá keo',color:0x6b8b3b,transparent:true}, dark_oak_leaves:{name:'Lá sồi đen',color:0x345b2d,transparent:true}, cherry_log:{name:'Thân anh đào',color:0x81545b}, cherry_leaves:{name:'Lá anh đào',color:0xe99dbb,transparent:true}, mud:{name:'Bùn',color:0x554b3c},
  wool_orange:{name:'Len cam',color:0xe58b2c}, wool_magenta:{name:'Len hồng tím',color:0xb34b9b}, wool_light_blue:{name:'Len xanh nhạt',color:0x69a9d5}, wool_lime:{name:'Len xanh nõn',color:0x8cbd35}, wool_gray:{name:'Len xám',color:0x55585b}, wool_light_gray:{name:'Len xám nhạt',color:0xa5a5a0}, wool_cyan:{name:'Len cyan',color:0x258b91}, wool_brown:{name:'Len nâu',color:0x765037},
  concrete_white:{name:'Bê tông trắng',color:0xe1e1dc}, concrete_red:{name:'Bê tông đỏ',color:0x9e2928}, concrete_blue:{name:'Bê tông xanh',color:0x354b9b}, terracotta:{name:'Đất nung',color:0x985f49}, hardened_clay:{name:'Đất sét cứng',color:0x9c7760},
  sponge:{name:'Bọt biển',color:0xd6c94d}, wet_sponge:{name:'Bọt biển ướt',color:0xb6a83c}, end_stone:{name:'Đá End',color:0xd9d6a0}, end_portal_frame:{name:'Khung cổng End',color:0x777c69}, end_portal:{name:'Cổng End',color:0x111126,transparent:true}, chest:{name:'Rương',color:0x9a642f}, dragon_egg:{name:'Trứng rồng',color:0x211b35}, purpur:{name:'Purpur',color:0xa77ca9}, prismarine:{name:'Prismarine',color:0x5a9c8c}, sea_lantern:{name:'Đèn biển',color:0xb6e5d6}, quartz_ore:{name:'Quặng thạch anh Nether',color:0xe8dfd3}, quartz_block:{name:'Khối thạch anh',color:0xe9e5dc}, nether_bricks:{name:'Gạch Nether',color:0x351b22},
@@ -176,20 +176,27 @@ function addVillage(cx,cz){
  for(let i=0;i<7;i++)put(ox+i,heightAt(ox+i,oz+12),oz+12,'dirt');
  createMob('villager',ox+2,heightAt(ox+2,oz+2)+1,oz+2);
 }
+function addDungeon(cx,cz){
+ const seed=hash(cx*131+47,cz*197-23);if(seed<.982)return;
+ const ox=cx*CHUNK+5+Math.floor(hash(cx+9,cz-4)*5),oz=cz*CHUNK+5+Math.floor(hash(cx-7,cz+3)*5),floorY=-7;
+ for(let dx=0;dx<7;dx++)for(let dz=0;dz<7;dz++){put(ox+dx,floorY,oz+dz,'mossy_cobble');put(ox+dx,floorY+4,oz+dz,'stone_bricks');for(let dy=1;dy<=3;dy++){if(dx===0||dx===6||dz===0||dz===6)put(ox+dx,floorY+dy,oz+dz,(hash(dx+cx,dz+cz)>.55?'mossy_cobble':'stone_bricks'));else del(ox+dx,floorY+dy,oz+dz);}}
+ put(ox+3,floorY+1,oz+3,'chest');put(ox+1,floorY+1,oz+1,'spawner');put(ox+5,floorY+1,oz+5,'torch');
+ if(hash(cx+51,cz-91)>.5){put(ox+3,floorY+1,oz+1,'tnt');put(ox+3,floorY+2,oz+1,'redstone_dust');}
+}
 function generateChunk(cx,cz){
  const ck=(dimension==='nether'?'n:':dimension==='end'?'e:':'')+cx+','+cz;if(generatedChunks.has(ck))return;
  if(dimension==='nether'){generatedChunks.add(ck);for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){const lx=x-NETHER_OFFSET,h=netherHeight(lx,z);for(let y=0;y<=h;y++)put(x,y,z,y===0?'bedrock':y===h?'netherrack':hash(lx+y,z-y)>.965?'glowstone':'netherrack');if(hash(lx*7-9,z*11+2)>.992)put(x,h+1,z,'quartz_ore');if(hash(lx*13+3,z*17-6)>.985)put(x,h+1,z,'magma');if(hash(lx*31,z*23)>.994)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)put(x+dx,h+1,z+dz,'lava',0);}return;}if(dimension==='end'){generatedChunks.add(ck);for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){const lx=x-END_OFFSET,r=Math.hypot(lx,z),edge=22+Math.sin(lx*.42)*1.8+Math.cos(z*.38)*1.8;if(r<edge){for(let y=-2;y<=1;y++)put(x,y,z,'end_stone');if(hash(lx*13,z*7)>.992&&r<19){put(x,2,z,'end_stone');put(x,3,z,'end_stone');}}}return;}generatedChunks.add(ck);
  for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){
   const h=heightAt(x,z), biome=hash(Math.floor(x/48)+71,Math.floor(z/48)-31), caveBiome=hash(cx+317,cz-811);
   for(let y=0;y<=h;y++){
-   let t=y===h?(h<7?'sand':h>12?'stone':'grass'):y>h-4?'dirt':'stone';if(y===0)t='bedrock';
+   let t=y===h?(biome>.88&&biome<.94?'sand':biome<.08&&h>8?'snow':biome>.08&&biome<.16?'mud':h<7?'sand':h>12?'stone':'grass'):y>h-4?(biome>.08&&biome<.16?'mud':'dirt'):'stone';if(y===0)t='bedrock';
    if(y<h-4&&y>MINY+2){const r=hash(x*7+y*3,z*9-y*5);if(r>.985)t='coal';else if(r>.978)t='iron';else if(r>.997&&y<8)t='diamond';else if(r>.992&&y<18)t='gold';else if(r>.970&&y<10)t='redstone_ore';else if(r>.965&&y<16)t='lapis_ore';else if(r>.962&&y<20)t='emerald_ore';}
    put(x,y,z,t);
   }
   if(h<7&&hash(x*11-4,z*13+6)>.965)put(x,h,z,'clay');
   if(h<6){for(let wy=h+1;wy<=6;wy++)put(x,wy,z,'water',0);}
   if(hash(x*19+33,z*23-5)>.993){del(x,2,z);del(x,3,z);put(x,2,z,'lava',0);}
-  if(h>10&&hash(x+71,z-18)>.68)put(x,h+1,z,'snow');
+  if((h>10&&hash(x+71,z-18)>.68)||(biome<.08&&hash(x*7,z*9)>.72))put(x,h+1,z,'snow');
   if(hash(x*3+9,z*5-2)>.992&&h>5)put(x,h+1,z,'pumpkin');
   if(h>7&&hash(x*17+4,z*13-8)>.975)put(x,h+1,z,biome>.82?'red_flower':'yellow_flower');
   else if(h>7&&hash(x*19-6,z*7+12)>.986)put(x,h+1,z,'tall_grass');
@@ -198,15 +205,15 @@ function generateChunk(cx,cz){
   if(hash(x*31+5,z*29-3)>.996&&h>6)put(x,h+1,z,biome>.5?'red_mushroom':'brown_mushroom');
   if(hash(x+100,z+20)>.986&&Math.abs(x)>3&&Math.abs(z)>3){
    const trunk=3+Math.floor(hash(x,z)*2),tree=hash(x*3,z*5);
-   const woodType=tree>.86?'birch_log':tree>.72?'spruce_log':tree>.55?'jungle_log':tree>.36?'acacia_log':tree>.18?'dark_oak_log':'oak_log';
-   const leafType=woodType==='birch_log'?'birch_leaves':woodType==='spruce_log'?'spruce_leaves':woodType==='jungle_log'?'jungle_leaves':woodType==='acacia_log'?'acacia_leaves':woodType==='dark_oak_log'?'dark_oak_leaves':'leaves';
+   const woodType=biome>.94?'cherry_log':tree>.86?'birch_log':tree>.72?'spruce_log':tree>.55?'jungle_log':tree>.36?'acacia_log':tree>.18?'dark_oak_log':'oak_log';
+   const leafType=woodType==='cherry_log'?'cherry_leaves':woodType==='birch_log'?'birch_leaves':woodType==='spruce_log'?'spruce_leaves':woodType==='jungle_log'?'jungle_leaves':woodType==='acacia_log'?'acacia_leaves':woodType==='dark_oak_log'?'dark_oak_leaves':'leaves';
    for(let y=1;y<=trunk;y++)put(x,h+y,z,woodType);
    for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=trunk-1;dy<=trunk+2;dy++)
     if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-trunk)<5&&!get(x+dx,h+dy,z+dz))put(x+dx,h+dy,z+dz,leafType);
   }
   if(hash(x*101+17,z*73-9)>.997){for(let ey=Math.max(1,h-5);ey<=h;ey++)del(x,ey,z);}
  }
- addVillage(cx,cz);addStronghold(cx,cz);if(hash(cx*37+17,cz*19-4)>.965){const tx=cx*CHUNK+11,tz=cz*CHUNK+11,ty=heightAt(tx,tz)+1;for(let yy=0;yy<5;yy++){put(tx,ty+yy,tz,'oak_log');put(tx+2,ty+yy,tz,'oak_log');put(tx,ty+yy,tz+2,'oak_log');put(tx+2,ty+yy,tz+2,'oak_log');}for(let dx=0;dx<=2;dx++)for(let dz=0;dz<=2;dz++)put(tx+dx,ty+5,tz+dz,'planks');put(tx+1,ty,tz+1,'chest');}
+ addVillage(cx,cz);addStronghold(cx,cz);addDungeon(cx,cz);if(hash(cx*37+17,cz*19-4)>.965){const tx=cx*CHUNK+11,tz=cz*CHUNK+11,ty=heightAt(tx,tz)+1;for(let yy=0;yy<5;yy++){put(tx,ty+yy,tz,'oak_log');put(tx+2,ty+yy,tz,'oak_log');put(tx,ty+yy,tz+2,'oak_log');put(tx+2,ty+yy,tz+2,'oak_log');}for(let dx=0;dx<=2;dx++)for(let dz=0;dz<=2;dz++)put(tx+dx,ty+5,tz+dz,'planks');put(tx+1,ty,tz+1,'chest');}
 }
 function generateCaveChunk(cx,cz){
  const ck=(dimension==='nether'?'n:':'')+cx+','+cz;if(dimension==='nether'||caveGeneratedChunks.has(ck))return false;caveGeneratedChunks.add(ck);
