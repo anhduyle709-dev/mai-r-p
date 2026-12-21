@@ -38,3 +38,12 @@
 .audio-control button{width:31px;height:29px;border:1px solid #ffffff45;border-radius:8px;background:#314b43;color:#eaffdc;font-size:18px;font-weight:900;cursor:pointer}
 .audio-control input{width:104px;accent-color:#9be15d;cursor:pointer}
 @media(max-width:650px){.audio-control{top:64px;right:8px;padding:5px 7px;gap:5px}.audio-control input{width:76px}.audio-control button{width:28px;height:26px}}
+
+/* Boat marina and ocean surf */
+.boat-menu-open{position:fixed;right:18px;top:132px;z-index:6;padding:10px 14px;border:1px solid #d8f4ff88;border-radius:12px;background:#12374cdd;color:#effaff;font-size:11px;font-weight:900;letter-spacing:.5px;cursor:pointer;box-shadow:0 5px 18px #001c2b88;backdrop-filter:blur(7px)}
+.boat-screen{z-index:15;background:linear-gradient(135deg,#041a2be8,#0a3444e8)}
+.boat-panel{width:min(92vw,720px);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#153b4a,#102633);border:1px solid #a6e6f655}
+.boat-panel h2{font-size:28px;margin:4px 0}.boat-eyebrow{font-size:10px;letter-spacing:2px;color:#9ce6ef;font-weight:900}.boat-sub,.boat-tip{font-size:12px;color:#c1d9df}.boat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+.boat-grid button{display:grid;justify-items:start;gap:6px;text-align:left;padding:14px;border-radius:12px;border:1px solid #b7e9f044;background:#214858;color:#fff;cursor:pointer;min-height:116px}
+.boat-grid button:hover{background:#2b6576;border-color:#c9f5ff}.boat-grid button span{font-size:27px}.boat-grid button b{font-size:12px}.boat-grid button small{font-size:10px;color:#b7d6df}
+@media(max-width:650px){.boat-menu-open{top:112px;right:8px;padding:8px 10px;font-size:9px}.boat-panel{padding:22px 16px}.boat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.boat-grid button{padding:10px;min-height:104px}}
