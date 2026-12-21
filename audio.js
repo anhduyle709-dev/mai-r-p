@@ -1,12 +1,6 @@
-// Adaptive environment audio for VoxelCraft.
-// Audio is enabled only after the player presses the Start button.
-const audioFiles = {
-  cave: './assets/audio/cave.ogg',
-  night: './assets/audio/night.ogg',
-  day: './assets/audio/day.ogg',
-  footsteps: './assets/audio/footsteps.ogg'
-};
+import { audioAssets } from './audio-assets.js';
 
+// Embedded OGG assets avoid separate asset-path requests on GitHub Pages.
 export function createAmbientAudioSystem() {
   let context = null;
   let master = null;
@@ -48,13 +42,13 @@ export function createAmbientAudioSystem() {
       if (context.state === 'suspended') await context.resume();
       if (ready) return true;
       if (!loading) {
-        loading = Promise.all(Object.entries(audioFiles).map(async ([name, url]) => {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error('Không tải được âm thanh ' + url + ' (' + response.status + ')');
-          const bytes = await response.arrayBuffer();
-          buffers[name] = await context.decodeAudioData(bytes);
+        loading = Promise.all(Object.entries(audioAssets).map(async ([name, encoded]) => {
+          const binary = atob(encoded);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          buffers[name] = await context.decodeAudioData(bytes.buffer);
         })).then(() => {
-          Object.keys(audioFiles).forEach(startLoop);
+          Object.keys(audioAssets).forEach(startLoop);
           ready = true;
           return true;
         }).catch(error => {
@@ -89,14 +83,12 @@ export function createAmbientAudioSystem() {
     if (!ready || !context) return;
     const active = state.active !== false;
     const night = Math.max(0, Math.min(1, Number(state.night) || 0));
-    const isCave = Boolean(state.isCave);
     const targets = {
-      cave: active && isCave ? 0.78 : 0,
-      night: active && !isCave ? night * 0.58 : 0,
-      day: active && !isCave ? (1 - night) * 0.52 : 0,
-      footsteps: active && !isCave && state.moving ? 0.30 : 0
+      cave: active && state.isCave ? 0.78 : 0,
+      night: active && !state.isCave ? night * 0.58 : 0,
+      day: active && !state.isCave ? (1 - night) * 0.52 : 0,
+      footsteps: active && state.moving ? 0.30 : 0
     };
-
     for (const [name, target] of Object.entries(targets)) {
       const track = tracks[name];
       if (!track) continue;
