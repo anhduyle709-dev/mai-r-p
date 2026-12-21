@@ -32,3 +32,9 @@
 /* Readable miniature item glyphs for blocks, tools and spawn eggs */
 .swatch{display:grid;place-items:center;font-size:15px;line-height:1;color:#fff;text-shadow:0 1px 3px #000;font-weight:900}
 .mc-swatch{display:grid;place-items:center;font-size:15px;line-height:1;color:#fff;text-shadow:0 1px 3px #000;font-weight:900}
+
+/* Adaptive game ambience controls */
+.audio-control{position:fixed;top:76px;right:18px;z-index:4;display:flex;align-items:center;gap:9px;padding:7px 10px;background:#101820b8;border:1px solid #ffffff45;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 3px 12px #0004}
+.audio-control button{width:31px;height:29px;border:1px solid #ffffff45;border-radius:8px;background:#314b43;color:#eaffdc;font-size:18px;font-weight:900;cursor:pointer}
+.audio-control input{width:104px;accent-color:#9be15d;cursor:pointer}
+@media(max-width:650px){.audio-control{top:64px;right:8px;padding:5px 7px;gap:5px}.audio-control input{width:76px}.audio-control button{width:28px;height:26px}}
