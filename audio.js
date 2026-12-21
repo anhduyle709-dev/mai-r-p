@@ -1,12 +1,7 @@
-// Adaptive positional ambience for VoxelCraft.
-// Audio begins only after the player presses Start, respecting browser autoplay rules.
+import { audioAssets } from './audio-assets.js';
+
+// Audio is unlocked by the Start button, after a real user gesture.
 export function createAmbientAudioSystem() {
-  const files = {
-    cave: './assets/audio/cave.ogg',
-    night: './assets/audio/night.ogg',
-    day: './assets/audio/day.ogg',
-    footsteps: './assets/audio/footsteps.ogg'
-  };
   let context = null;
   let master = null;
   let loading = null;
@@ -45,14 +40,15 @@ export function createAmbientAudioSystem() {
     try {
       ensureContext();
       if (context.state === 'suspended') await context.resume();
+      if (ready) return true;
       if (!loading) {
-        loading = Promise.all(Object.entries(files).map(async ([name, url]) => {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error('Không tải được âm thanh: ' + url);
-          const data = await response.arrayBuffer();
-          buffers[name] = await context.decodeAudioData(data);
+        loading = Promise.all(Object.entries(audioAssets).map(async ([name, encoded]) => {
+          const binary = atob(encoded);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          buffers[name] = await context.decodeAudioData(bytes.buffer);
         })).then(() => {
-          Object.keys(files).forEach(startLoop);
+          Object.keys(audioAssets).forEach(startLoop);
           ready = true;
           return true;
         }).catch(error => {
@@ -79,23 +75,18 @@ export function createAmbientAudioSystem() {
     return muted;
   }
 
-  function toggleMute() {
-    return setMuted(!muted);
-  }
-
-  function isMuted() {
-    return muted;
-  }
+  function toggleMute() { return setMuted(!muted); }
 
   function update(dt, state = {}) {
     if (!ready || !context) return;
-    const active = state.active !== false && !muted;
+    const active = state.active !== false;
     const night = Math.max(0, Math.min(1, Number(state.night) || 0));
-    const cave = active && state.isCave ? 0.78 : 0;
-    const nightMix = active && !state.isCave ? night * 0.58 : 0;
-    const dayMix = active && !state.isCave ? (1 - night) * 0.52 : 0;
-    const steps = active && state.moving ? 0.30 : 0;
-    const targets = { cave, night: nightMix, day: dayMix, footsteps: steps };
+    const targets = {
+      cave: active && state.isCave ? 0.78 : 0,
+      night: active && !state.isCave ? night * 0.58 : 0,
+      day: active && !state.isCave ? (1 - night) * 0.52 : 0,
+      footsteps: active && state.moving ? 0.30 : 0
+    };
     for (const [name, target] of Object.entries(targets)) {
       const track = tracks[name];
       if (!track) continue;
@@ -120,5 +111,5 @@ export function createAmbientAudioSystem() {
     loading = null;
   }
 
-  return { start, update, setVolume, setMuted, toggleMute, isMuted, dispose };
+  return { start, update, setVolume, setMuted, toggleMute, isMuted: () => muted, dispose };
 }
