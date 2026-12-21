@@ -1,117 +1,148 @@
-import { audioAssets } from './audio-assets.js';
-
-// Embedded OGG assets avoid separate asset-path requests on GitHub Pages.
+// VoxelCraft procedural ambience. No external audio files or base64 assets are required.
 export function createAmbientAudioSystem() {
-  let context = null;
-  let master = null;
-  let loading = null;
-  let ready = false;
-  let muted = false;
-  let volume = 0.72;
-  const buffers = Object.create(null);
+  let context = null, master = null, ready = false, muted = false, volume = 0.72;
   const tracks = Object.create(null);
-  const lastTargets = Object.create(null);
+  let birdTimer = null, dripTimer = null, stepTimer = null, cricketTimer = null;
 
-  function ensureContext() {
-    if (context) return;
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) throw new Error('Trình duyệt không hỗ trợ Web Audio.');
-    context = new AudioContextClass();
-    master = context.createGain();
-    master.gain.value = muted ? 0 : volume;
-    master.connect(context.destination);
+  function noiseBuffer() {
+    const length = Math.floor(context.sampleRate * 2);
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+    return buffer;
   }
 
-  function startLoop(name) {
-    if (!context || !buffers[name] || tracks[name]) return;
-    const source = context.createBufferSource();
-    source.buffer = buffers[name];
-    source.loop = true;
+  function makeNoise(name, filterType, frequency, q = 0.7) {
+    const src = context.createBufferSource();
+    src.buffer = noiseBuffer();
+    src.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
     const gain = context.createGain();
     gain.gain.value = 0;
-    source.connect(gain);
-    gain.connect(master);
-    source.start();
-    tracks[name] = { source, gain };
-    lastTargets[name] = 0;
+    src.connect(filter); filter.connect(gain); gain.connect(master);
+    src.start();
+    tracks[name] = { gain, source: src };
   }
 
-  async function start() {
+  function makeTone(name, frequency, type = 'sine') {
+    const osc = context.createOscillator();
+    osc.type = type;
+    osc.frequency.value = frequency;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    osc.connect(gain); gain.connect(master); osc.start();
+    tracks[name] = { gain, source: osc };
+  }
+
+  function chirp(base, duration = 0.12, level = 0.025) {
+    if (!context || !ready) return;
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    const now = context.currentTime;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(base * 1.25, now);
+    osc.frequency.exponentialRampToValueAtTime(base, now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(level, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain); gain.connect(master);
+    osc.start(now); osc.stop(now + duration + 0.02);
+  }
+
+  function start() {
     try {
-      ensureContext();
-      if (context.state === 'suspended') await context.resume();
-      if (ready) return true;
-      if (!loading) {
-        loading = Promise.all(Object.entries(audioAssets).map(async ([name, encoded]) => {
-          const binary = atob(encoded);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          buffers[name] = await context.decodeAudioData(bytes.buffer);
-        })).then(() => {
-          Object.keys(audioAssets).forEach(startLoop);
-          ready = true;
-          return true;
-        }).catch(error => {
-          console.warn('[VoxelCraft audio]', error);
-          loading = null;
-          return false;
-        });
+      if (!context) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) throw new Error('Trình duyệt không hỗ trợ Web Audio.');
+        context = new AC();
+        master = context.createGain();
+        master.gain.value = muted ? 0 : volume;
+        master.connect(context.destination);
+        makeNoise('cave', 'lowpass', 650, 0.5);
+        makeNoise('day', 'highpass', 2400, 0.4);
+        makeNoise('night', 'bandpass', 4200, 3);
+        makeNoise('footsteps', 'lowpass', 180, 0.8);
+        makeTone('cricket', 4700, 'sine');
       }
-      return await loading;
+      if (context.state === 'suspended') context.resume();
+      if (!ready) {
+        ready = true;
+        birdTimer = setInterval(() => {
+          if (tracks.day && tracks.day.gain.gain.value > 0.01) {
+            chirp(1500 + Math.random() * 1700, 0.09 + Math.random() * 0.12, 0.018);
+            if (Math.random() > 0.55) setTimeout(() => chirp(2100 + Math.random() * 1300, 0.08, 0.014), 130);
+          }
+        }, 1700);
+        dripTimer = setInterval(() => {
+          if (tracks.cave && tracks.cave.gain.gain.value > 0.01) chirp(650 + Math.random() * 450, 0.22, 0.045);
+        }, 2600);
+        cricketTimer = setInterval(() => {
+          if (tracks.night && tracks.night.gain.gain.value > 0.01) {
+            chirp(4300 + Math.random() * 900, 0.045, 0.012);
+          }
+        }, 420);
+        stepTimer = setInterval(() => {
+          if (tracks.footsteps && tracks.footsteps.gain.gain.value > 0.01) {
+            const now = context.currentTime;
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(105, now);
+            osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+            osc.connect(gain); gain.connect(master); osc.start(now); osc.stop(now + 0.14);
+          }
+        }, 420);
+      }
+      return Promise.resolve(true);
     } catch (error) {
       console.warn('[VoxelCraft audio]', error);
-      return false;
+      return Promise.resolve(false);
     }
   }
 
   function setVolume(value) {
     volume = Math.max(0, Math.min(1, Number(value) || 0));
-    if (master) master.gain.setTargetAtTime(muted ? 0 : volume, context.currentTime, 0.06);
+    if (master && context) master.gain.setTargetAtTime(muted ? 0 : volume, context.currentTime, 0.06);
   }
-
   function setMuted(value) {
     muted = Boolean(value);
-    if (master) master.gain.setTargetAtTime(muted ? 0 : volume, context.currentTime, 0.06);
+    if (master && context) master.gain.setTargetAtTime(muted ? 0 : volume, context.currentTime, 0.06);
     return muted;
   }
-
-  function toggleMute() {
-    return setMuted(!muted);
-  }
+  function toggleMute() { return setMuted(!muted); }
 
   function update(_dt, state = {}) {
     if (!ready || !context) return;
     const active = state.active !== false;
     const night = Math.max(0, Math.min(1, Number(state.night) || 0));
     const targets = {
-      cave: active && state.isCave ? 0.78 : 0,
-      night: active && !state.isCave ? night * 0.58 : 0,
-      day: active && !state.isCave ? (1 - night) * 0.52 : 0,
-      footsteps: active && state.moving ? 0.30 : 0
+      cave: active && state.isCave ? 0.42 : 0,
+      night: active && !state.isCave ? night * 0.24 : 0,
+      day: active && !state.isCave ? (1 - night) * 0.20 : 0,
+      footsteps: active && state.moving ? 0.55 : 0
     };
     for (const [name, target] of Object.entries(targets)) {
       const track = tracks[name];
-      if (!track) continue;
-      if (lastTargets[name] === undefined || Math.abs(lastTargets[name] - target) > 0.008) {
-        track.gain.gain.setTargetAtTime(target, context.currentTime, name === 'footsteps' ? 0.12 : 1.25);
-        lastTargets[name] = target;
-      }
+      if (track) track.gain.gain.setTargetAtTime(target, context.currentTime, name === 'footsteps' ? 0.10 : 1.1);
     }
+    if (tracks.cricket) tracks.cricket.gain.gain.setTargetAtTime(active && !state.isCave ? night * 0.012 : 0, context.currentTime, 1.2);
   }
 
   function dispose() {
+    for (const timer of [birdTimer, dripTimer, stepTimer, cricketTimer]) if (timer) clearInterval(timer);
     for (const track of Object.values(tracks)) {
       try { track.source.stop(); } catch {}
-      track.source.disconnect();
-      track.gain.disconnect();
+      track.source.disconnect(); track.gain.disconnect();
     }
-    for (const key of Object.keys(tracks)) delete tracks[key];
-    ready = false;
     if (context) context.close();
-    context = null;
-    master = null;
-    loading = null;
+    context = null; master = null; ready = false;
+    birdTimer = dripTimer = stepTimer = cricketTimer = null;
   }
-
   return { start, update, setVolume, setMuted, toggleMute, isMuted: () => muted, dispose };
 }
