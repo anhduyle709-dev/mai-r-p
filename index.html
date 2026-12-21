@@ -24,6 +24,7 @@
 <div id="hud" class="hidden">
  <div class="top-left"><div class="brand">VOXEL<span>CRAFT</span></div><div id="modeLabel" class="mode-pill">SINH TỒN</div><div id="coords">X 0 Y 0 Z 0</div></div>
  <div class="status"><div id="health" class="hearts">❤ ❤ ❤ ❤ ❤ ❤ ❤ ❤ ❤ ❤</div><div id="hunger">🍗 🍗 🍗 🍗 🍗 🍗 🍗 🍗 🍗 🍗</div></div>
+ <div id="audioControl" class="audio-control"><button id="audioToggle" type="button" aria-label="Tắt âm thanh">♫</button><input id="audioVolume" type="range" min="0" max="1" step="0.01" value="0.72" aria-label="Âm lượng"></div>
  <div id="target" class="target"></div>
  <div id="crosshair">＋</div>
  <div id="hotbar" class="hotbar"></div>
@@ -33,5 +34,5 @@
 <div id="inventory" class="screen hidden"><div class="panel inventory-panel"><button id="invClose" class="close">×</button><h2>Túi đồ</h2><p class="sub">Chọn vật phẩm để đưa vào ô đang chọn.</p><div id="invGrid" class="inv-grid"></div><div class="craft-head"><h3>Chế tạo nhanh</h3><button id="craft" class="secondary">CÔNG THỨC</button></div><div id="craftList" class="craft-list hidden"></div></div></div>
 <div id="mobileControls" aria-label="Điều khiển cảm ứng"><div class="move-pad"><button data-key="KeyW">▲</button><div><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div></div><div class="action-pad"><button id="touchMine">⛏</button><button id="touchPlace">▣</button><button id="touchPortal">🔥 Cổng</button><button id="touchJump">▲ Nhảy</button><button id="touchUp">Lên</button><button id="touchInventory">☰</button></div></div><div id="toast"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./game.js?v=20261220-natural-structures1"></script>
+<script type="module" src="./game.js?v=20261221-ambient-audio1"></script>
 </body></html>
