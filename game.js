@@ -4,7 +4,7 @@ import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { createDisasterSystem } from './disasters.js';
 import { createWeatherSystem } from './weather.js';
-import { createAmbientAudioSystem } from './audio.js?v=20261221-audio-final';
+import { createAmbientAudioSystem } from './audio.js?v=20261221-audio-fix404';
 import { createNaturalStructureGenerator } from './structures.js';
 
 const $ = s => document.querySelector(s);
