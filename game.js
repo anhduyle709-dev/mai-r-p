@@ -4,6 +4,7 @@ import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { createDisasterSystem } from './disasters.js';
 import { createWeatherSystem } from './weather.js';
+import { createAmbientAudioSystem } from './audio.js';
 import { createNaturalStructureGenerator } from './structures.js';
 
 const $ = s => document.querySelector(s);
@@ -13,6 +14,7 @@ const ui = {
  hunger:$('#hunger'), coords:$('#coords'), toast:$('#toast'), inventory:$('#inventory'),
  invGrid:$('#invGrid'), invClose:$('#invClose'), craft:$('#craft'), craftList:$('#craftList'),
  modeLabel:$('#modeLabel'), pause:$('#pause'), resume:$('#resume'), save:$('#save'), load:$('#load'),
+ audioToggle:$('#audioToggle'), audioVolume:$('#audioVolume'),
 };
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91c9f5);
@@ -747,11 +749,19 @@ async function loadGeneratedModels(){
  }catch(err){console.warn('Không đọc được danh sách model AI:',err);}
 }
 const weatherSystem=createWeatherSystem({THREE,scene,camera});
+const ambientAudio=createAmbientAudioSystem();
 const disasterSystem=createDisasterSystem({THREE,scene,camera,get,put,del,rebuildMeshes,toast,getMode:()=>mode,getDimension:()=>dimension});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(endPortalVisual?.material?.uniforms?.uTime)endPortalVisual.material.uniforms.uTime.value=clock.elapsedTime;const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateWorldEffects(Math.min(dt,.05));disasterSystem.update(dt,gameStarted&&!paused&&!invOpen);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);weatherSystem.update(dt,true,dimension);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':dimension==='end'?'THE END':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
+ const audioNight=(1-Math.sin(dayTime*Math.PI*2))*.5;
+ const audioX=Math.floor(camera.position.x),audioZ=Math.floor(camera.position.z);
+ const audioCave=dimension!=='overworld'||camera.position.y<heightAt(audioX,audioZ)-4;
+ const audioMoving=Boolean(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
+ ambientAudio.update(dt,{night:audioNight,isCave:audioCave,moving:audioMoving,active:gameStarted&&!paused&&!invOpen&&(controls.isLocked||isTouchDevice)});
  updateDroppedItems(Math.min(dt,.05));animateHeldItem(dt);updateArrows(Math.min(dt,.05));renderer.render(scene,camera);}
-function startGame(){mode=ui.mode.value;disasterSystem.setEnabled(mode==='creative');ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
+function startGame(){ambientAudio.start();mode=ui.mode.value;disasterSystem.setEnabled(mode==='creative');ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
+ui.audioToggle.onclick=()=>{const muted=ambientAudio.toggleMute();ui.audioToggle.textContent=muted?'♪̸':'♫';ui.audioToggle.setAttribute('aria-label',muted?'Bật âm thanh':'Tắt âm thanh');};
+ui.audioVolume.addEventListener('input',()=>ambientAudio.setVolume(Number(ui.audioVolume.value)));
 controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?.classList.add('hidden');});
 controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen){ui.pause.classList.remove('hidden');}});
 ui.resume.onclick=()=>controls.lock();
