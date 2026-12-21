@@ -114,6 +114,7 @@ const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=-48, MAXY=64;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false, activeVerticalBand=0;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
+ const boatState={active:false,mesh:null,speed:0};
 let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const NETHER_OFFSET=100000,END_OFFSET=200000;let dimension='overworld',returnPortal=null,portalGroup=null,portalFrame=null,portalCooldown=false,portalCharge=0,portalNotice=0,villageChunks=new Set();
 const equipment={helmet:null,chestplate:null,leggings:null,boots:null};const durability={};let cursorStack=null,inventoryViewQuaternion=null,inventoryViewPosition=null;const droppedItems=[];let lastSpikeDamage=0,endEyeFrames=new Set(),endPortalActive=false,endPortalPos=null,endReturnPosition=null,endPortalVisual=null,endCrystals=[],dragonFireballs=[],endDragon=null,endDragonDefeated=false,endDragonAttackClock=0,endDragonSwoop=0,endDragonBumpCooldown=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
@@ -246,7 +247,7 @@ function ensureChunks(){
  const verticalBand=Math.floor(camera.position.y/16);if(verticalBand!==activeVerticalBand){activeVerticalBand=verticalBand;changed=true;}
  if(changed&&texturesReady)rebuildMeshes();
 }
-const cubeGeo=new THREE.BoxGeometry(1,1,1),iceSpikeGeo=new THREE.ConeGeometry(.48,1.35,4),plantStemGeo=new THREE.CylinderGeometry(.035,.05,.48,5),petalGeo=new THREE.SphereGeometry(.12,6,5);
+const cubeGeo=new THREE.BoxGeometry(1,1,1),waterGeo=new THREE.BoxGeometry(1,1,1,5,2,5),iceSpikeGeo=new THREE.ConeGeometry(.48,1.35,4),plantStemGeo=new THREE.CylinderGeometry(.035,.05,.48,5),petalGeo=new THREE.SphereGeometry(.12,6,5);
 const mats={};
 function makeCanvasTexture(type,face='all'){
  const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');if(type==='water'||type==='lava')fluidCanvases[type]={canvas:c,ctx};
@@ -330,11 +331,11 @@ async function initTextures(){
   waterMat.onBeforeCompile=shader=>{
    shader.uniforms.uWaterTime={value:0}; waterMat.userData.waterShader=shader;
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y += (sin(position.x*3.1+uWaterTime*1.35)+cos(position.z*2.7+uWaterTime*1.1))*0.012; vWaterPos=position.xz;');
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat wx=position.x+instanceMatrix[3].x; float wz=position.z+instanceMatrix[3].z; float waveA=sin(wx*1.35+uWaterTime*1.35)*cos(wz*1.12-uWaterTime*.9); float waveB=sin((wx+wz)*2.15-uWaterTime*1.7); transformed.y += waveA*.026+waveB*.012; vWaterPos=vec2(wx,wz);');
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat waterFresnel=pow(1.0-abs(normalize(vViewPosition).z),3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.78,.88),waterFresnel*.48);\nfloat glint=pow(max(0.0,sin(vWaterPos.x*2.1+vWaterPos.y*1.7+uWaterTime*1.8)),22.0)*.10;\ndiffuseColor.rgb+=vec3(.65,.82,.92)*glint;');
   };
-  waterMat.customProgramCacheKey=()=> 'voxelcraft-water-v1'; waterMat.needsUpdate=true;
+  waterMat.customProgramCacheKey=()=> 'voxelcraft-water-waves-v2'; waterMat.needsUpdate=true;
  }
 }
 const torchFlameCanvas=document.createElement('canvas');torchFlameCanvas.width=torchFlameCanvas.height=16;{const c=torchFlameCanvas.getContext('2d');c.clearRect(0,0,16,16);c.fillStyle='#ffcf45';c.fillRect(6,1,4,4);c.fillStyle='#ff8b22';c.fillRect(5,4,6,7);c.fillStyle='#ffe98a';c.fillRect(7,3,2,5);c.fillStyle='#e65316';c.fillRect(6,9,4,3);}
@@ -354,7 +355,7 @@ function rebuildMeshes(){
  const grouped=new Map(blockKeys.map(t=>[t,[]]));for(const key of nearby){const type=blocks.get(key);if(grouped.has(type)){const [x,y,z]=key.split(',').map(Number);grouped.get(type).push({x,y,z});}}
  for(const t of blockKeys){const arr=grouped.get(t)||[];if(!arr.length)continue;
   if(t==='end_portal'){continue;}if(t==='chest'){createChestObjects(arr);continue;}if(t==='end_portal_frame'){createEndEyeObjects(arr);}if(t==='torch'||t==='redstone_torch'){createTorchInstances(t,arr);continue;}if(['red_flower','yellow_flower','cave_mushroom','red_mushroom'].includes(t)){createFlowerObjects(t,arr);continue;}if(t==='fire')continue;
-  const geometry=t==='ice_spike'?iceSpikeGeo:cubeGeo;const mesh=new THREE.InstancedMesh(geometry,mats[t],arr.length);
+  const geometry=t==='ice_spike'?iceSpikeGeo:t==='water'?waterGeo:cubeGeo;const mesh=new THREE.InstancedMesh(geometry,mats[t],arr.length);
    mesh.castShadow=!['water','lava','fire','glass','web'].includes(t); mesh.receiveShadow=!['water','lava','fire','glass','web'].includes(t); mesh.userData.type=t;
   const dummy=new THREE.Object3D();arr.forEach((p,i)=>{dummy.position.set(p.x+.5,p.y+(t==='ice_spike'?.68:t==='water'||t==='lava'?.43:.5),p.z+.5);if(t==='water'||t==='lava')dummy.scale.set(1,.86,1);else dummy.scale.set(1,1,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
   mesh.instanceMatrix.needsUpdate=true;meshIds[t]=arr;meshes[t]=mesh;world.add(mesh);
@@ -369,6 +370,25 @@ function makeWater(){
  const water=new THREE.Mesh(geo,mat);water.rotation.x=-Math.PI/2;water.position.y=5.1;water.userData.water=true;scene.add(water);return water;
 }
 const water=null;
+ function makeBoat(){
+  const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x986037,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:0x674127,roughness:.9});
+  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);};
+  box(1.12,.22,1.72,wood,0,-.13,0);box(.82,.22,.42,wood,0,-.13,-.91);box(.82,.22,.42,wood,0,-.13,.91);
+  box(.12,.34,1.9,dark,-.66,.02,0);box(.12,.34,1.9,dark,.66,.02,0);box(1.18,.12,.13,dark,0,.12,-.22);
+  for(const side of [-1,1]){const o=new THREE.Group();o.position.set(side*.62,.12,.05);const shaft=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,1.18),dark);shaft.position.set(side*.38,0,.28);o.add(shaft);const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.055,.34),wood);blade.position.set(side*.76,0,.82);o.add(blade);o.userData.side=side;o.name='boatOar';g.add(o);}
+  world.add(g);return g;
+ }
+ function findWaterSurface(x,z,baseY){
+  const bx=Math.floor(x),bz=Math.floor(z),by=Math.floor(baseY);
+  for(let r=0;r<=2;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)for(let y=by+3;y>=by-4;y--)if(get(bx+dx,y,bz+dz)==='water'&&get(bx+dx,y+1,bz+dz)!=='water')return{x:bx+dx+.5,y:y+.48,z:bz+dz+.5};
+  return null;
+ }
+ function toggleBoat(){
+  if(boatState.active){boatState.active=false;boatState.speed=0;if(boatState.mesh){world.remove(boatState.mesh);boatState.mesh=null;}camera.position.y+=.55;toast('Bạn đã rời thuyền.');return;}
+  const p=findWaterSurface(camera.position.x,camera.position.z,camera.position.y-1.5);
+  if(!p){toast('Hãy đứng sát mép nước rồi nhấn B để thả thuyền.');return;}
+  boatState.mesh=makeBoat();boatState.mesh.position.set(p.x,p.y,p.z);boatState.active=true;boatState.speed=0;camera.position.set(p.x,p.y+1.42,p.z);toast('Đã lên thuyền! W/S chèo, A/D rẽ, B xuống thuyền.');
+ }
 function createMob(type,x,y,z){
  const g=new THREE.Group(),colors={zombie:0x4e9b55,cow:0x4a3325,pig:0xe99b9d,sheep:0xe9e4d7,chicken:0xf2eee2,skeleton:0xd8d5c9,creeper:0x4eaa48,spider:0x292a2c,wolf:0x888d92,piglin:0x9c6a53,ghast:0xf0eee9,magma_cube:0x9d3827,villager:0xb98b5d};
  const mat=new THREE.MeshStandardMaterial({color:colors[type]||0x888888}),dark=new THREE.MeshStandardMaterial({color:0x302821}),white=new THREE.MeshStandardMaterial({color:0xf1eee3}),eye=new THREE.MeshStandardMaterial({color:0x161313}),parts=[];
@@ -668,6 +688,20 @@ function tickWorld(dt){
 
 function sound(freq,dur){try{const ac=sound.ac||(sound.ac=new AudioContext());const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.04,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.start();o.stop(ac.currentTime+dur);}catch{}}
 function updatePlayer(dt){
+ if(boatState.active&&boatState.mesh){
+  const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+  const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));
+  const input=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  boatState.speed+=(input*7.2-boatState.speed*1.45)*dt;
+  boatState.mesh.position.addScaledVector(forward,boatState.speed*dt);
+  boatState.mesh.position.addScaledVector(right,steer*Math.abs(boatState.speed)*.42*dt);
+  boatState.mesh.rotation.y=Math.atan2(forward.x,forward.z)+steer*.12;
+  const surface=findWaterSurface(boatState.mesh.position.x,boatState.mesh.position.z,boatState.mesh.position.y);
+  if(surface)boatState.mesh.position.y+=(surface.y-boatState.mesh.position.y)*Math.min(1,dt*5);else boatState.speed*=Math.max(0,1-dt*2.5);
+  boatState.mesh.position.y+=Math.sin(clock.elapsedTime*2.8)*.003;
+  for(const o of boatState.mesh.children)if(o.name==='boatOar')o.rotation.x=Math.sin(clock.elapsedTime*5+o.userData.side)*.18;
+  camera.position.set(boatState.mesh.position.x,boatState.mesh.position.y+1.42,boatState.mesh.position.z);ensureChunks();return;
+ }
  const speed=mode==='creative'?8:5.4;const dir=new THREE.Vector3();if(keys.KeyW)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;dir.normalize();
  const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0));
  const move=forward.multiplyScalar(-dir.z).add(right.multiplyScalar(dir.x)).multiplyScalar(speed*dt);
@@ -769,7 +803,7 @@ ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,equipment,dur
 ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();fluidKeys.clear();fireKeys.clear();generatedChunks.clear();caveGeneratedChunks.clear();for(const ck of d.caveChunks||[])caveGeneratedChunks.add(ck);for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);generatedChunks.add(chunkOf(x,z));}Object.assign(inventory,d.inventory||{});Object.assign(equipment,d.equipment||{});Object.assign(durability,d.durability||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);activeChunk=Math.floor(camera.position.x/CHUNK)+','+Math.floor(camera.position.z/CHUNK);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
-addEventListener('keydown',e=>{if(disasterSystem.handleKey(e))return;keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}
+addEventListener('keydown',e=>{if(disasterSystem.handleKey(e))return;keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}if(e.code==='KeyB'&&gameStarted&&!invOpen){e.preventDefault();toggleBoat();}
 if(e.code==='KeyQ'&&gameStarted&&!invOpen){e.preventDefault();const held=selectedBlock();if(held&&mode==='survival'&&(inventory[held]||0)>0){const amount=e.ctrlKey?(inventory[held]||0):1;inventory[held]=Math.max(0,(inventory[held]||0)-amount);if(!inventory[held])delete inventory[held];spawnDroppedItem(held,amount);updateHotbar();toast(e.ctrlKey?'Đã thả cả chồng vật phẩm':'Đã thả 1 vật phẩm');}}
 if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen){e.preventDefault();closeInventory();}});
 addEventListener('keyup',e=>keys[e.code]=false);
