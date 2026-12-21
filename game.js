@@ -114,7 +114,7 @@ const clock = new THREE.Clock();
 const SIZE=64, HALF=SIZE/2, MINY=-48, MAXY=64;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false, activeVerticalBand=0;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
- const boatState={active:false,mesh:null,speed:0};
+ const boatState={active:false,mesh:null,speed:0,type:'oak'};let boatMenuOpen=false,boatFoamGroup=null;let foamClock=0;
 let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const NETHER_OFFSET=100000,END_OFFSET=200000;let dimension='overworld',returnPortal=null,portalGroup=null,portalFrame=null,portalCooldown=false,portalCharge=0,portalNotice=0,villageChunks=new Set();
 const equipment={helmet:null,chestplate:null,leggings:null,boots:null};const durability={};let cursorStack=null,inventoryViewQuaternion=null,inventoryViewPosition=null;const droppedItems=[];let lastSpikeDamage=0,endEyeFrames=new Set(),endPortalActive=false,endPortalPos=null,endReturnPosition=null,endPortalVisual=null,endCrystals=[],dragonFireballs=[],endDragon=null,endDragonDefeated=false,endDragonAttackClock=0,endDragonSwoop=0,endDragonBumpCooldown=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
@@ -325,17 +325,17 @@ async function initTextures(){
   else mats[t]=mk(makeCanvasTexture(t),!!blockDefs[t].transparent,t);
  }
  if(mats.water){
-  const waterMat=mats.water; waterMat.color.set(0x9bd9ed); waterMat.transparent=true; waterMat.opacity=.78;
+  const waterMat=mats.water; waterMat.color.set(0x9bd9ed); waterMat.transparent=true; waterMat.opacity=.82;
   waterMat.roughness=.16; waterMat.metalness=.04; waterMat.depthWrite=false;
   waterMat.clearcoat=.92; waterMat.clearcoatRoughness=.12; waterMat.ior=1.333;
   waterMat.onBeforeCompile=shader=>{
    shader.uniforms.uWaterTime={value:0}; waterMat.userData.waterShader=shader;
    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat wx=position.x+instanceMatrix[3].x; float wz=position.z+instanceMatrix[3].z; float waveA=sin(wx*1.35+uWaterTime*1.35)*cos(wz*1.12-uWaterTime*.9); float waveB=sin((wx+wz)*2.15-uWaterTime*1.7); transformed.y += waveA*.026+waveB*.012; vWaterPos=vec2(wx,wz);');
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat wx=position.x+instanceMatrix[3].x; float wz=position.z+instanceMatrix[3].z; float waveA=sin(wx*.72+uWaterTime*1.72)*cos(wz*.66-uWaterTime*1.28); float waveB=sin((wx+wz)*1.42-uWaterTime*2.05); float waveC=cos(wx*2.35-wz*1.9+uWaterTime*1.45); transformed.y += waveA*.052+waveB*.021+waveC*.009; vWaterPos=vec2(wx,wz);');
    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWaterTime; varying vec2 vWaterPos;');
-   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat waterFresnel=pow(1.0-abs(normalize(vViewPosition).z),3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.78,.88),waterFresnel*.48);\nfloat glint=pow(max(0.0,sin(vWaterPos.x*2.1+vWaterPos.y*1.7+uWaterTime*1.8)),22.0)*.10;\ndiffuseColor.rgb+=vec3(.65,.82,.92)*glint;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat waterFresnel=pow(1.0-abs(normalize(vViewPosition).z),3.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.78,.88),waterFresnel*.48);\nfloat swell=sin(vWaterPos.x*.72+uWaterTime*1.72)*cos(vWaterPos.y*.66-uWaterTime*1.28); float crest=smoothstep(.58,.96,swell)*.18; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.91,.98),crest); float glint=pow(max(0.0,sin(vWaterPos.x*2.1+vWaterPos.y*1.7+uWaterTime*1.8)),22.0)*.13;\ndiffuseColor.rgb+=vec3(.65,.82,.92)*glint;');
   };
-  waterMat.customProgramCacheKey=()=> 'voxelcraft-water-waves-v2'; waterMat.needsUpdate=true;
+  waterMat.customProgramCacheKey=()=> 'voxelcraft-water-waves-v3'; waterMat.needsUpdate=true;
  }
 }
 const torchFlameCanvas=document.createElement('canvas');torchFlameCanvas.width=torchFlameCanvas.height=16;{const c=torchFlameCanvas.getContext('2d');c.clearRect(0,0,16,16);c.fillStyle='#ffcf45';c.fillRect(6,1,4,4);c.fillStyle='#ff8b22';c.fillRect(5,4,6,7);c.fillStyle='#ffe98a';c.fillRect(7,3,2,5);c.fillStyle='#e65316';c.fillRect(6,9,4,3);}
@@ -363,6 +363,13 @@ function rebuildMeshes(){
  }
  rebuildEffectSprites();
 }
+function rebuildOceanFoam(){
+ if(boatFoamGroup){world.remove(boatFoamGroup);boatFoamGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+ boatFoamGroup=new THREE.Group();const foamMat=new THREE.MeshBasicMaterial({color:0xeafaff,transparent:true,opacity:.58,depthWrite:false,side:THREE.DoubleSide});const cx=Math.floor(camera.position.x/CHUNK),cz=Math.floor(camera.position.z/CHUNK),items=[];
+ for(let dx=-chunkRenderRadius;dx<=chunkRenderRadius;dx++)for(let dz=-chunkRenderRadius;dz<=chunkRenderRadius;dz++){const set=chunkBlocks.get((cx+dx)+','+(cz+dz));if(!set)continue;for(const key of set){if(blocks.get(key)!=='water')continue;const [x,y,z]=key.split(',').map(Number);for(const [ox,oz,rot] of [[1,0,0],[-1,0,0],[0,1,Math.PI/2],[0,-1,Math.PI/2]]){const side=get(x+ox,y,z+oz),above=get(x+ox,y+1,z+oz);if((side&&side!=='water'&&side!=='lava')||(above&&above!=='water'&&above!=='lava'))items.push({x:x+.5+ox*.46,y:y+.885,z:z+.5+oz*.46,rot});}}}
+ for(const p of items.slice(0,360)){const strip=new THREE.Mesh(new THREE.PlaneGeometry(.82,.075),foamMat);strip.rotation.x=-Math.PI/2;strip.rotation.z=p.rot;strip.position.set(p.x,p.y,p.z);strip.userData.phase=Math.random()*6.28;boatFoamGroup.add(strip);}world.add(boatFoamGroup);
+}
+function updateOceanFoam(dt){foamClock+=dt;if(foamClock>1.1){foamClock=0;rebuildOceanFoam();}if(boatFoamGroup)for(const o of boatFoamGroup.children){const pulse=.5+Math.sin(clock.elapsedTime*2.8+o.userData.phase)*.18;o.scale.x=.82+pulse*.25;o.material.opacity=.48+pulse*.22;}}
 const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006,1.006,1.006)),new THREE.LineBasicMaterial({color:0xffffff,depthTest:false}));outline.visible=false;outline.renderOrder=5;scene.add(outline);
 function makeWater(){
  const geo=new THREE.PlaneGeometry(140,140,1,1);
@@ -370,25 +377,29 @@ function makeWater(){
  const water=new THREE.Mesh(geo,mat);water.rotation.x=-Math.PI/2;water.position.y=5.1;water.userData.water=true;scene.add(water);return water;
 }
 const water=null;
- function makeBoat(){
-  const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x986037,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:0x674127,roughness:.9});
-  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);};
-  box(1.12,.22,1.72,wood,0,-.13,0);box(.82,.22,.42,wood,0,-.13,-.91);box(.82,.22,.42,wood,0,-.13,.91);
-  box(.12,.34,1.9,dark,-.66,.02,0);box(.12,.34,1.9,dark,.66,.02,0);box(1.18,.12,.13,dark,0,.12,-.22);
-  for(const side of [-1,1]){const o=new THREE.Group();o.position.set(side*.62,.12,.05);const shaft=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,1.18),dark);shaft.position.set(side*.38,0,.28);o.add(shaft);const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.055,.34),wood);blade.position.set(side*.76,0,.82);o.add(blade);o.userData.side=side;o.name='boatOar';g.add(o);}
-  world.add(g);return g;
- }
- function findWaterSurface(x,z,baseY){
+ function makeBoat(type='oak'){
+ const g=new THREE.Group(),palette={oak:0x986037,spruce:0x69452f,birch:0xd4b77d,jungle:0x8a542e,mangrove:0x8c3e43,war:0x53616a},wood=new THREE.MeshStandardMaterial({color:palette[type]||palette.oak,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:0x49301f,roughness:.9}),trim=new THREE.MeshStandardMaterial({color:type==='war'?0xb7c6cc:0xd2ad62,metalness:.18,roughness:.55});
+ const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);};
+ box(1.12,.22,1.72,wood,0,-.13,0);box(.82,.22,.42,wood,0,-.13,-.91);box(.82,.22,.42,wood,0,-.13,.91);box(.12,.34,1.9,dark,-.66,.02,0);box(.12,.34,1.9,dark,.66,.02,0);box(1.18,.12,.13,trim,0,.12,-.22);
+ for(const side of [-1,1]){const o=new THREE.Group();o.position.set(side*.62,.12,.05);const shaft=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,1.18),dark);shaft.position.set(side*.38,0,.28);o.add(shaft);const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.055,.34),wood);blade.position.set(side*.76,0,.82);o.add(blade);o.userData.side=side;o.name='boatOar';g.add(o);}
+ if(['war','jungle','mangrove'].includes(type)){const mast=new THREE.Mesh(new THREE.BoxGeometry(.075,1.2,.075),dark);mast.position.set(0,.68,-.12);mast.castShadow=true;g.add(mast);const sailMat=new THREE.MeshStandardMaterial({color:type==='war'?0xd9e2e6:type==='mangrove'?0xc75b55:0xe6d5a8,side:THREE.DoubleSide,roughness:.95});const sail=new THREE.Mesh(new THREE.PlaneGeometry(.78,.86),sailMat);sail.position.set(0,.82,-.12);sail.rotation.y=Math.PI;g.add(sail);}
+ if(type==='war'){box(.92,.12,.18,trim,0,.12,.68);const prow=new THREE.Mesh(new THREE.ConeGeometry(.19,.5,4),trim);prow.rotation.x=Math.PI/2;prow.position.set(0,.02,-1.02);g.add(prow);}
+ g.userData.boatType=type;world.add(g);return g;
+}
+function findWaterSurface(x,z,baseY){
   const bx=Math.floor(x),bz=Math.floor(z),by=Math.floor(baseY);
-  for(let r=0;r<=2;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)for(let y=by+3;y>=by-4;y--)if(get(bx+dx,y,bz+dz)==='water'&&get(bx+dx,y+1,bz+dz)!=='water')return{x:bx+dx+.5,y:y+.48,z:bz+dz+.5};
+  for(let r=0;r<=12;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++for(let y=by+3;y>=by-4;y--)if(get(bx+dx,y,bz+dz)==='water'&&get(bx+dx,y+1,bz+dz)!=='water')return{x:bx+dx+.5,y:y+.48,z:bz+dz+.5};
   return null;
  }
- function toggleBoat(){
+ function toggleBoat(type=boatState.type){
   if(boatState.active){boatState.active=false;boatState.speed=0;if(boatState.mesh){world.remove(boatState.mesh);boatState.mesh=null;}camera.position.y+=.55;toast('Bạn đã rời thuyền.');return;}
   const p=findWaterSurface(camera.position.x,camera.position.z,camera.position.y-1.5);
-  if(!p){toast('Hãy đứng sát mép nước rồi nhấn B để thả thuyền.');return;}
-  boatState.mesh=makeBoat();boatState.mesh.position.set(p.x,p.y,p.z);boatState.active=true;boatState.speed=0;camera.position.set(p.x,p.y+1.42,p.z);toast('Đã lên thuyền! W/S chèo, A/D rẽ, B xuống thuyền.');
+  if(!p){toast('Không tìm thấy nước gần đây. Hãy đến gần bờ biển hoặc hồ rồi chọn thuyền.');return;}
+  boatState.type=type;boatState.mesh=makeBoat(type);boatState.mesh.position.set(p.x,p.y,p.z);boatState.active=true;boatState.speed=0;camera.position.set(p.x,p.y+1.42,p.z);toast('Đã lên thuyền! W/S chèo, A/D rẽ, B xuống thuyền.');
  }
+function openBoatMenu(){boatMenuOpen=true;$('#boatMenu').classList.remove('hidden');ui.pause.classList.add('hidden');if(controls.isLocked)controls.unlock();}
+function closeBoatMenu(){boatMenuOpen=false;$('#boatMenu').classList.add('hidden');if(gameStarted&&!paused)controls.lock();}
+function chooseBoat(type){closeBoatMenu();toggleBoat(type);}
 function createMob(type,x,y,z){
  const g=new THREE.Group(),colors={zombie:0x4e9b55,cow:0x4a3325,pig:0xe99b9d,sheep:0xe9e4d7,chicken:0xf2eee2,skeleton:0xd8d5c9,creeper:0x4eaa48,spider:0x292a2c,wolf:0x888d92,piglin:0x9c6a53,ghast:0xf0eee9,magma_cube:0x9d3827,villager:0xb98b5d};
  const mat=new THREE.MeshStandardMaterial({color:colors[type]||0x888888}),dark=new THREE.MeshStandardMaterial({color:0x302821}),white=new THREE.MeshStandardMaterial({color:0xf1eee3}),eye=new THREE.MeshStandardMaterial({color:0x161313}),parts=[];
@@ -698,7 +709,7 @@ function updatePlayer(dt){
   boatState.mesh.rotation.y=Math.atan2(forward.x,forward.z)+steer*.12;
   const surface=findWaterSurface(boatState.mesh.position.x,boatState.mesh.position.z,boatState.mesh.position.y);
   if(surface)boatState.mesh.position.y+=(surface.y-boatState.mesh.position.y)*Math.min(1,dt*5);else boatState.speed*=Math.max(0,1-dt*2.5);
-  boatState.mesh.position.y+=Math.sin(clock.elapsedTime*2.8)*.003;
+  boatState.mesh.position.y+=Math.sin(clock.elapsedTime*2.8)*.035+Math.sin(clock.elapsedTime*1.35)*.018;boatState.mesh.rotation.z=Math.sin(clock.elapsedTime*1.7)*.018;
   for(const o of boatState.mesh.children)if(o.name==='boatOar')o.rotation.x=Math.sin(clock.elapsedTime*5+o.userData.side)*.18;
   camera.position.set(boatState.mesh.position.x,boatState.mesh.position.y+1.42,boatState.mesh.position.z);ensureChunks();return;
  }
@@ -785,7 +796,7 @@ async function loadGeneratedModels(){
 const weatherSystem=createWeatherSystem({THREE,scene,camera});
 const ambientAudio=createAmbientAudioSystem();
 const disasterSystem=createDisasterSystem({THREE,scene,camera,get,put,del,rebuildMeshes,toast,getMode:()=>mode,getDimension:()=>dimension});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(endPortalVisual?.material?.uniforms?.uTime)endPortalVisual.material.uniforms.uTime.value=clock.elapsedTime;const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateWorldEffects(Math.min(dt,.05));disasterSystem.update(dt,gameStarted&&!paused&&!invOpen);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);weatherSystem.update(dt,true,dimension);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':dimension==='end'?'THE END':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(endPortalVisual?.material?.uniforms?.uTime)endPortalVisual.material.uniforms.uTime.value=clock.elapsedTime;const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateOceanFoam(dt);updateWorldEffects(Math.min(dt,.05));disasterSystem.update(dt,gameStarted&&!paused&&!invOpen);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);weatherSystem.update(dt,true,dimension);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':dimension==='end'?'THE END':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  const audioNight=(1-Math.sin(dayTime*Math.PI*2))*.5;
  const audioX=Math.floor(camera.position.x),audioZ=Math.floor(camera.position.z);
  const audioCave=dimension!=='overworld'||camera.position.y<heightAt(audioX,audioZ)-4;
@@ -797,13 +808,13 @@ ui.start.onclick=()=>startGame();
 ui.audioToggle.onclick=()=>{const muted=ambientAudio.toggleMute();ui.audioToggle.textContent=muted?'♪̸':'♫';ui.audioToggle.setAttribute('aria-label',muted?'Bật âm thanh':'Tắt âm thanh');};
 ui.audioVolume.addEventListener('input',()=>ambientAudio.setVolume(Number(ui.audioVolume.value)));
 controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?.classList.add('hidden');});
-controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen){ui.pause.classList.remove('hidden');}});
-ui.resume.onclick=()=>controls.lock();
+controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen&&!boatMenuOpen){ui.pause.classList.remove('hidden');}});
+ui.resume.onclick=()=>controls.lock();$('#boatMenuOpen').onclick=openBoatMenu;$('#boatMenuClose').onclick=closeBoatMenu;document.querySelectorAll('[data-boat]').forEach(b=>b.onclick=()=>chooseBoat(b.dataset.boat));
 ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,equipment,durability,caveChunks:[...caveGeneratedChunks],health,hunger,camera:[camera.position.x,camera.position.y,camera.position.z]};localStorage.setItem('voxel-world-save',JSON.stringify(data));toast('Đã lưu thế giới trên máy này');};
 ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();fluidKeys.clear();fireKeys.clear();generatedChunks.clear();caveGeneratedChunks.clear();for(const ck of d.caveChunks||[])caveGeneratedChunks.add(ck);for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);generatedChunks.add(chunkOf(x,z));}Object.assign(inventory,d.inventory||{});Object.assign(equipment,d.equipment||{});Object.assign(durability,d.durability||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);activeChunk=Math.floor(camera.position.x/CHUNK)+','+Math.floor(camera.position.z/CHUNK);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
-addEventListener('keydown',e=>{if(disasterSystem.handleKey(e))return;keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}if(e.code==='KeyB'&&gameStarted&&!invOpen){e.preventDefault();toggleBoat();}
+addEventListener('keydown',e=>{if(disasterSystem.handleKey(e))return;keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}if(e.code==='KeyB'&&gameStarted&&!invOpen){e.preventDefault();toggleBoat();}if(e.code==='KeyH'&&gameStarted&&!invOpen){e.preventDefault();openBoatMenu();}
 if(e.code==='KeyQ'&&gameStarted&&!invOpen){e.preventDefault();const held=selectedBlock();if(held&&mode==='survival'&&(inventory[held]||0)>0){const amount=e.ctrlKey?(inventory[held]||0):1;inventory[held]=Math.max(0,(inventory[held]||0)-amount);if(!inventory[held])delete inventory[held];spawnDroppedItem(held,amount);updateHotbar();toast(e.ctrlKey?'Đã thả cả chồng vật phẩm':'Đã thả 1 vật phẩm');}}
 if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen){e.preventDefault();closeInventory();}});
 addEventListener('keyup',e=>keys[e.code]=false);
