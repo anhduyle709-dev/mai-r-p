@@ -361,7 +361,7 @@ function rebuildMeshes(){
   mesh.instanceMatrix.needsUpdate=true;meshIds[t]=arr;meshes[t]=mesh;world.add(mesh);
   if(['lava','glowstone','jack_o_lantern'].includes(t)&&dynamicBlockLights.length<10){const stride=Math.max(1,Math.ceil(arr.length/3));for(let i=0;i<arr.length&&dynamicBlockLights.length<10;i+=stride){const p=arr[i],color=t==='lava'?0xff762d:0xffc46b,light=new THREE.PointLight(color,t==='lava'?1.25:.8,t==='lava'?7:5,2);light.position.set(p.x+.5,p.y+.7,p.z+.5);world.add(light);dynamicBlockLights.push(light);}}
  }
- rebuildEffectSprites();
+ rebuildEffectSprites();rebuildOceanFoam();
 }
 function rebuildOceanFoam(){
  if(boatFoamGroup){world.remove(boatFoamGroup);boatFoamGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
@@ -388,7 +388,7 @@ const water=null;
 }
 function findWaterSurface(x,z,baseY){
   const bx=Math.floor(x),bz=Math.floor(z),by=Math.floor(baseY);
-  for(let r=0;r<=12;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++for(let y=by+3;y>=by-4;y--)if(get(bx+dx,y,bz+dz)==='water'&&get(bx+dx,y+1,bz+dz)!=='water')return{x:bx+dx+.5,y:y+.48,z:bz+dz+.5};
+  for(let r=0;r<=12;r++)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)for(let y=by+3;y>=by-4;y--)if(get(bx+dx,y,bz+dz)==='water'&&get(bx+dx,y+1,bz+dz)!=='water')return{x:bx+dx+.5,y:y+.48,z:bz+dz+.5};
   return null;
  }
  function toggleBoat(type=boatState.type){
