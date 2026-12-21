@@ -1,6 +1,12 @@
-import { audioAssets } from './audio-assets.js';
+// Adaptive environment audio for VoxelCraft.
+// Audio is enabled only after the player presses the Start button.
+const audioFiles = {
+  cave: './assets/audio/cave.ogg',
+  night: './assets/audio/night.ogg',
+  day: './assets/audio/day.ogg',
+  footsteps: './assets/audio/footsteps.ogg'
+};
 
-// Audio is unlocked by the Start button, after a real user gesture.
 export function createAmbientAudioSystem() {
   let context = null;
   let master = null;
@@ -8,15 +14,15 @@ export function createAmbientAudioSystem() {
   let ready = false;
   let muted = false;
   let volume = 0.72;
-  const buffers = {};
-  const tracks = {};
-  const lastTargets = {};
+  const buffers = Object.create(null);
+  const tracks = Object.create(null);
+  const lastTargets = Object.create(null);
 
   function ensureContext() {
     if (context) return;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) throw new Error('Trình duyệt không hỗ trợ Web Audio.');
-    context = new AudioCtx();
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error('Trình duyệt không hỗ trợ Web Audio.');
+    context = new AudioContextClass();
     master = context.createGain();
     master.gain.value = muted ? 0 : volume;
     master.connect(context.destination);
@@ -42,13 +48,13 @@ export function createAmbientAudioSystem() {
       if (context.state === 'suspended') await context.resume();
       if (ready) return true;
       if (!loading) {
-        loading = Promise.all(Object.entries(audioAssets).map(async ([name, encoded]) => {
-          const binary = atob(encoded);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          buffers[name] = await context.decodeAudioData(bytes.buffer);
+        loading = Promise.all(Object.entries(audioFiles).map(async ([name, url]) => {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error('Không tải được âm thanh ' + url + ' (' + response.status + ')');
+          const bytes = await response.arrayBuffer();
+          buffers[name] = await context.decodeAudioData(bytes);
         })).then(() => {
-          Object.keys(audioAssets).forEach(startLoop);
+          Object.keys(audioFiles).forEach(startLoop);
           ready = true;
           return true;
         }).catch(error => {
@@ -75,18 +81,22 @@ export function createAmbientAudioSystem() {
     return muted;
   }
 
-  function toggleMute() { return setMuted(!muted); }
+  function toggleMute() {
+    return setMuted(!muted);
+  }
 
-  function update(dt, state = {}) {
+  function update(_dt, state = {}) {
     if (!ready || !context) return;
     const active = state.active !== false;
     const night = Math.max(0, Math.min(1, Number(state.night) || 0));
+    const isCave = Boolean(state.isCave);
     const targets = {
-      cave: active && state.isCave ? 0.78 : 0,
-      night: active && !state.isCave ? night * 0.58 : 0,
-      day: active && !state.isCave ? (1 - night) * 0.52 : 0,
-      footsteps: active && state.moving ? 0.30 : 0
+      cave: active && isCave ? 0.78 : 0,
+      night: active && !isCave ? night * 0.58 : 0,
+      day: active && !isCave ? (1 - night) * 0.52 : 0,
+      footsteps: active && !isCave && state.moving ? 0.30 : 0
     };
+
     for (const [name, target] of Object.entries(targets)) {
       const track = tracks[name];
       if (!track) continue;
@@ -103,7 +113,7 @@ export function createAmbientAudioSystem() {
       track.source.disconnect();
       track.gain.disconnect();
     }
-    Object.keys(tracks).forEach(key => delete tracks[key]);
+    for (const key of Object.keys(tracks)) delete tracks[key];
     ready = false;
     if (context) context.close();
     context = null;
