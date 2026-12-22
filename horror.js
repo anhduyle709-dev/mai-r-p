@@ -165,11 +165,11 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  };
  const nextCell=bfsNext(monsterCell,playerCell),mp=cellPos(nextCell[0],nextCell[1]);
  const target=new THREE.Vector3(camera.position.x,0,camera.position.z),md=monster.position.distanceTo(target);
- const chaseRange=17;
+ const chaseRange=42;
  if(md<chaseRange){
-  monsterPhase='chase';const dest=(camera.position.z>-1.5)?{x:0,z:3.5}:mp;
+  monsterPhase='chase';const dest=(camera.position.z>-1.5)?{x:0,z:3.5}:((monsterCell[0]===playerCell[0]&&monsterCell[1]===playerCell[1])?{x:camera.position.x,z:camera.position.z}:mp);
   const v=new THREE.Vector3(dest.x-monster.position.x,0,dest.z-monster.position.z);const len=v.length();
-  if(len>.22){v.normalize();monster.position.addScaledVector(v,dt*(md<7?2.7:1.65));monster.rotation.y=Math.atan2(v.x,v.z);}
+  if(len>.22){v.normalize();monster.position.addScaledVector(v,dt*(md<7?2.7:1.65));monster.rotation.y=Math.atan2(v.x,v.z)+Math.PI;}
  }else{monsterPhase='patrol';}
  monsterWalk+=dt*(monsterPhase==='chase'?10:4);
  armL.rotation.x=Math.sin(monsterWalk)*.72;armR.rotation.x=-Math.sin(monsterWalk)*.72;
