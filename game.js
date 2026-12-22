@@ -868,6 +868,7 @@ async function connectVoxelMultiplayer(){
   });
   onlineChannel.on('presence',{event:'leave'},({key})=>{const model=remotePlayers.get(key);if(model){scene.remove(model);remotePlayers.delete(key);}updateOnlineBadge();});
   onlineChannel.on('broadcast',{event:'player-move'},({payload})=>onlineReceiveMove(payload));
+  onlineChannel.on('broadcast',{event:'world-chat'},({payload})=>{if(payload?.from!==onlineId)appendChatMessage(payload?.name||'Player',payload?.text||'',false);});
   onlineChannel.on('broadcast',{event:'world-block'},({payload})=>{if(payload?.from!==onlineId)onlineApplyBlock(payload);});
   onlineChannel.on('broadcast',{event:'world-sync-request'},({payload})=>{if(!payload?.id||payload.id===onlineId)return;const entries=[...onlineWorldEdits.entries()];for(let i=0;i<entries.length;i+=60){const batch=entries.slice(i,i+60).map(([key,type])=>({key,type}));setTimeout(()=>onlineChannel?.send({type:'broadcast',event:'world-sync-data',payload:{to:payload.id,entries:batch}}),Math.floor(i/60)*90);}});
   onlineChannel.on('broadcast',{event:'world-sync-data'},({payload})=>{if(payload?.to!==onlineId||!Array.isArray(payload.entries))return;for(const item of payload.entries){const [x,y,z]=String(item.key).split(',').map(Number);if(![x,y,z].every(Number.isFinite))continue;if(item.type===null)del(x,y,z);else if(blockDefs[item.type])put(x,y,z,item.type);onlineWorldEdits.set(item.key,item.type);}rebuildMeshes();});
@@ -905,6 +906,49 @@ function animateRemotePlayers(dt){
  }
 }
 
+const GRAPHICS_LEVELS=[
+ {id:'potato',name:'Khoai tây',pixelRatio:.58,shadows:false,shadowSize:512,fog:78,chunks:1},
+ {id:'low',name:'Ổn',pixelRatio:.78,shadows:false,shadowSize:512,fog:95,chunks:1},
+ {id:'medium',name:'Vừa',pixelRatio:.92,shadows:true,shadowSize:1024,fog:118,chunks:1},
+ {id:'beautiful',name:'Đẹp',pixelRatio:1.08,shadows:true,shadowSize:2048,fog:145,chunks:2},
+ {id:'ultra',name:'Cực đẹp',pixelRatio:1.3,shadows:true,shadowSize:3072,fog:175,chunks:2}
+];
+let graphicsLevel='potato';
+function applyGraphicsLevel(id,showToast=true){
+ const preset=GRAPHICS_LEVELS.find(p=>p.id===id)||GRAPHICS_LEVELS[0];
+ graphicsLevel=preset.id;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,preset.pixelRatio));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=preset.shadows;
+ sun.castShadow=preset.shadows;
+ sun.shadow.mapSize.set(preset.shadowSize,preset.shadowSize);
+ sun.shadow.needsUpdate=true;
+ scene.fog.far=preset.fog;
+ chunkRenderRadius=preset.chunks;
+ if(texturesReady){ensureChunks();rebuildMeshes();}
+ document.querySelectorAll('[data-graphics]').forEach(b=>b.classList.toggle('active',b.dataset.graphics===graphicsLevel));
+ const label=GRAPHICS_LEVELS.find(p=>p.id===graphicsLevel)?.name||'Khoai tây';
+ const current=$('#graphicsCurrent');if(current)current.textContent=label;
+ if(showToast)toast('Đồ họa: '+label);
+}
+function appendChatMessage(name,message,own=false){
+ const list=$('#chatMessages');if(!list)return;
+ const row=document.createElement('div');row.className='chat-line'+(own?' own':'');
+ const who=document.createElement('b');who.textContent=name+': ';
+ const body=document.createElement('span');body.textContent=String(message).slice(0,180);
+ row.append(who,body);list.append(row);
+ while(list.children.length>60)list.firstChild.remove();
+ list.scrollTop=list.scrollHeight;
+}
+function openGameChat(){const panel=$('#gameChat');if(!panel||!gameStarted)return;panel.classList.remove('hidden');$('#chatInput')?.focus();}
+function closeGameChat(){const panel=$('#gameChat');if(panel)panel.classList.add('hidden');}
+function sendGameChat(){
+ const input=$('#chatInput'),message=(input?.value||'').trim().slice(0,180);
+ if(!message)return;
+ appendChatMessage(onlineName,message,true);
+ if(onlineChannel&&onlineConnected)onlineChannel.send({type:'broadcast',event:'world-chat',payload:{from:onlineId,name:onlineName,text:message}});
+ input.value='';input.focus();
+}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);animateRemotePlayers(dt);if(gameStarted)onlineSendMove();if(endPortalVisual?.material?.uniforms?.uTime)endPortalVisual.material.uniforms.uTime.value=clock.elapsedTime;const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateOceanFoam(dt);updateWorldEffects(Math.min(dt,.05));disasterSystem.update(dt,gameStarted&&!paused&&!invOpen);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);weatherSystem.update(dt,true,dimension);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':dimension==='end'?'THE END':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  const audioNight=(1-Math.sin(dayTime*Math.PI*2))*.5;
  const audioX=Math.floor(camera.position.x),audioZ=Math.floor(camera.position.z);
@@ -914,6 +958,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  updateDroppedItems(Math.min(dt,.05));animateHeldItem(dt);updateArrows(Math.min(dt,.05));renderer.render(scene,camera);}
 function startGame(){ambientAudio.start();mode=ui.mode.value;disasterSystem.setEnabled(mode==='creative');ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;onlineName=(prompt('Tên người chơi trong Minecraft:', 'Player')||'Player').trim().slice(0,18)||'Player';connectVoxelMultiplayer();updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
+document.querySelectorAll('[data-graphics]').forEach(b=>b.addEventListener('click',()=>applyGraphicsLevel(b.dataset.graphics)));
+$('#chatToggle')?.addEventListener('click',openGameChat);
+$('#chatClose')?.addEventListener('click',closeGameChat);
+$('#chatSend')?.addEventListener('click',sendGameChat);
+$('#chatInput')?.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();sendGameChat();}if(e.key==='Escape'){e.preventDefault();closeGameChat();}});
+$('#touchChat')?.addEventListener('click',openGameChat);
+$('#touchGraphics')?.addEventListener('click',()=>{$('#pause').classList.remove('hidden');});
+applyGraphicsLevel('potato',false);
 ui.audioToggle.onclick=()=>{const muted=ambientAudio.toggleMute();ui.audioToggle.textContent=muted?'♪̸':'♫';ui.audioToggle.setAttribute('aria-label',muted?'Bật âm thanh':'Tắt âm thanh');};
 ui.audioVolume.addEventListener('input',()=>ambientAudio.setVolume(Number(ui.audioVolume.value)));
 controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?.classList.add('hidden');});
@@ -923,7 +975,7 @@ ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,equipment,dur
 ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();fluidKeys.clear();fireKeys.clear();generatedChunks.clear();caveGeneratedChunks.clear();for(const ck of d.caveChunks||[])caveGeneratedChunks.add(ck);for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);generatedChunks.add(chunkOf(x,z));}Object.assign(inventory,d.inventory||{});Object.assign(equipment,d.equipment||{});Object.assign(durability,d.durability||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);activeChunk=Math.floor(camera.position.x/CHUNK)+','+Math.floor(camera.position.z/CHUNK);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
-addEventListener('keydown',e=>{if(disasterSystem.handleKey(e))return;keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}if(e.code==='KeyB'&&gameStarted&&!invOpen){e.preventDefault();toggleBoat();}if(e.code==='KeyH'&&gameStarted&&!invOpen){e.preventDefault();openBoatMenu();}
+addEventListener('keydown',e=>{if($('#gameChat')&&!$('#gameChat').classList.contains('hidden')){if(e.key==='Escape'){e.preventDefault();closeGameChat();}return;}if(disasterSystem.handleKey(e))return;if(e.code==='KeyT'&&gameStarted&&!invOpen){e.preventDefault();openGameChat();return;}keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}if(e.code==='KeyB'&&gameStarted&&!invOpen){e.preventDefault();toggleBoat();}if(e.code==='KeyH'&&gameStarted&&!invOpen){e.preventDefault();openBoatMenu();}
 if(e.code==='KeyQ'&&gameStarted&&!invOpen){e.preventDefault();const held=selectedBlock();if(held&&mode==='survival'&&(inventory[held]||0)>0){const amount=e.ctrlKey?(inventory[held]||0):1;inventory[held]=Math.max(0,(inventory[held]||0)-amount);if(!inventory[held])delete inventory[held];spawnDroppedItem(held,amount);updateHotbar();toast(e.ctrlKey?'Đã thả cả chồng vật phẩm':'Đã thả 1 vật phẩm');}}
 if(e.code.startsWith('Digit')){const n=Number(e.code.slice(5))-1;if(n>=0&&n<9){selected=n;updateHotbar();}}if(e.code==='KeyE'&&gameStarted){e.preventDefault();invOpen?closeInventory():openInventory();}if(e.code==='Escape'&&invOpen){e.preventDefault();closeInventory();}});
 addEventListener('keyup',e=>keys[e.code]=false);
