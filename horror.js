@@ -47,7 +47,7 @@ function floorTile(x,z,w=5,d=5){box(x,-.12,z,w,.24,d,mats.floor,false);box(x,3.1
 function wallX(x,z,len=5){box(x,1.5,z,.2,3,len,mats.wall);}
 function wallZ(x,z,len=5){box(x,1.5,z,len,3,.2,mats.wall);}
 function lamp(x,z){box(x,3.01,z,.8,.055,.22,mats.white,false);const l=new THREE.PointLight(0xcbd1d8,1.35,8,2);l.position.set(x,2.83,z);scene.add(l);}
-function lobby(){
+let exitDoor=null;const lockMeshes=[];const lockColors=[0x2878ff,0xef3340,0x8b45dc,0xf2c230];let doorCollider=null;\nfunction lobby(){
  floorTile(0,7,12,10);
  wallX(-6,7,10);wallX(6,7,10);wallZ(-4.3,12,3.4);wallZ(4.3,12,3.4);
  // South wall with a wide opening into the basement route
@@ -170,7 +170,7 @@ function interact(){
   if(insertedCount<4){say('Cần tìm đủ 4 chìa khóa: xanh dương, đỏ, tím và vàng.');return;}
   if(!codeRead){say('Đã mở đủ 4 ổ khóa. Còn thiếu mã số trong tầng hầm!');return;}
   const v=prompt('BÀN PHÍM THANG MÁY — Nhập mã 4 chữ số:');
-  if(v===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}
+  if(v===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;const ci=solidBoxes.indexOf(doorCollider);if(ci>=0)solidBoxes.splice(ci,1);say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}
   else say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');return;
  }
  if(camera.position.distanceTo(new THREE.Vector3(-10,1,-18))<2||camera.position.distanceTo(new THREE.Vector3(10,1,-24))<2){say('Tủ trú ẩn: đứng sát vào và nhấn E để ẩn nấp.');return;}
