@@ -165,7 +165,7 @@ function showKeypad(){keypadInput='';$('#keypadValue').textContent='— — — 
 keypadUI.addEventListener('click',e=>{const v=e.target?.dataset?.key;if(!v)return;
  if(v==='CLEAR'){keypadInput='';}
  else if(v==='ENTER'){if(keypadInput===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;const ci=solidBoxes.indexOf(doorCollider);if(ci>=0)solidBoxes.splice(ci,1);keypadUI.classList.remove('visible');say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}else{keypadInput='';say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');}}
- else if(keypadInput.length<4&&/^\\d$/.test(v))keypadInput+=v;
+ else if(keypadInput.length<4&&/^\d$/.test(v))keypadInput+=v;
  $('#keypadValue').textContent=keypadInput.padEnd(4,'_').split('').join(' ');
 });
 $('#keypadClose').addEventListener('click',()=>keypadUI.classList.remove('visible'));
