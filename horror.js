@@ -1,5 +1,4 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL='https://wimlevyfzekncfanvyry.supabase.co';
@@ -11,7 +10,21 @@ const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,90); came
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,.85)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement); renderer.domElement.id='gameCanvas';
-const controls=new PointerLockControls(camera,renderer.domElement);
+let yaw=0,pitch=0;
+const controls={
+ get isLocked(){return document.pointerLockElement===renderer.domElement;},
+ lock(){renderer.domElement.requestPointerLock?.();},
+ moveRight(distance){camera.translateX(distance);},
+ moveForward(distance){camera.translateZ(-distance);}
+};
+document.addEventListener('mousemove',e=>{
+ if(!controls.isLocked)return;
+ yaw-=e.movementX*.0022;
+ pitch-=e.movementY*.0022;
+ pitch=Math.max(-1.48,Math.min(1.48,pitch));
+ camera.rotation.set(pitch,yaw,0,'YXZ');
+});
+
 const hemi=new THREE.HemisphereLight(0x68717a,0x101014,.38); scene.add(hemi);
 const ambient=new THREE.AmbientLight(0x30343b,.18); scene.add(ambient);
 const flashlight=new THREE.SpotLight(0xe5e9ee,42,24,Math.PI/7,.45,1.2); flashlight.position.set(0,0,0); flashlight.target.position.set(0,0,-1); camera.add(flashlight,flashlight.target); scene.add(camera);
@@ -64,7 +77,7 @@ const held={};addEventListener('keydown',e=>{held[e.code]=true;if(['Space','Arro
 addEventListener('keyup',e=>held[e.code]=false);
 start.addEventListener('click',()=>{overlay.classList.add('hidden');hud.classList.remove('hidden');if(!('ontouchstart'in window))controls.lock();});
 renderer.domElement.addEventListener('click',()=>{if(!overlay.classList.contains('hidden')===false&&!controls.isLocked&& !('ontouchstart'in window))controls.lock();});
-let yaw=0,pitch=0,touch=null;
+let touch=null;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch={x:e.clientX,y:e.clientY};});
 renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touch){yaw-=(e.clientX-touch.x)*.004;pitch-=(e.clientY-touch.y)*.003;touch={x:e.clientX,y:e.clientY};camera.rotation.set(pitch,yaw,0,'YXZ');}});
 renderer.domElement.addEventListener('pointerup',()=>touch=null);
