@@ -835,7 +835,7 @@ function onlineReceiveMove(p){
  let r=remotePlayers.get(p.id);
  if(!r){r=makeRemotePlayer(p.name);remotePlayers.set(p.id,r);}
  r.userData.target.set(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);
- r.userData.targetYaw=Number(p.yaw)||0;
+ r.userData.targetYaw=(Number(p.yaw)||0)+Math.PI;
  r.userData.dimension=p.dimension||'overworld';
  r.visible=r.userData.dimension===dimension;
 }
@@ -866,7 +866,7 @@ async function connectVoxelMultiplayer(){
    for(const [id,model] of remotePlayers){if(!alive.has(id)){scene.remove(model);remotePlayers.delete(id);}}
    updateOnlineBadge();
   });
-  onlineChannel.on('presence',{event:'leave'},({key})=>{const model=remotePlayers.get(key);if(model){scene.remove(model);remotePlayers.delete(key);}});
+  onlineChannel.on('presence',{event:'leave'},({key})=>{const model=remotePlayers.get(key);if(model){scene.remove(model);remotePlayers.delete(key);}updateOnlineBadge();});
   onlineChannel.on('broadcast',{event:'player-move'},({payload})=>onlineReceiveMove(payload));
   onlineChannel.on('broadcast',{event:'world-block'},({payload})=>{if(payload?.from!==onlineId)onlineApplyBlock(payload);});
   onlineChannel.on('broadcast',{event:'world-sync-request'},({payload})=>{if(!payload?.id||payload.id===onlineId)return;const entries=[...onlineWorldEdits.entries()];for(let i=0;i<entries.length;i+=60){const batch=entries.slice(i,i+60).map(([key,type])=>({key,type}));setTimeout(()=>onlineChannel?.send({type:'broadcast',event:'world-sync-data',payload:{to:payload.id,entries:batch}}),Math.floor(i/60)*90);}});
