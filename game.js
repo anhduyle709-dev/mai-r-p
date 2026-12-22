@@ -24,16 +24,17 @@ const ui = {
  modeLabel:$('#modeLabel'), pause:$('#pause'), resume:$('#resume'), save:$('#save'), load:$('#load'),
  audioToggle:$('#audioToggle'), audioVolume:$('#audioVolume'),
 };
+const EARLY_TOUCH_DEVICE=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91c9f5);
 scene.fog = new THREE.Fog(0x91c9f5, 35, 105);
 const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .1, 180);
 camera.position.set(0, 10, 8);
 scene.add(camera); // Camera-attached arms and held item models render in first person.
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-const graphicsScale = Math.min(devicePixelRatio, 1.15);
-renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(graphicsScale);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer = new THREE.WebGLRenderer({antialias:!EARLY_TOUCH_DEVICE, powerPreference:EARLY_TOUCH_DEVICE?'low-power':'high-performance'});
+const graphicsScale = Math.min(devicePixelRatio||1, EARLY_TOUCH_DEVICE ? .72 : 1.15);
+renderer.setPixelRatio(graphicsScale); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = !EARLY_TOUCH_DEVICE; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;
 renderer.info.autoReset = true;
@@ -123,7 +124,7 @@ const SIZE=64, HALF=SIZE/2, MINY=-48, MAXY=64;
 let mode='survival', selected=0, currentHit=null, health=20, hunger=20, gameStarted=false, paused=false, invOpen=false, activeVerticalBand=0;
 let velocityY=0, onGround=false, dayTime=.23, lastAttack=0, lastHunger=0;
  const boatState={active:false,mesh:null,speed:0,type:'oak'};let boatMenuOpen=false,boatFoamGroup=null;
-let isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
+let isTouchDevice=EARLY_TOUCH_DEVICE, activeChunk='0,0', chunkRenderRadius=1, fluidClock=0, fireClock=0, fluidLevel=new Map(), tntTimers=new Map(), fireTimers=new Map(), furnaceJobs=new Map(), fluidCanvases={}, texturesReady=false, chunkBlocks=new Map(), fluidKeys=new Set(), fireKeys=new Set();
 const NETHER_OFFSET=100000,END_OFFSET=200000;let dimension='overworld',returnPortal=null,portalGroup=null,portalFrame=null,portalCooldown=false,portalCharge=0,portalNotice=0,villageChunks=new Set();
 const equipment={helmet:null,chestplate:null,leggings:null,boots:null};const durability={};let cursorStack=null,inventoryViewQuaternion=null,inventoryViewPosition=null;const droppedItems=[];let lastSpikeDamage=0,endEyeFrames=new Set(),endPortalActive=false,endPortalPos=null,endReturnPosition=null,endPortalVisual=null,endCrystals=[],dragonFireballs=[],endDragon=null,endDragonDefeated=false,endDragonAttackClock=0,endDragonSwoop=0,endDragonBumpCooldown=0;const itemSlots={iron_helmet:'helmet',diamond_helmet:'helmet',iron_chestplate:'chestplate',diamond_chestplate:'chestplate',iron_leggings:'leggings',diamond_leggings:'leggings',iron_boots:'boots',diamond_boots:'boots'};const weaponDamage={wooden_sword:4,stone_sword:5,iron_sword:7,diamond_sword:9,wooden_axe:5,stone_axe:6,iron_axe:8,diamond_axe:10};const toolDurability={wooden_sword:60,stone_sword:132,iron_sword:251,diamond_sword:1562,wooden_pickaxe:60,stone_pickaxe:132,iron_pickaxe:251,diamond_pickaxe:1562,wooden_axe:60,stone_axe:132,iron_axe:251,diamond_axe:1562,wooden_shovel:60,stone_shovel:132,iron_shovel:251,diamond_shovel:1562};
 const keys={};
@@ -972,7 +973,7 @@ controls.addEventListener('lock',()=>{ui.help?.classList.add('hidden');ui.pause?
 controls.addEventListener('unlock',()=>{if(gameStarted&&!invOpen&&!boatMenuOpen){ui.pause.classList.remove('hidden');}});
 ui.resume.onclick=()=>{ui.pause.classList.add('hidden');if(!isTouchDevice)controls.lock();};$('#boatMenuOpen').onclick=openBoatMenu;$('#boatMenuClose').onclick=closeBoatMenu;document.querySelectorAll('[data-boat]').forEach(b=>b.onclick=()=>chooseBoat(b.dataset.boat));
 ui.save.onclick=()=>{const data={mode,blocks:[...blocks],inventory,equipment,durability,caveChunks:[...caveGeneratedChunks],health,hunger,camera:[camera.position.x,camera.position.y,camera.position.z]};localStorage.setItem('voxel-world-save',JSON.stringify(data));toast('Đã lưu thế giới trên máy này');};
-ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();fluidKeys.clear();fireKeys.clear();generatedChunks.clear();caveGeneratedChunks.clear();for(const ck of d.caveChunks||[])caveGeneratedChunks.add(ck);for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);generatedChunks.add(chunkOf(x,z));}Object.assign(inventory,d.inventory||{});Object.assign(equipment,d.equipment||{});Object.assign(durability,d.durability||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);activeChunk=Math.floor(camera.position.x/CHUNK)+','+Math.floor(camera.position.z/CHUNK);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
+ui.load.onclick=()=>{try{const d=JSON.parse(localStorage.getItem('voxel-world-save'));if(!d)throw 0;blocks.clear();chunkBlocks.clear();fluidLevel.clear();fluidKeys.clear();fireKeys.clear();generatedChunks.clear();caveGeneratedChunks.clear();for(const ck of d.caveChunks||[])caveGeneratedChunks.add(ck);for(const [key,type] of d.blocks){const [x,y,z]=key.split(',').map(Number);put(x,y,z,type);generatedChunks.add(chunkOf(x,z));}Object.assign(inventory,d.inventory||{});Object.assign(equipment,d.equipment||{});Object.assign(durability,d.durability||{});health=d.health??20;hunger=d.hunger??20;mode=d.mode||mode;camera.position.fromArray(d.camera||[0,12,8]);activeChunk=Math.floor(camera.position.x/CHUNK)+','+Math.floor(camera.position.z/CHUNK);rebuildMeshes();updateHotbar();updateStats();ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';toast('Đã tải thế giới!');if(!isTouchDevice)controls.lock();}catch{toast('Chưa có bản lưu trên thiết bị này');}};
 ui.invClose.onclick=closeInventory;
 ui.craft.onclick=()=>{ui.craftList.classList.toggle('hidden');};
 addEventListener('keydown',e=>{if($('#gameChat')&&!$('#gameChat').classList.contains('hidden')){if(e.key==='Escape'){e.preventDefault();closeGameChat();}return;}if(disasterSystem.handleKey(e))return;if(e.code==='KeyT'&&gameStarted&&!invOpen){e.preventDefault();openGameChat();return;}keys[e.code]=true;if(e.code==='KeyF'&&gameStarted&&!invOpen){e.preventDefault();activatePortal();}if(e.code==='KeyB'&&gameStarted&&!invOpen){e.preventDefault();toggleBoat();}if(e.code==='KeyH'&&gameStarted&&!invOpen){e.preventDefault();openBoatMenu();}
@@ -983,7 +984,7 @@ addEventListener('mousedown',e=>{if(!controls.isLocked||invOpen)return;if(e.butt
 addEventListener('mouseup',e=>{if(e.button===2&&bowCharging){bowCharging=false;const power=Math.min(1,(performance.now()-bowChargeStart)/3000);if(power>.08)shootArrow(power);else toast('Giữ chuột phải lâu hơn để kéo cung!');}});
 addEventListener('contextmenu',e=>e.preventDefault());
 if(isTouchDevice){
- const canvas=renderer.domElement;let lookPointer=null,lastX=0,lastY=0;
+ const canvas=renderer.domElement;canvas.style.touchAction='none';let lookPointer=null,lastX=0,lastY=0;
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!gameStarted||invOpen)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=Math.max(-1.5,Math.min(1.5,camera.rotation.x-dy*.004));});
  canvas.addEventListener('pointerup',e=>{if(lookPointer===e.pointerId)lookPointer=null;});
@@ -993,7 +994,7 @@ if(isTouchDevice){
  document.querySelector('#touchPlace').addEventListener('pointerdown',e=>{e.preventDefault();place();});
  document.querySelector('#touchJump').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=true;});document.querySelector('#touchJump').addEventListener('pointerup',()=>keys.Space=false);document.querySelector('#touchJump').addEventListener('pointercancel',()=>keys.Space=false);
  document.querySelector('#touchInventory').addEventListener('pointerdown',e=>{e.preventDefault();invOpen?closeInventory():openInventory();});
- document.querySelector('#touchUp').addEventListener('pointerdown',e=>{e.preventDefault();keys.KeyR=true;});document.querySelector('#touchUp').addEventListener('pointerup',()=>keys.KeyR=false);document.querySelector('#touchUp').addEventListener('pointercancel',()=>keys.KeyR=false);
+
 }
 addEventListener('wheel',e=>{selected=(selected+(e.deltaY>0?1:8))%9;updateHotbar();});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
