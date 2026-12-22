@@ -985,7 +985,7 @@ addEventListener('mouseup',e=>{if(e.button===2&&bowCharging){bowCharging=false;c
 addEventListener('contextmenu',e=>e.preventDefault());
 if(isTouchDevice){
  const canvas=renderer.domElement;canvas.style.touchAction='none';let lookPointer=null,lastX=0,lastY=0;
- canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!gameStarted||invOpen)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!gameStarted||invOpen)return;e.preventDefault();lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;camera.rotation.order='YXZ';camera.rotation.y-=dx*.004;camera.rotation.x=Math.max(-1.5,Math.min(1.5,camera.rotation.x-dy*.004));});
  canvas.addEventListener('pointerup',e=>{if(lookPointer===e.pointerId)lookPointer=null;});
  document.querySelectorAll('[data-key]').forEach(btn=>{const code=btn.dataset.key;btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;btn.setPointerCapture(e.pointerId);});const release=()=>keys[code]=false;btn.addEventListener('pointerup',release);btn.addEventListener('pointercancel',release);btn.addEventListener('lostpointercapture',release);});
