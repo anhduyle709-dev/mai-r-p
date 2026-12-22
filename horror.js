@@ -57,7 +57,7 @@ function lobby(){
  const doorMat=new THREE.MeshStandardMaterial({color:0x292c30,metalness:.55,roughness:.62});
  exitDoor=box(0,1.5,12,3.15,2.95,.22,doorMat);doorCollider={x:0,z:12,hw:1.62,hd:.18,hy:1.5,hh:1.5};solidBoxes.push(doorCollider);
  lockMeshes.length=0;
- for(let i=0;i<4;i++){const x=-1.05+i*.7;const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,10,24),new THREE.MeshStandardMaterial({color:lockColors[i],metalness:.65,roughness:.28,emissive:lockColors[i],emissiveIntensity:.16}));ring.position.set(x,1.65,11.86);scene.add(ring);lockMeshes.push(ring);box(x,1.34,11.86,.07,.26,.06,mats.black,false);}
+ for(let i=0;i<4;i++){const x=-1.25+i*.58;const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,10,24),new THREE.MeshStandardMaterial({color:lockColors[i],metalness:.65,roughness:.28,emissive:lockColors[i],emissiveIntensity:.16}));ring.position.set(x,1.65,11.86);scene.add(ring);lockMeshes.push(ring);box(x,1.34,11.86,.07,.26,.06,mats.black,false);}
  box(1.45,1.5,11.84,.72,.95,.12,mats.metal);box(1.45,1.78,11.765,.48,.18,.025,mats.white,false);
  for(let row=0;row<3;row++)for(let col=0;col<3;col++)box(1.28+col*.17,1.55-row*.17,11.76,.07,.07,.025,mats.trim,false);
  box(0,3.02,11.9,3.7,.12,.3,mats.metal);
