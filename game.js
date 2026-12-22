@@ -908,8 +908,8 @@ function animateRemotePlayers(dt){
 }
 
 const GRAPHICS_LEVELS=[
- {id:'potato',name:'Khoai tây',pixelRatio:.58,shadows:false,shadowSize:512,fog:78,chunks:1},
- {id:'low',name:'Ổn',pixelRatio:.78,shadows:false,shadowSize:512,fog:95,chunks:1},
+ {id:'potato',name:'Khoai tây',pixelRatio:.42,shadows:false,shadowSize:256,fog:38,chunks:0},
+ {id:'low',name:'Ổn',pixelRatio:.68,shadows:false,shadowSize:384,fog:68,chunks:0},
  {id:'medium',name:'Vừa',pixelRatio:.92,shadows:true,shadowSize:1024,fog:118,chunks:1},
  {id:'beautiful',name:'Đẹp',pixelRatio:1.08,shadows:true,shadowSize:2048,fog:145,chunks:2},
  {id:'ultra',name:'Cực đẹp',pixelRatio:1.3,shadows:true,shadowSize:3072,fog:175,chunks:2}
