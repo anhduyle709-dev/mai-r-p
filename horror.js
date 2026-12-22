@@ -193,7 +193,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const forward=(held.KeyW?1:0)-(held.KeyS?1:0),side=(held.KeyD?1:0)-(held.KeyA?1:0);
  if(moving){
   const mag=Math.hypot(forward,side)||1, f=forward/mag*speed*dt, a=side/mag*speed*dt;
-  const dx=Math.sin(yaw)*f+Math.cos(yaw)*a, dz=-Math.cos(yaw)*f+Math.sin(yaw)*a;
+  const dx=-Math.sin(yaw)*f+Math.cos(yaw)*a, dz=-Math.cos(yaw)*f-Math.sin(yaw)*a;
   const can=(x,z)=>!solidBoxes.some(b=>Math.abs(x-b.x)<b.hw+.34&&Math.abs(z-b.z)<b.hd+.34);
   const nx=camera.position.x+dx;if(can(nx,camera.position.z))camera.position.x=nx;
   const nz=camera.position.z+dz;if(can(camera.position.x,nz))camera.position.z=nz;
