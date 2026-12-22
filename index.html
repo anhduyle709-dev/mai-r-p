@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>VoxelCraft – Minecraft Mini</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%2375b94b%22/%3E%3Cpath d=%22M0 12h32v20H0z%22 fill=%22%239b6846%22/%3E%3C/svg%3E">
@@ -36,7 +36,7 @@
 <div id="gameChat" class="game-chat hidden"><div class="chat-head"><b>CHAT THẾ GIỚI</b><button id="chatClose" type="button">×</button></div><div id="chatMessages" class="chat-messages"><div class="chat-system">Chào mừng! Nhấn T để mở chat.</div></div><div class="chat-compose"><input id="chatInput" maxlength="180" placeholder="Nhập tin nhắn..." autocomplete="off"><button id="chatSend" type="button">GỬI</button></div></div>
 <button id="chatToggle" class="chat-toggle" type="button">💬 CHAT</button>
 <div id="inventory" class="screen hidden"><div class="panel inventory-panel"><button id="invClose" class="close">×</button><h2>Túi đồ</h2><p class="sub">Chọn vật phẩm để đưa vào ô đang chọn.</p><div id="invGrid" class="inv-grid"></div><div class="craft-head"><h3>Chế tạo nhanh</h3><button id="craft" class="secondary">CÔNG THỨC</button></div><div id="craftList" class="craft-list hidden"></div></div></div>
-<div id="mobileControls" aria-label="Điều khiển cảm ứng"><div class="move-pad"><button data-key="KeyW">▲</button><div><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div></div><div class="action-pad"><button id="touchChat">💬 Chat</button><button id="touchGraphics">⚙ Đồ họa</button><button id="touchMine">⛏</button><button id="touchPlace">▣</button><button id="touchPortal">🔥 Cổng</button><button id="touchJump">▲ Nhảy</button><button id="touchUp">Lên</button><button id="touchInventory">☰</button></div></div><div id="toast"></div>
+<div id="mobileControls" aria-label="Điều khiển cảm ứng"><div class="move-pad"><button data-key="KeyW">▲</button><div><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div></div><div class="action-pad"><button id="touchMine" aria-label="Phá khối">⛏</button><button id="touchPlace" aria-label="Đặt khối">▣</button><button id="touchJump" aria-label="Nhảy">⬆ Nhảy</button><button id="touchInventory" aria-label="Túi đồ">▤ Túi</button><button id="touchPortal" aria-label="Kích hoạt cổng">🔥 Cổng</button></div><button id="touchChat" class="mobile-chat-button" aria-label="Chat">💬</button><button id="touchGraphics" class="mobile-graphics-button" aria-label="Đồ họa">⚙</button></div><div id="toast"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./game.js?v=20261222-chat-graphics1"></script>
+<script type="module" src="./game.js?v=20261222-iphone-controls2"></script>
 </body></html>
