@@ -47,7 +47,8 @@ function floorTile(x,z,w=5,d=5){box(x,-.12,z,w,.24,d,mats.floor,false);box(x,3.1
 function wallX(x,z,len=5){box(x,1.5,z,.2,3,len,mats.wall);}
 function wallZ(x,z,len=5){box(x,1.5,z,len,3,.2,mats.wall);}
 function lamp(x,z){box(x,3.01,z,.8,.055,.22,mats.white,false);const l=new THREE.PointLight(0xcbd1d8,1.35,8,2);l.position.set(x,2.83,z);scene.add(l);}
-let exitDoor=null;const lockMeshes=[];const lockColors=[0x2878ff,0xef3340,0x8b45dc,0xf2c230];let doorCollider=null;\nfunction lobby(){
+let exitDoor=null;const lockMeshes=[];const lockColors=[0x2878ff,0xef3340,0x8b45dc,0xf2c230];let doorCollider=null;
+function lobby(){
  floorTile(0,7,12,10);
  wallX(-6,7,10);wallX(6,7,10);wallZ(-4.3,12,3.4);wallZ(4.3,12,3.4);
  // South wall with a wide opening into the basement route
@@ -119,7 +120,7 @@ const cabinets=keyCells.map(([r,c],i)=>{
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.055,10,24),km);ring.position.set(0,.05,0);key.add(ring);
  const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.52,.095),km);shaft.position.set(0,-.28,0);key.add(shaft);
  for(const [x,y,w] of [[.055,-.42,.2],[.035,-.52,.17]]){const tooth=new THREE.Mesh(new THREE.BoxGeometry(w,.075,.1),km);tooth.position.set(x,y,0);key.add(tooth);}
- key.position.set(0,.15,-.18);key.visible=false;drawer.add(key);scene.add(g);
+ key.position.set(0,.15,-.18);key.visible=false;drawer.add(key);scene.add(g);solidBoxes.push({x:g.position.x,z:g.position.z,hw:.72,hd:.36,hy:.7,hh:.7});
  return {g,drawer,key,opened:false,found:false,label:keyLabels[i],cell:[r,c]};
 });
 const keys=cabinets;const insertedKeys=[false,false,false,false];let insertedCount=0;
