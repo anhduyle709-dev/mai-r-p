@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {PointerLockControls} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/PointerLockControls.js";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
-const SUPABASE_URL="YOUR_SUPABASE_PROJECT_URL",SUPABASE_ANON_KEY="YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL="https://wimlevyfzekncfanvyry.supabase.co/rest/v1/",SUPABASE_ANON_KEY="sb_publishable_ImF4RDIz7bDL8UD9rkJ1PQ_8avzSfaH";
 const online=SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY!=="YOUR_SUPABASE_ANON_KEY";
 const $=id=>document.getElementById(id);let scene,camera,renderer,controls,clock,zone="lake",fish=0,state="idle",timer,client,channel,name="Fisher",id=crypto.randomUUID(),remotes={};const keys={},fishModels=[];
 const waterMat=new THREE.MeshStandardMaterial({color:0x168da5,transparent:true,opacity:.84,roughness:.22}),sandMat=new THREE.MeshStandardMaterial({color:0xd9c28d}),woodMat=new THREE.MeshStandardMaterial({color:0x79533b}),leafMat=new THREE.MeshStandardMaterial({color:0x287e55}),rockMat=new THREE.MeshStandardMaterial({color:0x71828a}),fishMat=new THREE.MeshStandardMaterial({color:0xffa34d});
