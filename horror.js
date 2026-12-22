@@ -159,6 +159,17 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch
 renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touch){yaw-=(e.clientX-touch.x)*.004;pitch-=(e.clientY-touch.y)*.003;touch={x:e.clientX,y:e.clientY};camera.rotation.set(pitch,yaw,0,'YXZ');}});
 renderer.domElement.addEventListener('pointerup',()=>touch=null);
 function say(t){hint.textContent=t;hint.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>hint.classList.remove('show'),2500);}
+const keypadUI=document.createElement('div');keypadUI.id='keypadUI';keypadUI.innerHTML='<div class="keypad-card"><div class="keypad-kicker">ELEVATOR SECURITY</div><h2>ACCESS PANEL</h2><p>Nhập mã 4 chữ số tìm được</p><div id="keypadValue">— — — —</div><div class="keypad-grid">'+[1,2,3,4,5,6,7,8,9,'CLEAR',0,'ENTER'].map(v=>'<button data-key="'+v+'">'+v+'</button>').join('')+'</div><button id="keypadClose">ĐÓNG</button></div>';document.body.appendChild(keypadUI);
+let keypadInput='';
+function showKeypad(){keypadInput='';$('#keypadValue').textContent='— — — —';keypadUI.classList.add('visible');}
+keypadUI.addEventListener('click',e=>{const v=e.target?.dataset?.key;if(!v)return;
+ if(v==='CLEAR'){keypadInput='';}
+ else if(v==='ENTER'){if(keypadInput===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;const ci=solidBoxes.indexOf(doorCollider);if(ci>=0)solidBoxes.splice(ci,1);keypadUI.classList.remove('visible');say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}else{keypadInput='';say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');}}
+ else if(keypadInput.length<4&&/^\\d$/.test(v))keypadInput+=v;
+ $('#keypadValue').textContent=keypadInput.padEnd(4,'_').split('').join(' ');
+});
+$('#keypadClose').addEventListener('click',()=>keypadUI.classList.remove('visible'));
+
 function interact(){
  let nearest=null,dist=2.6;
  for(const k of keys){if(!k.found&&camera.position.distanceTo(k.g.position)<dist){nearest=k;dist=camera.position.distanceTo(k.g.position);}}
@@ -170,9 +181,7 @@ function interact(){
   if(next>=0){insertedKeys[next]=true;insertedCount++;lockMeshes[next].material.emissiveIntensity=.9;lockMeshes[next].scale.setScalar(1.22);say('Đã lắp chìa khóa '+keyLabels[next]+' vào ổ cùng màu ('+insertedCount+'/4)');status.textContent='Ổ KHÓA '+insertedCount+'/4 · BÀN PHÍM MÃ SỐ';return;}
   if(insertedCount<4){say('Cần tìm đủ 4 chìa khóa: xanh dương, đỏ, tím và vàng.');return;}
   if(!codeRead){say('Đã mở đủ 4 ổ khóa. Còn thiếu mã số trong tầng hầm!');return;}
-  const v=prompt('BÀN PHÍM THANG MÁY — Nhập mã 4 chữ số:');
-  if(v===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;const ci=solidBoxes.indexOf(doorCollider);if(ci>=0)solidBoxes.splice(ci,1);say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}
-  else say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');return;
+  showKeypad();return;
  }
  if(camera.position.distanceTo(new THREE.Vector3(-10,1,-18))<2||camera.position.distanceTo(new THREE.Vector3(10,1,-24))<2){say('Tủ trú ẩn: đứng sát vào và nhấn E để ẩn nấp.');return;}
  say('Không có gì để tương tác. Hãy đến gần đồ vật hơn.');
