@@ -1,5 +1,6 @@
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/PointerLockControls.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import { createDisasterSystem } from './disasters.js';
@@ -7,6 +8,12 @@ import { createWeatherSystem } from './weather.js';
 import { createAmbientAudioSystem } from './audio.js?v=20261221-audio-procedural1';
 import { createNaturalStructureGenerator } from './structures.js';
 
+const SUPABASE_URL="https://wimlevyfzekncfanvyry.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_ImF4RDIz7bDL8UD9rkJ1PQ_8avzSfaH";
+const ONLINE_ROOM='voxelcraft-main-world';
+const onlineId=crypto.randomUUID();
+let onlineClient=null,onlineChannel=null,onlineConnected=false,onlineLastMove=0;
+const remotePlayers=new Map();
 const $ = s => document.querySelector(s);
 const ui = {
  overlay:$('#overlay'), start:$('#start'), mode:$('#mode'), help:$('#help'), hud:$('#hud'),
@@ -610,8 +617,8 @@ function mine(){
  const mobHits=raycaster.intersectObjects(mobs,true);
  if(dimension==='end'){const crystalHit=raycaster.intersectObjects(endCrystals,true)[0];if(crystalHit){let crystal=crystalHit.object;while(crystal.parent&&!crystal.userData.type)crystal=crystal.parent;const idx=endCrystals.indexOf(crystal);if(idx>=0){const pos=crystal.position.clone();scene.remove(crystal);endCrystals.splice(idx,1);const blast=new THREE.Mesh(new THREE.SphereGeometry(1.6,12,8),new THREE.MeshBasicMaterial({color:0xffb5ff,transparent:true,opacity:.7}));blast.position.copy(pos);scene.add(blast);setTimeout(()=>scene.remove(blast),300);if(pos.distanceTo(camera.position)<4){health=Math.max(0,health-4);updateStats();toast('End Crystal phát nổ!');}toast('Đã phá End Crystal ('+(12-endCrystals.length)+'/12)');return;}}if(endDragon){const dh=raycaster.intersectObject(endDragon,true)[0];if(dh){if(endCrystals.length){toast('Rồng được bảo vệ! Hãy phá hết End Crystal.');return;}const weapon=selectedBlock(),damage=(weaponDamage[weapon]||2)*(dh.object.userData.dragonHead?3:1);endDragon.userData.hp-=damage;heldSwing=1;toast((dh.object.userData.dragonHead?'Đánh trúng đầu rồng! ':'')+'-'+damage+' HP • '+Math.max(0,endDragon.userData.hp));if(endDragon.userData.hp<=0)defeatEndDragon();return;}}}
  if(mobHits.length){heldSwing=1;let mob=mobHits[0].object;while(mob.parent&&!mob.userData.type)mob=mob.parent;if(mob.userData.type){const type=mob.userData.type,weapon=selectedBlock(),damage=weaponDamage[weapon]||2;mob.userData.hp-=damage;wearTool(weapon);toast('Sát thương '+damage+' • còn '+Math.max(0,mob.userData.hp)+' HP');if(mob.userData.hp<=0){scene.remove(mob);const idx=mobs.indexOf(mob);if(idx>=0)mobs.splice(idx,1);if(mode==='survival'){const drop=type==='zombie'?'rotten_flesh':'raw_meat';inventory[drop]=(inventory[drop]||0)+1;}updateHotbar();toast('Đã hạ '+type);sound(110,.12);}return;}}
- if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='tnt'){igniteTNT(x,y,z);return;}if(type==='bedrock'&&mode==='survival')return;const heldTool=selectedBlock(),requiredTool=['stone','cobble','coal','iron','gold','diamond','redstone_ore','lapis_ore','emerald_ore','obsidian','netherrack','quartz_ore'].includes(type)?'pickaxe':['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves','planks','spruce_planks','birch_planks','jungle_planks','acacia_planks','dark_oak_planks'].includes(type)?'axe':['dirt','sand','gravel','clay','snow','soul_sand'].includes(type)?'shovel':null,canHarvest=!requiredTool||heldTool.endsWith('_'+requiredTool);del(x,y,z);if(mode==='survival'&&canHarvest){if(requiredTool)wearTool(heldTool);const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else if(type==='gravel'&&Math.random()<.18)inventory.flint=(inventory.flint||0)+1;else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast(mode==='survival'&&requiredTool&&!canHarvest?'Cần '+(requiredTool==='pickaxe'?'cuốc chim':requiredTool==='axe'?'rìu':'xẻng')+' để thu thập khối này':'Đã phá '+blockDefs[type].name);}
-function place(){const held=selectedBlock();if(held.startsWith('spawn_egg_')){const mobType=held.slice(10);if(mode==='survival'&&(inventory[held]||0)<1){toast('Bạn không có '+blockDefs[held].name);return;}if(!currentHit){toast('Hãy nhắm vào mặt đất để thả trứng sinh vật.');return;}const sx=currentHit.x+Math.round(currentHit.normal.x),sz=currentHit.z+Math.round(currentHit.normal.z),sy=dimension==='nether'?netherHeight(sx-NETHER_OFFSET,sz)+1:dimension==='end'?2:heightAt(sx,sz)+1;createMob(mobType,sx,sy,sz);if(mode==='survival')inventory[held]--;updateHotbar();toast('Đã gọi '+blockDefs[held].name+'!');return;}if(currentHit?.type==='crafting_table'){openInventory();return;}if(currentHit?.type==='furnace'){startFurnace(currentHit.x,currentHit.y,currentHit.z);return;}if(currentHit?.type==='chest'){const chestKey=k(currentHit.x,currentHit.y,currentHit.z);if(!chestLootClaimed.has(chestKey)){chestLootClaimed.add(chestKey);inventory.ender_eye=(inventory.ender_eye||0)+12;inventory.iron_ingot=(inventory.iron_ingot||0)+5;inventory.gold_ingot=(inventory.gold_ingot||0)+3;inventory.bow=(inventory.bow||0)+1;inventory.arrow=(inventory.arrow||0)+16;for(const egg of ['spawn_egg_zombie','spawn_egg_skeleton','spawn_egg_creeper','spawn_egg_cow','spawn_egg_pig','spawn_egg_sheep','spawn_egg_chicken'])inventory[egg]=(inventory[egg]||0)+1;updateHotbar();toast('Mở rương: Mắt Ender, cung, tên và trứng sinh vật!');}else toast('Rương đã trống.');return;}if(currentHit?.type==='end_portal_frame'&&held==='ender_eye'){const eyeKey=k(currentHit.x,currentHit.y,currentHit.z);if(!endEyeFrames.has(eyeKey)){if(mode==='survival'&&(inventory.ender_eye||0)<1){toast('Bạn cần Mắt Ender!');return;}endEyeFrames.add(eyeKey);if(mode==='survival')inventory.ender_eye--;rebuildMeshes();updateHotbar();toast('Đã lắp Mắt Ender ('+endEyeFrames.size+'/12)');if(endEyeFrames.size>=12)activateEndPortal(currentHit.x,currentHit.y,currentHit.z);}return;}if(weaponDamage[held]||toolDurability[held]||itemSlots[held]||held==='stick'||held==='bow'||held.startsWith('spawn_egg_')||held==='ender_eye'||held==='arrow'){toast('Không thể đặt vật phẩm này.');return;}if(held==='flint_steel'&&currentHit){if(currentHit.type==='tnt'){igniteTNT(currentHit.x,currentHit.y,currentHit.z);return;}const fx=currentHit.x+Math.round(currentHit.normal.x),fy=currentHit.y+Math.round(currentHit.normal.y),fz=currentHit.z+Math.round(currentHit.normal.z);if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(get(fx,fy-1,fz))||get(fx,fy-1,fz)==='netherrack'){put(fx,fy,fz,'fire');fireTimers.set(k(fx,fy,fz),8);rebuildMeshes();toast('Đã châm lửa!');}return;}if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z),existing=get(x,y,z),t=selectedBlock();if(existing==='water'&&t==='lava'){put(x,y,z,'obsidian');rebuildMeshes();toast('Dung nham gặp nước: tạo hắc diện thạch!');return;}if(existing==='lava'&&t==='water'){put(x,y,z,'stone');rebuildMeshes();toast('Nước gặp dung nham: tạo đá!');return;}if(existing)return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
+ if(!currentHit)return;const {x,y,z,type}=currentHit;if(type==='tnt'){igniteTNT(x,y,z);return;}if(type==='bedrock'&&mode==='survival')return;const heldTool=selectedBlock(),requiredTool=['stone','cobble','coal','iron','gold','diamond','redstone_ore','lapis_ore','emerald_ore','obsidian','netherrack','quartz_ore'].includes(type)?'pickaxe':['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves','planks','spruce_planks','birch_planks','jungle_planks','acacia_planks','dark_oak_planks'].includes(type)?'axe':['dirt','sand','gravel','clay','snow','soul_sand'].includes(type)?'shovel':null,canHarvest=!requiredTool||heldTool.endsWith('_'+requiredTool);del(x,y,z);onlineSendBlock('remove',x,y,z);if(mode==='survival'&&canHarvest){if(requiredTool)wearTool(heldTool);const drops={redstone_ore:['redstone_dust',4],lapis_ore:['lapis_lazuli',4],emerald_ore:['emerald',1],leaves:['apple',0]};const drop=drops[type];if(drop)inventory[drop[0]]=(inventory[drop[0]]||0)+drop[1];else if(type==='gravel'&&Math.random()<.18)inventory.flint=(inventory.flint||0)+1;else inventory[type]=(inventory[type]||0)+1;}rebuildMeshes();updateHotbar();sound(160,.06);toast(mode==='survival'&&requiredTool&&!canHarvest?'Cần '+(requiredTool==='pickaxe'?'cuốc chim':requiredTool==='axe'?'rìu':'xẻng')+' để thu thập khối này':'Đã phá '+blockDefs[type].name);}
+function place(){const held=selectedBlock();if(held.startsWith('spawn_egg_')){const mobType=held.slice(10);if(mode==='survival'&&(inventory[held]||0)<1){toast('Bạn không có '+blockDefs[held].name);return;}if(!currentHit){toast('Hãy nhắm vào mặt đất để thả trứng sinh vật.');return;}const sx=currentHit.x+Math.round(currentHit.normal.x),sz=currentHit.z+Math.round(currentHit.normal.z),sy=dimension==='nether'?netherHeight(sx-NETHER_OFFSET,sz)+1:dimension==='end'?2:heightAt(sx,sz)+1;createMob(mobType,sx,sy,sz);if(mode==='survival')inventory[held]--;updateHotbar();toast('Đã gọi '+blockDefs[held].name+'!');return;}if(currentHit?.type==='crafting_table'){openInventory();return;}if(currentHit?.type==='furnace'){startFurnace(currentHit.x,currentHit.y,currentHit.z);return;}if(currentHit?.type==='chest'){const chestKey=k(currentHit.x,currentHit.y,currentHit.z);if(!chestLootClaimed.has(chestKey)){chestLootClaimed.add(chestKey);inventory.ender_eye=(inventory.ender_eye||0)+12;inventory.iron_ingot=(inventory.iron_ingot||0)+5;inventory.gold_ingot=(inventory.gold_ingot||0)+3;inventory.bow=(inventory.bow||0)+1;inventory.arrow=(inventory.arrow||0)+16;for(const egg of ['spawn_egg_zombie','spawn_egg_skeleton','spawn_egg_creeper','spawn_egg_cow','spawn_egg_pig','spawn_egg_sheep','spawn_egg_chicken'])inventory[egg]=(inventory[egg]||0)+1;updateHotbar();toast('Mở rương: Mắt Ender, cung, tên và trứng sinh vật!');}else toast('Rương đã trống.');return;}if(currentHit?.type==='end_portal_frame'&&held==='ender_eye'){const eyeKey=k(currentHit.x,currentHit.y,currentHit.z);if(!endEyeFrames.has(eyeKey)){if(mode==='survival'&&(inventory.ender_eye||0)<1){toast('Bạn cần Mắt Ender!');return;}endEyeFrames.add(eyeKey);if(mode==='survival')inventory.ender_eye--;rebuildMeshes();updateHotbar();toast('Đã lắp Mắt Ender ('+endEyeFrames.size+'/12)');if(endEyeFrames.size>=12)activateEndPortal(currentHit.x,currentHit.y,currentHit.z);}return;}if(weaponDamage[held]||toolDurability[held]||itemSlots[held]||held==='stick'||held==='bow'||held.startsWith('spawn_egg_')||held==='ender_eye'||held==='arrow'){toast('Không thể đặt vật phẩm này.');return;}if(held==='flint_steel'&&currentHit){if(currentHit.type==='tnt'){igniteTNT(currentHit.x,currentHit.y,currentHit.z);return;}const fx=currentHit.x+Math.round(currentHit.normal.x),fy=currentHit.y+Math.round(currentHit.normal.y),fz=currentHit.z+Math.round(currentHit.normal.z);if(['wood','oak_log','spruce_log','birch_log','jungle_log','acacia_log','dark_oak_log','leaves','spruce_leaves','birch_leaves','jungle_leaves','acacia_leaves','dark_oak_leaves'].includes(get(fx,fy-1,fz))||get(fx,fy-1,fz)==='netherrack'){put(fx,fy,fz,'fire');fireTimers.set(k(fx,fy,fz),8);rebuildMeshes();toast('Đã châm lửa!');}return;}if(mode==='survival'&&['apple','raw_meat','rotten_flesh'].includes(held)&&controls.isLocked){if((inventory[held]||0)<=0){toast('Bạn không có '+blockDefs[held].name);return;}if(held==='rotten_flesh'){hunger=Math.min(20,hunger+2);health=Math.max(0,health-1);}else hunger=Math.min(20,hunger+(held==='apple'?4:3));inventory[held]--;updateStats();updateHotbar();toast('Đã ăn '+blockDefs[held].name);return;}if(!currentHit)return;const n=currentHit.normal;const x=currentHit.x+Math.round(n.x),y=currentHit.y+Math.round(n.y),z=currentHit.z+Math.round(n.z),existing=get(x,y,z),t=selectedBlock();if(existing==='water'&&t==='lava'){put(x,y,z,'obsidian');onlineSendBlock('put',x,y,z,'obsidian');rebuildMeshes();toast('Dung nham gặp nước: tạo hắc diện thạch!');return;}if(existing==='lava'&&t==='water'){put(x,y,z,'stone');onlineSendBlock('put',x,y,z,'stone');rebuildMeshes();toast('Nước gặp dung nham: tạo đá!');return;}if(existing)return;if(Math.abs(camera.position.x-x)<.8&&Math.abs(camera.position.z-z)<.8&&camera.position.y>y&&camera.position.y<y+2)return;if(mode==='survival'&&(inventory[t]||0)<=0){toast('Hết '+blockDefs[t].name);return;}put(x,y,z,t);onlineSendBlock('put',x,y,z,t);if(mode==='survival')inventory[t]--;rebuildMeshes();updateHotbar();sound(240,.05);}
 
 function startFurnace(x,y,z){
  const key=k(x,y,z);if(furnaceJobs.has(key)){toast('Lò nung đang hoạt động');return;}
@@ -796,14 +803,109 @@ async function loadGeneratedModels(){
 const weatherSystem=createWeatherSystem({THREE,scene,camera});
 const ambientAudio=createAmbientAudioSystem();
 const disasterSystem=createDisasterSystem({THREE,scene,camera,get,put,del,rebuildMeshes,toast,getMode:()=>mode,getDimension:()=>dimension});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(endPortalVisual?.material?.uniforms?.uTime)endPortalVisual.material.uniforms.uTime.value=clock.elapsedTime;const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateOceanFoam(dt);updateWorldEffects(Math.min(dt,.05));disasterSystem.update(dt,gameStarted&&!paused&&!invOpen);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);weatherSystem.update(dt,true,dimension);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':dimension==='end'?'THE END':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
+
+function makeRemotePlayer(name){
+ const g=new THREE.Group();
+ const shirt=new THREE.MeshStandardMaterial({color:0x3975a8,roughness:.9});
+ const skin=new THREE.MeshStandardMaterial({color:0xc58b68,roughness:.95});
+ const pants=new THREE.MeshStandardMaterial({color:0x303d76,roughness:.95});
+ const hair=new THREE.MeshStandardMaterial({color:0x39291f,roughness:1});
+ const cube=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
+ cube(.58,.72,.30,shirt,0,1.05,0);
+ cube(.48,.48,.48,skin,0,1.68,0);
+ cube(.5,.12,.5,hair,0,1.94,0);
+ const arms=[cube(.22,.68,.24,shirt,-.42,1.08,0),cube(.22,.68,.24,shirt,.42,1.08,0)];
+ const legs=[cube(.24,.72,.27,pants,-.16,.36,0),cube(.24,.72,.27,pants,.16,.36,0)];
+ for(const arm of arms)arm.userData.limb=true;
+ for(const leg of legs)leg.userData.limb=true;
+ const eyeMat=new THREE.MeshBasicMaterial({color:0x24201d});
+ cube(.07,.07,.025,eyeMat,-.12,1.72,.245);cube(.07,.07,.025,eyeMat,.12,1.72,.245);
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=64;
+ const ctx=labelCanvas.getContext('2d');ctx.fillStyle='rgba(12,20,25,.72)';ctx.fillRect(4,8,248,48);
+ ctx.font='bold 27px Arial';ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.fillText(String(name||'Người chơi').slice(0,18),128,41);
+ const tex=new THREE.CanvasTexture(labelCanvas);
+ const label=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ label.position.set(0,2.35,0);label.scale.set(2.1,.52,1);g.add(label);
+ g.userData={arms,legs,phase:Math.random()*6, target:new THREE.Vector3(),targetYaw:0,dimension:'overworld'};
+ scene.add(g);return g;
+}
+function onlineReceiveMove(p){
+ if(!p||p.id===onlineId)return;
+ let r=remotePlayers.get(p.id);
+ if(!r){r=makeRemotePlayer(p.name);remotePlayers.set(p.id,r);}
+ r.userData.target.set(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);
+ r.userData.targetYaw=Number(p.yaw)||0;
+ r.userData.dimension=p.dimension||'overworld';
+ r.visible=r.userData.dimension===dimension;
+}
+function onlineSendMove(force=false){
+ if(!onlineChannel||!onlineConnected||!gameStarted)return;
+ const now=performance.now();if(!force&&now-onlineLastMove<100)return;onlineLastMove=now;
+ onlineChannel.send({type:'broadcast',event:'player-move',payload:{id:onlineId,name:onlineName,x:camera.position.x,y:camera.position.y-1.65,z:camera.position.z,yaw:camera.rotation.y,dimension,mode}});
+}
+let onlineName='Player';
+function onlineApplyBlock(p){
+ if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z))return;
+ if(p.action==='remove')del(p.x,p.y,p.z);else if(p.type&&blockDefs[p.type])put(p.x,p.y,p.z,p.type);
+ rebuildMeshes();
+}
+function onlineSendBlock(action,x,y,z,type){
+ if(onlineChannel&&onlineConnected)onlineChannel.send({type:'broadcast',event:'world-block',payload:{action,x,y,z,type,from:onlineId}});
+}
+async function connectVoxelMultiplayer(){
+ try{
+  if(onlineChannel)return;
+  onlineClient=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  onlineChannel=onlineClient.channel(ONLINE_ROOM,{config:{presence:{key:onlineId},broadcast:{self:false}}});
+  onlineChannel.on('presence',{event:'sync'},()=>{
+   const state=onlineChannel.presenceState(),alive=new Set();
+   for(const entries of Object.values(state))for(const p of entries){if(p.id&&p.id!==onlineId){alive.add(p.id);onlineReceiveMove(p);}}
+   for(const [id,model] of remotePlayers){if(!alive.has(id)){scene.remove(model);remotePlayers.delete(id);}}
+  });
+  onlineChannel.on('presence',{event:'leave'},({key})=>{const model=remotePlayers.get(key);if(model){scene.remove(model);remotePlayers.delete(key);}});
+  onlineChannel.on('broadcast',{event:'player-move'},({payload})=>onlineReceiveMove(payload));
+  onlineChannel.on('broadcast',{event:'world-block'},({payload})=>{if(payload?.from!==onlineId)onlineApplyBlock(payload);});
+  onlineChannel.subscribe(async status=>{
+   if(status==='SUBSCRIBED'){
+    onlineConnected=true;
+    await onlineChannel.track({id:onlineId,name:onlineName,x:camera.position.x,y:camera.position.y-1.65,z:camera.position.z,yaw:camera.rotation.y,dimension,mode});
+    onlineSendMove(true);
+    toast('Đã kết nối thế giới chung! Phòng: '+ONLINE_ROOM);
+    updateOnlineBadge();
+   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+    onlineConnected=false;updateOnlineBadge('Mất kết nối multiplayer');
+   }
+  });
+ }catch(err){console.error('[VoxelCraft multiplayer]',err);updateOnlineBadge('Lỗi kết nối online');}
+}
+function updateOnlineBadge(message){
+ const el=$('#onlineStatus');if(!el)return;
+ el.textContent=message||('● '+(onlineConnected?'ONLINE':'ĐANG KẾT NỐI')+' · '+(remotePlayers.size+1)+' người');
+ el.classList.toggle('offline',!onlineConnected);
+}
+function animateRemotePlayers(dt){
+ for(const [id,g] of remotePlayers){
+  g.visible=g.userData.dimension===dimension;
+  if(!g.visible)continue;
+  const d=g.userData,dist=g.position.distanceTo(d.target);
+  g.position.lerp(d.target,Math.min(1,dt*12));
+  let dy=d.targetYaw-g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+  g.rotation.y+=dy*Math.min(1,dt*10);
+  d.phase+=dt*(dist>.035?10:2.2);
+  const swing=dist>.035?Math.sin(d.phase)*.55:Math.sin(d.phase)*.025;
+  d.arms[0].rotation.x=swing;d.arms[1].rotation.x=-swing;
+  d.legs[0].rotation.x=-swing;d.legs[1].rotation.x=swing;
+ }
+}
+
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);animateRemotePlayers(dt);if(gameStarted)onlineSendMove();if(endPortalVisual?.material?.uniforms?.uTime)endPortalVisual.material.uniforms.uTime.value=clock.elapsedTime;const waterShader=mats.water?.userData?.waterShader;if(waterShader)waterShader.uniforms.uWaterTime.value=clock.elapsedTime;updateOceanFoam(dt);updateWorldEffects(Math.min(dt,.05));disasterSystem.update(dt,gameStarted&&!paused&&!invOpen);if(gameStarted&&!paused&&!invOpen){if(controls.isLocked||isTouchDevice){updatePlayer(dt);updateTarget();updateMobs(dt);updateDay(dt);weatherSystem.update(dt,true,dimension);tickWorld(dt);if(mode==='survival'&&performance.now()-lastHunger>18000){lastHunger=performance.now();hunger=Math.max(0,hunger-1);if(hunger===0)health=Math.max(0,health-1);if(health===0){health=20;hunger=16;camera.position.set(0,heightAt(0,0)+4,8);toast('Bạn đã hồi sinh!');}updateStats();}ui.coords.textContent=`${dimension==='nether'?'NETHER':dimension==='end'?'THE END':'OVERWORLD'} | X ${camera.position.x.toFixed(1)}  Y ${camera.position.y.toFixed(1)}  Z ${camera.position.z.toFixed(1)}`;}}
  const audioNight=(1-Math.sin(dayTime*Math.PI*2))*.5;
  const audioX=Math.floor(camera.position.x),audioZ=Math.floor(camera.position.z);
  const audioCave=dimension!=='overworld'||camera.position.y<heightAt(audioX,audioZ)-4;
  const audioMoving=Boolean(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
  ambientAudio.update(dt,{night:audioNight,isCave:audioCave,moving:audioMoving,active:gameStarted&&!paused&&!invOpen&&(controls.isLocked||isTouchDevice)});
  updateDroppedItems(Math.min(dt,.05));animateHeldItem(dt);updateArrows(Math.min(dt,.05));renderer.render(scene,camera);}
-function startGame(){ambientAudio.start();mode=ui.mode.value;disasterSystem.setEnabled(mode==='creative');ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
+function startGame(){ambientAudio.start();mode=ui.mode.value;disasterSystem.setEnabled(mode==='creative');ui.modeLabel.textContent=mode==='creative'?'SÁNG TẠO':'SINH TỒN';if(mode==='creative'){health=20;hunger=20;camera.position.set(0,heightAt(0,0)+7,8);}else camera.position.set(0,heightAt(0,0)+3,8);ui.overlay.classList.add('hidden');ui.hud.classList.remove('hidden');gameStarted=true;onlineName=(prompt('Tên người chơi trong Minecraft:', 'Player')||'Player').trim().slice(0,18)||'Player';connectVoxelMultiplayer();updateHotbar();updateStats();if(!isTouchDevice)controls.lock();else toast('Dùng các nút cảm ứng để di chuyển và nhìn quanh');}
 ui.start.onclick=()=>startGame();
 ui.audioToggle.onclick=()=>{const muted=ambientAudio.toggleMute();ui.audioToggle.textContent=muted?'♪̸':'♫';ui.audioToggle.setAttribute('aria-label',muted?'Bật âm thanh':'Tắt âm thanh');};
 ui.audioVolume.addEventListener('input',()=>ambientAudio.setVolume(Number(ui.audioVolume.value)));
