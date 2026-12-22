@@ -37,34 +37,85 @@ const mats={
  black:new THREE.MeshStandardMaterial({color:0x030304,roughness:1}),
  white:new THREE.MeshStandardMaterial({color:0xd8dce0,emissive:0x5a6068,emissiveIntensity:.5}),
 };
-function box(x,y,z,w,h,d,mat,sh=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;scene.add(m);return m;}
-function room(x,z,w,d){
- box(x,-.12,z,w,.24,d,mats.floor,false); box(x,3.15,z,w,.22,d,mats.ceiling,false);
- box(x-w/2,1.5,z,.18,3,d,mats.wall);box(x+w/2,1.5,z,.18,3,d,mats.wall);
- box(x,1.5,z-d/2,w,3,.18,mats.wall);box(x,1.5,z+d/2,w,3,.18,mats.wall);
- box(x,0.02,z-d/2+0.14,w,.12,.12,mats.trim,false);box(x,0.02,z+d/2-.14,w,.12,.12,mats.trim,false);
+const solidBoxes=[];
+function box(x,y,z,w,h,d,mat,sh=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;scene.add(m);
+ if(mat===mats.wall||mat===mats.trim) solidBoxes.push({x,z,hw:w/2,hd:d/2,hy:y,hh:h/2});
+ return m;
 }
-function corridor(x,z,w,d){room(x,z,w,d); for(let k=-1;k<=1;k++){const lamp=box(x+k*w*.27,3.01,z,.72,.055,.18,mats.white,false);const l=new THREE.PointLight(0xbfc7d1,k===0?1.25:.72,7,2);l.position.set(x+k*w*.27,2.85,z);scene.add(l);}}
-room(0,7,12,10); // elevator lobby
-corridor(0,-2,4,12); corridor(-7,-11,10,4); corridor(7,-11,10,4); corridor(0,-19,4,12);
-room(-7,-17,8,8);room(7,-17,8,8);room(-12,-11,6,6);room(12,-11,6,6);
-room(-7,-25,8,8);room(7,-25,8,8);corridor(0,-29,4,8);
-box(0,1.5,12,2.5,3,.22,mats.metal);box(-1,1.5,11.86,.12,2.6,.12,mats.white,false);
-box(-3,1.25,7,1.4,2.5,.22,mats.metal);box(3,1.25,7,1.4,2.5,.22,mats.metal);
-function furniture(x,z){box(x,.48,z,1.4,.9,.65,mats.metal);box(x,.98,z,1.45,.12,.7,mats.trim);for(let y of [.35,.68]){box(x,y,z-.34,1.1,.035,.035,mats.white,false);}}
-[[-9,-17],[-5,-17],[5,-17],[9,-17],[-14,-11],[14,-11],[-9,-25],[9,-25]].forEach(p=>furniture(...p));
+function floorTile(x,z,w=5,d=5){box(x,-.12,z,w,.24,d,mats.floor,false);box(x,3.15,z,w,.22,d,mats.ceiling,false);}
+function wallX(x,z,len=5){box(x,1.5,z,.2,3,len,mats.wall);}
+function wallZ(x,z,len=5){box(x,1.5,z,len,3,.2,mats.wall);}
+function lamp(x,z){box(x,3.01,z,.8,.055,.22,mats.white,false);const l=new THREE.PointLight(0xcbd1d8,1.35,8,2);l.position.set(x,2.83,z);scene.add(l);}
+function lobby(){
+ floorTile(0,7,12,10);
+ wallX(-6,7,10);wallX(6,7,10);wallZ(0,12,12);
+ // South wall with a wide opening into the basement route
+ wallZ(-0.5,-0.5,3.5);wallZ(0.5,-0.5,3.5);
+ wallZ(-4.25,2,3.5);wallZ(4.25,2,3.5);
+ lamp(-3,7);lamp(0,7);lamp(3,7);
+ box(0,1.5,11.8,2.5,3,.22,mats.metal);box(-1,1.5,11.66,.12,2.6,.12,mats.white,false);
+ box(-3,1.25,7,1.4,2.5,.22,mats.metal);box(3,1.25,7,1.4,2.5,.22,mats.metal);
+}
+lobby();
+// Connected 11x11 DFS maze: every basement cell belongs to one continuous route.
+const N=11, CELL=5, maze=Array.from({length:N},()=>Array.from({length:N},()=>({v:false,n:[true,true,true,true]})));
+const dirs=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]];
+const stack=[[0,5]];maze[0][5].v=true;
+while(stack.length){
+ const [r,c]=stack[stack.length-1];
+ const opts=dirs.map(([dr,dc,wall,opp])=>[r+dr,c+dc,wall,opp]).filter(([nr,nc])=>nr>=0&&nr<N&&nc>=0&&nc<N&&!maze[nr][nc].v);
+ if(!opts.length){stack.pop();continue;}
+ const [nr,nc,w,o]=opts[Math.floor(Math.random()*opts.length)];
+ maze[r][c].n[w]=false;maze[nr][nc].n[o]=false;maze[nr][nc].v=true;stack.push([nr,nc]);
+}
+const cellPos=(r,c)=>({x:(c-5)*CELL,z:-4-r*CELL});
+for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+ const {x,z}=cellPos(r,c);floorTile(x,z,CELL,CELL);
+ // north/east/south/west edges; open edges become doorways, closed edges remain solid
+ const edges=[
+  {open:maze[r][c].n[0],x,z:z-CELL/2,axis:'h'},
+  {open:maze[r][c].n[1],x:x+CELL/2,z,axis:'v'},
+  {open:maze[r][c].n[2],x,z:z+CELL/2,axis:'h'},
+  {open:maze[r][c].n[3],x:x-CELL/2,z,axis:'v'}
+ ];
+ for(const e of edges){
+  if(e.open)continue;
+  if(e.axis==='h')wallZ(e.x,e.z,CELL);else wallX(e.x,e.z,CELL);
+ }
+ // soft ceiling lights spaced through the corridors
+ if((r+c)%3===0)lamp(x,z);
+}
+// The maze's entrance is connected directly to the elevator lobby.
+const entrance=cellPos(0,5);
+box(0,-.12,0,4,.24,4,mats.floor,false);box(0,3.15,0,4,.22,4,mats.ceiling,false);
+wallX(-2,0,4);wallX(2,0,4); // open toward lobby and first maze cell
+// Furniture landmarks placed in connected maze cells.
+const searchCells=[[1,2],[2,8],[4,3],[5,8],[7,2],[8,7],[9,4],[10,9],[3,5],[6,6]];
+function furniture(x,z){box(x,.48,z,1.4,.9,.65,mats.metal);box(x,.98,z,1.45,.12,.7,mats.trim);for(let y of [.35,.68])box(x,y,z-.34,1.1,.035,.035,mats.white,false);}
 function closet(x,z){box(x,.95,z,.9,1.9,.65,mats.trim);box(x-.23,.95,z-.34,.42,1.75,.05,mats.black);box(x+.23,.95,z-.34,.42,1.75,.05,mats.black);}
-closet(-10,-18);closet(10,-24);
-const exitLamp=new THREE.PointLight(0xd5dbe4,1.8,10);exitLamp.position.set(0,2.7,10);scene.add(exitLamp);
-const keys=[[-9,-17],[9,-17],[-14,-11],[9,-25]].map((p,i)=>{const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,7,16),new THREE.MeshStandardMaterial({color:0xbfc3c8,metalness:.8,roughness:.25,emissive:0x303030}));ring.rotation.x=Math.PI/2;g.add(ring);const stem=box(0,0,0,.06,.36,.06,mats.metal,false);stem.position.y=-.2;g.add(stem);g.position.set(p[0],1.15,p[1]);scene.add(g);return {g,found:false};});
+searchCells.forEach(([r,c],i)=>{const p=cellPos(r,c);if(i%3===0)closet(p.x+1,p.z);else furniture(p.x-1,p.z+.7);});
+const exitLamp=new THREE.PointLight(0xd5dbe4,2.1,11);exitLamp.position.set(0,2.7,10);scene.add(exitLamp);
+const keyCells=[[1,2],[3,8],[7,2],[9,8]];
+const keys=keyCells.map(([r,c])=>{const p=cellPos(r,c);const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,7,16),new THREE.MeshStandardMaterial({color:0xbfc3c8,metalness:.8,roughness:.25,emissive:0x303030}));ring.rotation.x=Math.PI/2;g.add(ring);const stem=new THREE.Mesh(new THREE.BoxGeometry(.06,.36,.06),mats.metal);stem.position.y=-.2;g.add(stem);g.position.set(p.x,1.15,p.z);scene.add(g);return {g,found:false};});
 const code=String(Math.floor(1000+Math.random()*9000));let codeRead=false,keyCount=0,codeEntered=false,doorOpen=false;
-const note=box(0,1.12,-29,.48,.02,.34,mats.white,false);
-const ray=new THREE.Raycaster();const center=new THREE.Vector2(0,0);
-const monster=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x010102,roughness:1});
-function part(w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dark);m.position.set(x,y,z);m.castShadow=true;monster.add(m);return m;}
-part(.55,1.1,.32,0,1.55,0);part(.34,.65,.3,0,2.38,0);part(.18,.85,.2,-.34,1.55,0);part(.18,.85,.2,.34,1.55,0);part(.2,.9,.22,-.16,.48,0);part(.2,.9,.22,.16,.48,0);
-for(const x of [-.105,.105]){const e=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:0xf4f4f4}));e.position.set(x,2.42,-.16);monster.add(e);}
-monster.position.set(0,0,-27);scene.add(monster);
+const notePos=cellPos(10,5);const note=box(notePos.x,1.12,notePos.z,.48,.02,.34,mats.white,false);
+const monster=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x010102,roughness:1});
+function mpart(parent,w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dark);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+const torso=mpart(monster,.48,1.2,.32,0,1.48,0);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.55,7,5),dark);head.scale.set(1.45,.62,.72);head.position.set(0,2.48,0);head.castShadow=true;monster.add(head);
+// Long, narrow limbs pivot at shoulders and hips for a loping walk cycle.
+function limb(x,y,len){const pivot=new THREE.Group();pivot.position.set(x,y,0);const limb=mpart(pivot,.14,len,.16,0,-len/2,0);monster.add(pivot);return pivot;}
+const armL=limb(-.38,2.02,1.55),armR=limb(.38,2.02,1.55),legL=limb(-.16,.92,1.25),legR=limb(.16,.92,1.25);
+for(const x of [-.16,.16]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));e.position.set(x,2.5,-.36);monster.add(e);}
+monster.position.set(entrance.x,0,entrance.z-22);scene.add(monster);
+let monsterPhase='patrol',monsterWalk=0,scareCooldown=0;
+const scare=document.createElement('div');scare.id='scareFlash';scare.innerHTML='<div class="scareEyes">●　●</div><div class="scareText">MONOCHROME</div>';document.body.appendChild(scare);
+function scarePlayer(){scare.classList.remove('active');void scare.offsetWidth;scare.classList.add('active');playSting();}
+let audioCtx=null,heartbeatOsc=null;
+function startAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=48;gain.gain.value=.012;osc.connect(gain).connect(audioCtx.destination);osc.start();heartbeatOsc={osc,gain};}catch(e){}}
+function playSting(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(42,t+.55);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.75);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.8);}
+function playFootstep(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=72+Math.random()*25;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.1);}
 const remote=new Map();let channel=null,playerId=crypto.randomUUID(),connected=false;
 try{
  const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
