@@ -49,11 +49,17 @@ function wallZ(x,z,len=5){box(x,1.5,z,len,3,.2,mats.wall);}
 function lamp(x,z){box(x,3.01,z,.8,.055,.22,mats.white,false);const l=new THREE.PointLight(0xcbd1d8,1.35,8,2);l.position.set(x,2.83,z);scene.add(l);}
 function lobby(){
  floorTile(0,7,12,10);
- wallX(-6,7,10);wallX(6,7,10);wallZ(0,12,12);
+ wallX(-6,7,10);wallX(6,7,10);wallZ(-4.3,12,3.4);wallZ(4.3,12,3.4);
  // South wall with a wide opening into the basement route
  wallZ(-4.25,2,3.5);wallZ(4.25,2,3.5);
  lamp(-3,7);lamp(0,7);lamp(3,7);
- box(0,1.5,11.8,2.5,3,.22,mats.metal);box(-1,1.5,11.66,.12,2.6,.12,mats.white,false);
+ const doorMat=new THREE.MeshStandardMaterial({color:0x292c30,metalness:.55,roughness:.62});
+ const exitDoor=box(0,1.5,12,3.15,2.95,.22,doorMat);
+ const lockColors=[0x2878ff,0xef3340,0x8b45dc,0xf2c230],lockNames=['XANH DƯƠNG','ĐỎ','TÍM','VÀNG'],lockMeshes=[];
+ for(let i=0;i<4;i++){const x=-1.05+i*.7;const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,10,24),new THREE.MeshStandardMaterial({color:lockColors[i],metalness:.65,roughness:.28,emissive:lockColors[i],emissiveIntensity:.16}));ring.position.set(x,1.65,11.86);scene.add(ring);lockMeshes.push(ring);box(x,1.34,11.86,.07,.26,.06,mats.black,false);}
+ box(1.45,1.5,11.84,.72,.95,.12,mats.metal);box(1.45,1.78,11.765,.48,.18,.025,mats.white,false);
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++)box(1.28+col*.17,1.55-row*.17,11.76,.07,.07,.025,mats.trim,false);
+ box(0,3.02,11.9,3.7,.12,.3,mats.metal);
  box(-3,1.25,7,1.4,2.5,.22,mats.metal);box(3,1.25,7,1.4,2.5,.22,mats.metal);
 }
 lobby();
@@ -68,6 +74,7 @@ while(stack.length){
  const [nr,nc,w,o]=opts[Math.floor(Math.random()*opts.length)];
  maze[r][c].n[w]=false;maze[nr][nc].n[o]=false;maze[nr][nc].v=true;stack.push([nr,nc]);
 }
+for(const [r,c,d] of [[1,4,1],[2,7,2],[3,3,1],[4,8,2],[5,5,1],[6,2,2],[7,7,1],[8,4,2],[9,6,1]]){const [dr,dc,,opp]=dirs[d],nr=r+dr,nc=c+dc;if(nr>=0&&nr<N&&nc>=0&&nc<N){maze[r][c].n[d]=false;maze[nr][nc].n[opp]=false;}}
 const cellPos=(r,c)=>({x:(c-5)*CELL,z:-4-r*CELL});
 for(let r=0;r<N;r++)for(let c=0;c<N;c++){
  const {x,z}=cellPos(r,c);floorTile(x,z,CELL,CELL);
@@ -96,7 +103,26 @@ function closet(x,z){box(x,.95,z,.9,1.9,.65,mats.trim);box(x-.23,.95,z-.34,.42,1
 searchCells.forEach(([r,c],i)=>{const p=cellPos(r,c);if(i%3===0)closet(p.x+1,p.z);else furniture(p.x-1,p.z+.7);});
 const exitLamp=new THREE.PointLight(0xd5dbe4,2.1,11);exitLamp.position.set(0,2.7,10);scene.add(exitLamp);
 const keyCells=[[1,2],[3,8],[7,2],[9,8]];
-const keys=keyCells.map(([r,c])=>{const p=cellPos(r,c);const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,7,16),new THREE.MeshStandardMaterial({color:0xbfc3c8,metalness:.8,roughness:.25,emissive:0x303030}));ring.rotation.x=Math.PI/2;g.add(ring);const stem=new THREE.Mesh(new THREE.BoxGeometry(.06,.36,.06),mats.metal);stem.position.y=-.2;g.add(stem);g.position.set(p.x,1.15,p.z);scene.add(g);return {g,found:false};});
+const keyPalette=[0x2878ff,0xef3340,0x8b45dc,0xf2c230],keyLabels=['XANH DƯƠNG','ĐỎ','TÍM','VÀNG'];
+const wood=new THREE.MeshStandardMaterial({color:0x302923,roughness:.86}),woodEdge=new THREE.MeshStandardMaterial({color:0x514237,roughness:.78});
+const keyMaterials=keyPalette.map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.48,roughness:.27,emissive:c,emissiveIntensity:.12}));
+const cabinets=keyCells.map(([r,c],i)=>{
+ const p=cellPos(r,c),g=new THREE.Group();g.position.set(p.x+1.05,0,p.z+.55);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.42,1.35,.72),wood);body.position.y=.72;body.castShadow=true;g.add(body);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,.78),woodEdge);top.position.y=1.43;g.add(top);
+ const drawer=new THREE.Group();drawer.position.set(0,.78,-.39);g.add(drawer);
+ const front=new THREE.Mesh(new THREE.BoxGeometry(1.18,.32,.09),woodEdge);drawer.add(front);
+ const inset=new THREE.Mesh(new THREE.BoxGeometry(.82,.18,.025),wood);inset.position.z=-.052;drawer.add(inset);
+ const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:0xaaa49b,metalness:.8,roughness:.25}));handle.position.set(0,0,-.11);drawer.add(handle);
+ for(const y of [.35,1.12]){const line=new THREE.Mesh(new THREE.BoxGeometry(1.2,.035,.04),woodEdge);line.position.set(0,y,-.385);g.add(line);}
+ const key=new THREE.Group(),km=keyMaterials[i];
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.055,10,24),km);ring.position.set(0,.05,0);key.add(ring);
+ const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.52,.095),km);shaft.position.set(0,-.28,0);key.add(shaft);
+ for(const [x,y,w] of [[.055,-.42,.2],[.035,-.52,.17]]){const tooth=new THREE.Mesh(new THREE.BoxGeometry(w,.075,.1),km);tooth.position.set(x,y,0);key.add(tooth);}
+ key.position.set(0,.15,-.18);key.visible=false;drawer.add(key);scene.add(g);
+ return {g,drawer,key,opened:false,found:false,label:keyLabels[i],cell:[r,c]};
+});
+const keys=cabinets;const insertedKeys=[false,false,false,false];let insertedCount=0;
 const code=String(Math.floor(1000+Math.random()*9000));let codeRead=false,keyCount=0,codeEntered=false,doorOpen=false;
 const notePos=cellPos(10,5);const note=box(notePos.x,1.12,notePos.z,.48,.02,.34,mats.white,false);
 const monster=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x010102,roughness:1});
@@ -133,12 +159,20 @@ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch
 renderer.domElement.addEventListener('pointerup',()=>touch=null);
 function say(t){hint.textContent=t;hint.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>hint.classList.remove('show'),2500);}
 function interact(){
- let nearest=null,dist=2.2;
+ let nearest=null,dist=2.6;
  for(const k of keys){if(!k.found&&camera.position.distanceTo(k.g.position)<dist){nearest=k;dist=camera.position.distanceTo(k.g.position);}}
- if(nearest){nearest.found=true;nearest.g.visible=false;keyCount++;say('Đã tìm thấy chìa khóa ('+keyCount+'/4)');status.textContent='CHÌA KHÓA '+keyCount+'/4 · TÌM MÃ SỐ';return;}
- if(camera.position.distanceTo(note.position)<2.5){codeRead=true;say('Mã số của lượt chơi: '+code);status.textContent='MÃ SỐ ĐÃ GHI NHỚ · QUAY LẠI SẢNH';return;}
- if(camera.position.z>8&&keyCount===4&&codeEntered){doorOpen=true;say('CỬA THANG MÁY ĐÃ MỞ · THOÁT THÀNH CÔNG');status.textContent='ĐÃ THOÁT!';return;}
- if(camera.position.distanceTo(new THREE.Vector3(0,1.5,7))<3&&keyCount===4&&codeRead){const v=prompt('Nhập mã 4 chữ số tìm được:');if(v===code){codeEntered=true;say('Mã chính xác. Cửa thang máy đã mở!');}else say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');return;}
+ if(nearest){if(!nearest.opened){nearest.opened=true;nearest.drawer.position.z=-.78;nearest.key.visible=true;say('Ngăn kéo mở ra... Có chìa khóa '+nearest.label+'!');}
+ else{nearest.found=true;nearest.key.visible=false;keyCount++;say('Đã nhặt chìa khóa '+nearest.label+' ('+keyCount+'/4)');status.textContent='CHÌA KHÓA '+keyCount+'/4 · TÌM MÃ SỐ · VỀ CỬA THOÁT';}return;}
+ if(camera.position.distanceTo(note.position)<2.5){codeRead=true;say('Mã số của lượt chơi: '+code);status.textContent='ĐÃ GHI NHỚ MÃ SỐ · QUAY LẠI SẢNH';return;}
+ if(camera.position.distanceTo(new THREE.Vector3(0,1.5,10.8))<3){
+  const next=insertedKeys.findIndex((v,i)=>!v&&keys[i].found);
+  if(next>=0){insertedKeys[next]=true;insertedCount++;lockMeshes[next].material.emissiveIntensity=.9;lockMeshes[next].scale.setScalar(1.22);say('Đã lắp chìa khóa '+keyLabels[next]+' vào ổ cùng màu ('+insertedCount+'/4)');status.textContent='Ổ KHÓA '+insertedCount+'/4 · BÀN PHÍM MÃ SỐ';return;}
+  if(insertedCount<4){say('Cần tìm đủ 4 chìa khóa: xanh dương, đỏ, tím và vàng.');return;}
+  if(!codeRead){say('Đã mở đủ 4 ổ khóa. Còn thiếu mã số trong tầng hầm!');return;}
+  const v=prompt('BÀN PHÍM THANG MÁY — Nhập mã 4 chữ số:');
+  if(v===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}
+  else say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');return;
+ }
  if(camera.position.distanceTo(new THREE.Vector3(-10,1,-18))<2||camera.position.distanceTo(new THREE.Vector3(10,1,-24))<2){say('Tủ trú ẩn: đứng sát vào và nhấn E để ẩn nấp.');return;}
  say('Không có gì để tương tác. Hãy đến gần đồ vật hơn.');
 }
@@ -180,7 +214,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  if(moving&&clock.elapsedTime-(animate.lastStep||0)>.43){animate.lastStep=clock.elapsedTime;playFootstep();}
  if(md<1.45&&scareCooldown<=0){scareCooldown=4;scarePlayer();say('BẠN ĐÃ BỊ BẮT! Hãy thử lại.');camera.position.set(0,1.65,7);monster.position.set(entrance.x,0,entrance.z-22);}
  scareCooldown=Math.max(0,scareCooldown-dt);
- for(const k of keys)if(!k.found)k.g.rotation.y+=dt*.8;
+ for(const k of keys)if(!k.found&&k.opened)k.key.rotation.y+=dt*.8;
  if(channel&&connected&&clock.elapsedTime-lastSync>.12){lastSync=clock.elapsedTime;channel.track({x:camera.position.x,y:camera.position.y,z:camera.position.z}).catch(()=>{});channel.send({type:'broadcast',event:'position',payload:{id:playerId,x:camera.position.x,y:camera.position.y,z:camera.position.z}}).catch(()=>{});}
  renderer.render(scene,camera);
 }
