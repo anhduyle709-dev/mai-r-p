@@ -47,3 +47,5 @@
 .boat-grid button{display:grid;justify-items:start;gap:6px;text-align:left;padding:14px;border-radius:12px;border:1px solid #b7e9f044;background:#214858;color:#fff;cursor:pointer;min-height:116px}
 .boat-grid button:hover{background:#2b6576;border-color:#c9f5ff}.boat-grid button span{font-size:27px}.boat-grid button b{font-size:12px}.boat-grid button small{font-size:10px;color:#b7d6df}
 @media(max-width:650px){.boat-menu-open{top:112px;right:8px;padding:8px 10px;font-size:9px}.boat-panel{padding:22px 16px}.boat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.boat-grid button{padding:10px;min-height:104px}}
+
+.online-status{font-size:10px;font-weight:800;letter-spacing:.4px;color:#a8f08c;text-shadow:0 2px 5px #000;margin-top:5px}.online-status.offline{color:#ffd27a}
