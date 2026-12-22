@@ -14,6 +14,7 @@ const ONLINE_ROOM='voxelcraft-main-world';
 const onlineId=crypto.randomUUID();
 let onlineClient=null,onlineChannel=null,onlineConnected=false,onlineLastMove=0;
 const remotePlayers=new Map();
+const onlineWorldEdits=new Map();
 const $ = s => document.querySelector(s);
 const ui = {
  overlay:$('#overlay'), start:$('#start'), mode:$('#mode'), help:$('#help'), hud:$('#hud'),
@@ -846,10 +847,12 @@ function onlineSendMove(force=false){
 let onlineName='Player';
 function onlineApplyBlock(p){
  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z))return;
- if(p.action==='remove')del(p.x,p.y,p.z);else if(p.type&&blockDefs[p.type])put(p.x,p.y,p.z,p.type);
+ const key=`${p.x},${p.y},${p.z}`;
+ if(p.action==='remove'){del(p.x,p.y,p.z);onlineWorldEdits.set(key,null);}else if(p.type&&blockDefs[p.type]){put(p.x,p.y,p.z,p.type);onlineWorldEdits.set(key,p.type);}
  rebuildMeshes();
 }
 function onlineSendBlock(action,x,y,z,type){
+ onlineWorldEdits.set(`${x},${y},${z}`,action==='remove'?null:type);
  if(onlineChannel&&onlineConnected)onlineChannel.send({type:'broadcast',event:'world-block',payload:{action,x,y,z,type,from:onlineId}});
 }
 async function connectVoxelMultiplayer(){
@@ -861,15 +864,19 @@ async function connectVoxelMultiplayer(){
    const state=onlineChannel.presenceState(),alive=new Set();
    for(const entries of Object.values(state))for(const p of entries){if(p.id&&p.id!==onlineId){alive.add(p.id);onlineReceiveMove(p);}}
    for(const [id,model] of remotePlayers){if(!alive.has(id)){scene.remove(model);remotePlayers.delete(id);}}
+   updateOnlineBadge();
   });
   onlineChannel.on('presence',{event:'leave'},({key})=>{const model=remotePlayers.get(key);if(model){scene.remove(model);remotePlayers.delete(key);}});
   onlineChannel.on('broadcast',{event:'player-move'},({payload})=>onlineReceiveMove(payload));
   onlineChannel.on('broadcast',{event:'world-block'},({payload})=>{if(payload?.from!==onlineId)onlineApplyBlock(payload);});
+  onlineChannel.on('broadcast',{event:'world-sync-request'},({payload})=>{if(!payload?.id||payload.id===onlineId)return;const entries=[...onlineWorldEdits.entries()];for(let i=0;i<entries.length;i+=60){const batch=entries.slice(i,i+60).map(([key,type])=>({key,type}));setTimeout(()=>onlineChannel?.send({type:'broadcast',event:'world-sync-data',payload:{to:payload.id,entries:batch}}),Math.floor(i/60)*90);}});
+  onlineChannel.on('broadcast',{event:'world-sync-data'},({payload})=>{if(payload?.to!==onlineId||!Array.isArray(payload.entries))return;for(const item of payload.entries){const [x,y,z]=String(item.key).split(',').map(Number);if(![x,y,z].every(Number.isFinite))continue;if(item.type===null)del(x,y,z);else if(blockDefs[item.type])put(x,y,z,item.type);onlineWorldEdits.set(item.key,item.type);}rebuildMeshes();});
   onlineChannel.subscribe(async status=>{
    if(status==='SUBSCRIBED'){
     onlineConnected=true;
     await onlineChannel.track({id:onlineId,name:onlineName,x:camera.position.x,y:camera.position.y-1.65,z:camera.position.z,yaw:camera.rotation.y,dimension,mode});
     onlineSendMove(true);
+    onlineChannel.send({type:'broadcast',event:'world-sync-request',payload:{id:onlineId}});
     toast('Đã kết nối thế giới chung! Phòng: '+ONLINE_ROOM);
     updateOnlineBadge();
    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
