@@ -51,7 +51,6 @@ function lobby(){
  floorTile(0,7,12,10);
  wallX(-6,7,10);wallX(6,7,10);wallZ(0,12,12);
  // South wall with a wide opening into the basement route
- wallZ(-0.5,-0.5,3.5);wallZ(0.5,-0.5,3.5);
  wallZ(-4.25,2,3.5);wallZ(4.25,2,3.5);
  lamp(-3,7);lamp(0,7);lamp(3,7);
  box(0,1.5,11.8,2.5,3,.22,mats.metal);box(-1,1.5,11.66,.12,2.6,.12,mats.white,false);
@@ -168,7 +167,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const target=new THREE.Vector3(camera.position.x,0,camera.position.z),md=monster.position.distanceTo(target);
  const chaseRange=17;
  if(md<chaseRange){
-  monsterPhase='chase';const dest=(camera.position.z>-1.5)?cellPos(0,5):mp;
+  monsterPhase='chase';const dest=(camera.position.z>-1.5)?{x:0,z:3.5}:mp;
   const v=new THREE.Vector3(dest.x-monster.position.x,0,dest.z-monster.position.z);const len=v.length();
   if(len>.22){v.normalize();monster.position.addScaledVector(v,dt*(md<7?2.7:1.65));monster.rotation.y=Math.atan2(v.x,v.z);}
  }else{monsterPhase='patrol';}
@@ -177,7 +176,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  legL.rotation.x=-Math.sin(monsterWalk)*.62;legR.rotation.x=Math.sin(monsterWalk)*.62;
  torso.position.y=1.48+Math.abs(Math.sin(monsterWalk*2))*.045;
  monster.position.y=Math.abs(Math.sin(monsterWalk*2))*.035;
- if(heartbeatOsc&&audioCtx){const vol=md<chaseRange?.012+(.045*(1-md/chaseRange)):.008;heartbeatOsc.gain.gain.setTargetAtTime(vol,audioCtx.currentTime,.15);}
+ if(heartbeatOsc&&audioCtx){const vol=md < chaseRange ? 0.012+(0.045*(1-md/chaseRange)) : 0.008;heartbeatOsc.gain.gain.setTargetAtTime(vol,audioCtx.currentTime,.15);}
  if(moving&&clock.elapsedTime-(animate.lastStep||0)>.43){animate.lastStep=clock.elapsedTime;playFootstep();}
  if(md<1.45&&scareCooldown<=0){scareCooldown=4;scarePlayer();say('BẠN ĐÃ BỊ BẮT! Hãy thử lại.');camera.position.set(0,1.65,7);monster.position.set(entrance.x,0,entrance.z-22);}
  scareCooldown=Math.max(0,scareCooldown-dt);
