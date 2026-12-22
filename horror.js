@@ -50,7 +50,7 @@ function lamp(x,z){box(x,3.01,z,.8,.055,.22,mats.white,false);const l=new THREE.
 let exitDoor=null;const lockMeshes=[];const lockColors=[0x2878ff,0xef3340,0x8b45dc,0xf2c230];let doorCollider=null;
 function lobby(){
  floorTile(0,7,12,10);
- wallX(-6,7,10);wallX(6,7,10);wallZ(-4.3,12,3.4);wallZ(4.3,12,3.4);
+ wallX(-6,7,10);wallX(6,7,10);wallZ(-4.3,12,3.4);wallZ(4.3,12,3.4);wallZ(-2.1,12,.95);wallZ(2.1,12,.95);
  // South wall with a wide opening into the basement route
  wallZ(-4.25,2,3.5);wallZ(4.25,2,3.5);
  lamp(-3,7);lamp(0,7);lamp(3,7);
