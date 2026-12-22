@@ -126,7 +126,7 @@ try{
 }catch(e){console.warn('Multiplayer unavailable',e);}
 const held={};addEventListener('keydown',e=>{held[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact();if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;}});
 addEventListener('keyup',e=>held[e.code]=false);
-start.addEventListener('click',()=>{overlay.classList.add('hidden');hud.classList.remove('hidden');if(!('ontouchstart'in window))controls.lock();});
+start.addEventListener('click',()=>{overlay.classList.add('hidden');hud.classList.remove('hidden');startAudio();if(!('ontouchstart'in window))controls.lock();});
 renderer.domElement.addEventListener('click',()=>{if(!overlay.classList.contains('hidden')===false&&!controls.isLocked&& !('ontouchstart'in window))controls.lock();});
 let touch=null;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch={x:e.clientX,y:e.clientY};});
@@ -145,12 +145,42 @@ function interact(){
 }
 const clock=new THREE.Clock();let lastSync=0,stamina=100,hidden=false;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(controls.isLocked){const speed=held.ShiftLeft?4.5:2.65;const dir=new THREE.Vector3((held.KeyD?1:0)-(held.KeyA?1:0),0,(held.KeyS?1:0)-(held.KeyW?1:0));if(dir.lengthSq())dir.normalize();controls.moveRight(dir.x*speed*dt);controls.moveForward(-dir.z*speed*dt);}
- else if('ontouchstart'in window){const speed=2.5;if(held.KeyW)camera.translateZ(-speed*dt);if(held.KeyS)camera.translateZ(speed*dt);if(held.KeyA)camera.translateX(-speed*dt);if(held.KeyD)camera.translateX(speed*dt);}
+ const moving=held.KeyW||held.KeyA||held.KeyS||held.KeyD;
+ const speed=held.ShiftLeft?4.15:2.45;
+ const forward=(held.KeyW?1:0)-(held.KeyS?1:0),side=(held.KeyD?1:0)-(held.KeyA?1:0);
+ if(moving){
+  const mag=Math.hypot(forward,side)||1, f=forward/mag*speed*dt, a=side/mag*speed*dt;
+  const dx=Math.sin(yaw)*f+Math.cos(yaw)*a, dz=-Math.cos(yaw)*f+Math.sin(yaw)*a;
+  const can=(x,z)=>!solidBoxes.some(b=>Math.abs(x-b.x)<b.hw+.34&&Math.abs(z-b.z)<b.hd+.34);
+  const nx=camera.position.x+dx;if(can(nx,camera.position.z))camera.position.x=nx;
+  const nz=camera.position.z+dz;if(can(camera.position.x,nz))camera.position.z=nz;
+ }
  camera.position.y=1.65;
- const target=new THREE.Vector3(camera.position.x,0,camera.position.z);const md=monster.position.distanceTo(target);
- if(md>1.5&&md<25){const v=target.clone().sub(monster.position).normalize();monster.position.addScaledVector(v,dt*(md<8?1.55:.82));monster.rotation.y=Math.atan2(v.x,v.z);}
- if(md<1.25){say('NÓ ĐÃ BẮT ĐƯỢC BẠN — ĐANG KHỞI ĐỘNG LẠI...');monster.position.set(0,0,-27);camera.position.set(0,1.65,7);}
+ const playerCell=(()=>{let c=Math.round(camera.position.x/CELL+5),r=Math.round((-4-camera.position.z)/CELL);if(camera.position.z> -1.5)return [0,5];return [Math.max(0,Math.min(N-1,r)),Math.max(0,Math.min(N-1,c))];})();
+ const monsterCell=(()=>{let c=Math.max(0,Math.min(N-1,Math.round(monster.position.x/CELL+5))),r=Math.max(0,Math.min(N-1,Math.round((-4-monster.position.z)/CELL)));return [r,c];})();
+ const bfsNext=(from,to)=>{
+  const q=[[from[0],from[1],null]],seen=new Set([from.join(',')]);
+  for(let qi=0;qi<q.length;qi++){const [r,c,first]=q[qi];if(r===to[0]&&c===to[1])return first||[r,c];
+   for(const [dr,dc,wall] of [[-1,0,0],[0,1,1],[1,0,2],[0,-1,3]]){if(maze[r][c].n[wall])continue;const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr<0||nr>=N||nc<0||nc>=N||seen.has(k))continue;seen.add(k);q.push([nr,nc,first||[nr,nc]]);}
+  }return from;
+ };
+ const nextCell=bfsNext(monsterCell,playerCell),mp=cellPos(nextCell[0],nextCell[1]);
+ const target=new THREE.Vector3(camera.position.x,0,camera.position.z),md=monster.position.distanceTo(target);
+ const chaseRange=17;
+ if(md<chaseRange){
+  monsterPhase='chase';const dest=(camera.position.z>-1.5)?cellPos(0,5):mp;
+  const v=new THREE.Vector3(dest.x-monster.position.x,0,dest.z-monster.position.z);const len=v.length();
+  if(len>.22){v.normalize();monster.position.addScaledVector(v,dt*(md<7?2.7:1.65));monster.rotation.y=Math.atan2(v.x,v.z);}
+ }else{monsterPhase='patrol';}
+ monsterWalk+=dt*(monsterPhase==='chase'?10:4);
+ armL.rotation.x=Math.sin(monsterWalk)*.72;armR.rotation.x=-Math.sin(monsterWalk)*.72;
+ legL.rotation.x=-Math.sin(monsterWalk)*.62;legR.rotation.x=Math.sin(monsterWalk)*.62;
+ torso.position.y=1.48+Math.abs(Math.sin(monsterWalk*2))*.045;
+ monster.position.y=Math.abs(Math.sin(monsterWalk*2))*.035;
+ if(heartbeatOsc&&audioCtx){const vol=md<chaseRange?.012+(.045*(1-md/chaseRange)):.008;heartbeatOsc.gain.gain.setTargetAtTime(vol,audioCtx.currentTime,.15);}
+ if(moving&&clock.elapsedTime-(animate.lastStep||0)>.43){animate.lastStep=clock.elapsedTime;playFootstep();}
+ if(md<1.45&&scareCooldown<=0){scareCooldown=4;scarePlayer();say('BẠN ĐÃ BỊ BẮT! Hãy thử lại.');camera.position.set(0,1.65,7);monster.position.set(entrance.x,0,entrance.z-22);}
+ scareCooldown=Math.max(0,scareCooldown-dt);
  for(const k of keys)if(!k.found)k.g.rotation.y+=dt*.8;
  if(channel&&connected&&clock.elapsedTime-lastSync>.12){lastSync=clock.elapsedTime;channel.track({x:camera.position.x,y:camera.position.y,z:camera.position.z}).catch(()=>{});channel.send({type:'broadcast',event:'position',payload:{id:playerId,x:camera.position.x,y:camera.position.y,z:camera.position.z}}).catch(()=>{});}
  renderer.render(scene,camera);
