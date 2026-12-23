@@ -2,34 +2,30 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MONOCHROME — Multiplayer Horror</title>
-<meta name="theme-color" content="#090a0c">
-<link rel="stylesheet" href="./style.css?v=20261222-keys1">
-<link rel="icon" type="image/svg+xml" href="./favicon.svg">
-</head>
-<body>
-<div id="overlay" class="screen">
- <section class="panel hero">
-  <div class="logo">MONO<span>CHROME</span></div>
-  <p class="eyebrow">MULTIPLAYER HORROR EXPERIENCE</p>
-  <h1>ĐỪNG ĐỂ<br><em>NÓ THẤY BẠN.</em></h1>
-  <p class="desc">Một mình đã đáng sợ. Đi cùng bạn bè cũng chưa chắc an toàn.</p>
-  <div class="brief"><span>01</span> Tìm đủ 4 chìa khóa trong tầng hầm.<br><span>02</span> Tìm tờ giấy có mã số.<br><span>03</span> Quay lại sảnh thang máy để thoát.</div>
-  <button id="start" class="primary">BẮT ĐẦU</button>
-  <div class="controls-note">WASD di chuyển · Chuột nhìn · Shift chạy · E tương tác · F đèn pin</div>
- </section>
-</div>
+<title>LAST MILE — 4 Player Night Drive</title><meta name="theme-color" content="#080b10">
+<link rel="stylesheet" href="./style.css?v=20261223-lastmile1"><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+</head><body>
+<div id="overlay" class="screen"><section class="panel hero">
+<div class="brand-large">LAST<span>MILE</span></div><div class="eyebrow">4 PLAYER CO-OP · ROUTE 1610</div>
+<h1>ĐỪNG<br><em>DỪNG LẠI.</em></h1>
+<p class="desc">Cả bốn người phải đưa chiếc xe đến nơi trú ẩn. Nếu xe dừng quá lâu, thứ phía sau sẽ bắt kịp.</p>
+<label class="name-label" for="playerName">TÊN NGƯỜI CHƠI</label><input id="playerName" maxlength="18" placeholder="Nhập tên" value="Người chơi">
+<div class="seat-preview"><div><b>01</b><span>Tài xế</span></div><div><b>02</b><span>Ghế phụ</span></div><div><b>03</b><span>Sau tài xế</span></div><div><b>04</b><span>Sau ghế phụ</span></div></div>
+<button id="start" class="primary">VÀO XE</button>
+<div class="controls-note">Tài xế: W tăng tốc · S phanh · A/D rẽ · SPACE drift · Chuột nhìn<br>Hành khách: radar, đèn cửa sổ và cửa chắn sau.</div>
+</section></div>
 <div id="hud" class="hidden">
- <div class="top-left"><div class="brand">MONO<span>CHROME</span></div><div id="onlineStatus" class="online-status">● ĐANG KẾT NỐI...</div></div>
- <div class="objective" id="objective">TÌM 4 CHÌA KHÓA · TÌM MÃ SỐ · TRỞ LẠI THANG MÁY</div>
- <div id="crosshair">·</div>
- <div id="hint" class="hint"></div>
- <div class="bottom-note">WASD di chuyển · SHIFT chạy · E tương tác · F bật/tắt đèn pin</div>
+<div class="top-left"><div class="brand-small">LAST<span>MILE</span></div><div id="onlineStatus">● ĐANG KẾT NỐI...</div><div id="seatList" class="seat-list"></div></div>
+<div class="route-hud"><div class="route-name">ROUTE 1610</div><div id="mileText">MILE 0 / 7</div><div id="routeArrow">↱</div><div id="timerText">00:00</div></div>
+<div id="warning">ĐỪNG DỪNG XE</div>
+<div class="role-card"><small>VỊ TRÍ CỦA BẠN</small><b id="roleLabel">TÀI XẾ</b><div id="actionPanel" class="action-panel hidden"><button id="radarBtn">RADAR</button><button id="flashBtn">ĐÈN CỬA SỔ</button><button id="shutterBtn">CỬA CHẮN SAU</button></div></div>
+<div class="speed-panel"><small>VELOCITY</small><div><strong id="speedText">000</strong><span>MPH</span></div><small>KEEP MOVING</small></div><button id="hornBtn" class="horn-btn">HORN</button>
 </div>
-<div id="mobileControls">
- <div class="move-pad"><button id="touchForward">▲</button><div><button id="touchLeft">◀</button><button id="touchBack">▼</button><button id="touchRight">▶</button></div></div>
- <button id="touchUse">E · TƯƠNG TÁC</button>
-</div>
+<div id="mobileDriveControls"><div class="steer-buttons"><button id="leftBtn">◀</button><button id="rightBtn">▶</button></div><div class="pedal-buttons"><button id="gasBtn">GAS</button><button id="brakeBtn">BRAKE</button><button id="driftBtn">DRIFT</button></div></div>
+<div id="scareFlash"><div class="scare-eyes">●　●</div><div class="scare-mouth">◡</div><div class="scare-label">SIGNAL LOST</div></div>
+<div id="endScreen" class="end-screen hidden"><section><div class="end-kicker">ROUTE 1610</div><h2>SIGNAL LOST</h2><p>Chiếc xe đã dừng quá lâu.</p><button id="restartBtn">THỬ LẠI</button></section></div>
+<div id="winScreen" class="end-screen hidden"><section><div class="end-kicker">ROUTE 1610</div><h2>SAFE HAVEN</h2><p>Cả đội đã đến nơi trú ẩn.</p><button id="retryBtn">CHƠI LẠI</button></section></div>
+<div id="hint"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./horror.js?v=20261222-keys1"></script>
+<script type="module" src="./horror.js?v=20261223-lastmile1"></script>
 </body></html>
