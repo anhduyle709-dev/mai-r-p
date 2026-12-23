@@ -210,7 +210,7 @@ async function requestLandscape(){
 }
 function updateOrientationNotice(){const n=$('#rotateNotice');if(n)n.classList.toggle('show',matchMedia('(pointer:coarse)').matches&&innerHeight>innerWidth);}
 addEventListener('resize',updateOrientationNotice);addEventListener('orientationchange',()=>setTimeout(updateOrientationNotice,120));updateOrientationNotice();
-function enter(){if(started)return;started=true;seat=0;name=($('#playerName').value||'Người chơi').trim().slice(0,18)||'Người chơi';joinedAt=Date.now();applyGarageChoices();overlay.classList.add('hidden');hud.classList.remove('hidden');startAudio();drawSeats();connect();if(!('ontouchstart'in window))renderer.domElement.requestPointerLock?.();else requestLandscape();}
+function enter(){if(started)return;started=true;seat=0;name=($('#playerName').value||'Người chơi').trim().slice(0,18)||'Người chơi';joinedAt=Date.now();applyGarageChoices();overlay.classList.add('hidden');hud.classList.remove('hidden');$('#cockpitControls').classList.remove('hidden');startAudio();drawSeats();connect();if(!('ontouchstart'in window))renderer.domElement.requestPointerLock?.();else requestLandscape();}
 $('#start').addEventListener('click',enter);
 renderer.domElement.addEventListener('click',()=>{if(started&&!('ontouchstart'in window)&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});
 addEventListener('keydown',e=>{held[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyH'){tone(220,.3,.07,'square');channel?.send({type:'broadcast',event:'action',payload:{type:'horn'}}).catch(()=>{});}});
