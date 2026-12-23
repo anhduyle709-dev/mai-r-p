@@ -242,8 +242,8 @@ for(let d=12;d<routeLength-20;d+=13){const f=routeFrame(d);for(const side of [-1
 for(let d=0;d<routeLength-25;d+=24){
  const section=Math.floor(d/78)%terrainDefs.length,def=terrainDefs[section],f=routeFrame(d+12);
  for(const side of [-1,1]){
-  const spread=side*(11+Math.random()*12),p=f.point.clone().addScaledVector(f.right,spread);
-  const h=def.height*(.72+Math.random()*.55),w=9+Math.random()*10;
+  const spread=side*(28+Math.random()*14),p=f.point.clone().addScaledVector(f.right,spread);
+  const h=def.height*(.55+Math.random()*.35),w=11+Math.random()*12;
   if(section===0||section===2){
    const peak=add(terrainGroup,new THREE.ConeGeometry(w,h,7),mat(def.rock,.98),p.x,p.y+h*.42,p.z);peak.rotation.z=(Math.random()-.5)*.16;
    if(section===0){const ridge=add(terrainGroup,new THREE.ConeGeometry(w*.72,h*.82,6),mat(0x20272d,.98),p.x+side*8,p.y+h*.38,p.z-13);ridge.rotation.z=.12*side;}
@@ -326,6 +326,7 @@ for(const z of [-.48,.48])for(const x of [-.34,.34]){
 }
 runner.position.set(0,0,22);
 let monsterState='chase',monsterTimer=0,monsterDuration=0,monsterClock=7,monsterSide=1;let chaserDistance=-24,chaserLane=0,chaserSpeed=8.6,chaserStun=0,chaserStride=0;
+let monsterTrickMode='none',monsterTrickTimer=0,monsterTrickClock=13+Math.random()*5,monsterTrickSide=1;
 // Glitch-face apparition shown briefly on the windshield, not a permanent overlay.
 const staticFace=new THREE.Group();add(staticFace,new THREE.ConeGeometry(1.08,1.55,3),dark,0,0,0,Math.PI,0,0);
 for(const x of [-.38,.38])add(staticFace,new THREE.SphereGeometry(.17,12,10),M.eye,x,.12,.38);
@@ -344,7 +345,7 @@ let blackout=0,monsterEvent='';
 let audio=null,engine=null,heart=null;
 function startAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=42;g.gain.value=.012;o.connect(g).connect(audio.destination);o.start();engine={o,g};const h=audio.createOscillator(),hg=audio.createGain();h.type='sine';h.frequency.value=1.2;hg.gain.value=.0001;h.connect(hg).connect(audio.destination);h.start();heart={h,hg};}catch(e){}}
 function tone(f=400,d=.15,v=.04,type='sine'){if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02);}
-function repelMonster(kind){if(seat!==0||travelled-chaserDistance>30)return;const learned=monsterMemory[kind]||0;if(kind==='flash'){monsterMemory.flash=Math.min(12,learned+1);if(['roof','windshield','window','door'].includes(monsterState)){chaserStun=Math.max(chaserStun,Math.max(.65,2.2-learned*.11));chaserDistance=Math.max(-24,chaserDistance-(2.8-learned*.12));monsterState='retreat';monsterTimer=1.15;monsterDuration=1.15;say(learned>3?'NÓ ĐÃ QUEN VỚI ÁNH ĐÈN!':'ÁNH ĐÈN KHIẾN THỰC THỂ LÙI LẠI!');tone(150,.28,.06,'triangle');}}else if(kind==='horn'){monsterMemory.horn=Math.min(12,learned+1);if(Math.random()<Math.max(.28,.72-learned*.055)){chaserStun=Math.max(chaserStun,Math.max(.7,2.8-learned*.13));chaserDistance=Math.max(-24,chaserDistance-(4.2-learned*.16));monsterState='retreat';monsterTimer=1.5;monsterDuration=1.5;say(learned>3?'NÓ ĐANG HỌC CÁCH PHỚT LỜ TIẾNG CÒI!':'TIẾNG CÒI ĐÁNH LẠC HƯỚNG THỰC THỂ!');tone(125,.34,.055,'sawtooth');}}}
+function repelMonster(kind){if(seat!==0||travelled-chaserDistance>30)return;const learned=monsterMemory[kind]||0;if(kind==='flash'){monsterMemory.flash=Math.min(12,learned+1);if(['roof','windshield','window','door'].includes(monsterState)){chaserStun=Math.max(chaserStun,Math.max(.65,2.2-learned*.11));chaserDistance=Math.max(-24,chaserDistance-(2.8-learned*.12));monsterState='retreat';monsterTimer=1.15;monsterDuration=1.15;monsterTrickMode='none';monsterTrickTimer=0;monsterTrickClock=9;say(learned>3?'NÓ ĐÃ QUEN VỚI ÁNH ĐÈN!':'ÁNH ĐÈN KHIẾN THỰC THỂ LÙI LẠI!');tone(150,.28,.06,'triangle');}}else if(kind==='horn'){monsterMemory.horn=Math.min(12,learned+1);if(Math.random()<Math.max(.28,.72-learned*.055)){chaserStun=Math.max(chaserStun,Math.max(.7,2.8-learned*.13));chaserDistance=Math.max(-24,chaserDistance-(4.2-learned*.16));monsterState='retreat';monsterTimer=1.5;monsterDuration=1.5;monsterTrickMode='none';monsterTrickTimer=0;monsterTrickClock=9;say(learned>3?'NÓ ĐANG HỌC CÁCH PHỚT LỜ TIẾNG CÒI!':'TIẾNG CÒI ĐÁNH LẠC HƯỚNG THỰC THỂ!');tone(125,.34,.055,'sawtooth');}}}
  function scare(){const e=$('#scareFlash');e.classList.remove('active');void e.offsetWidth;e.classList.add('active');tone(170,.65,.18,'sawtooth');setTimeout(()=>tone(60,.7,.15,'triangle'),90);}
 function say(s){hint.textContent=s;hint.classList.add('show');const banner=$('#eventBanner');if(banner){banner.textContent=s.toUpperCase();banner.classList.add('active');clearTimeout(say.b);say.b=setTimeout(()=>banner.classList.remove('active'),2400);}clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('show'),2300);}
 // Four player room: oldest join is driver, then front passenger, rear-left, rear-right.
@@ -425,6 +426,15 @@ function animate(){
    threat=THREE.MathUtils.clamp(34-Math.max(0,travelled-chaserDistance)*.85,0,34);
 
    monsterClock-=dt;
+   monsterTrickClock-=dt;
+   if(monsterTrickTimer>0){monsterTrickTimer=Math.max(0,monsterTrickTimer-dt);if(monsterTrickTimer<=0)monsterTrickMode='none';}
+   if(monsterTrickClock<=0&&threat>9&&travelled-chaserDistance<38){
+    const trick=Math.random();monsterTrickSide=Math.random()>.5?1:-1;
+    if(trick<.48){monsterTrickMode='feint';monsterTrickTimer=4.2;say('NÓ GIẢ VỜ RÚT LUI RỒI ĐỔI HƯỚNG!');tone(165,.32,.045,'triangle');}
+    else if(trick<.78){monsterTrickMode='rush';monsterTrickTimer=3.6;say('NÓ ĐANG LAO TỚI RẤT NHANH — BẬT ĐÈN HOẶC BẤM CÒI!');tone(88,.48,.07,'sawtooth');}
+    else{monsterTrickMode='rush';monsterTrickTimer=2.8;blackout=Math.max(blackout,1.25);say('NÓ LÀM ĐÈN CHỚP TẮT! GIỮ TAY LÁI!');tone(68,.6,.08,'sawtooth');}
+    monsterTrickClock=15+Math.random()*9;
+   }
     if(roadEventCooldown>0)roadEventCooldown-=dt;else if(!roadEvent&&travelled>45&&seat===0){triggerRoadEvent();roadEventCooldown=42+Math.random()*24;}
     if(weatherTimer>0){weatherTimer-=dt;if(weatherTimer<=0){scene.fog.density=.009;rainLines.material.opacity=.34;}}
     if(searchBeamOn&&battery>0)battery=Math.max(0,battery-dt*.18);if(battery<=0&&fuseOK){fuseOK=false;headlights.forEach(l=>l.intensity=0);searchBeam.intensity=0;say('HẾT ĐIỆN! CẦN THAY CẦU CHÌ HOẶC PIN.');}
@@ -438,10 +448,12 @@ function animate(){
    // Pursuit AI: follows the road spline, chooses a lane, and can be delayed by obstacles.
    chaserStun=Math.max(0,chaserStun-dt);
    const gap=Math.max(0,travelled-chaserDistance);
-   const learnedApproach=monsterMemory.flash>3?Math.sign(lateral||1)*1.1:0;const desiredLane=THREE.MathUtils.clamp(lateral*.42+Math.sin(elapsed*.43)*1.25+learnedApproach,-3.2,3.2);
+   const learnedApproach=monsterMemory.flash>3?Math.sign(lateral||1)*1.1:0;
+   const feintOffset=monsterTrickMode==='feint'?monsterTrickSide*(Math.sin((4.2-monsterTrickTimer)*2.7)*2.35):0;
+   const desiredLane=THREE.MathUtils.clamp(lateral*.42+Math.sin(elapsed*.43)*1.25+learnedApproach+feintOffset,-3.2,3.2);
    chaserLane=THREE.MathUtils.damp(chaserLane,desiredLane,chaserStun>0?1.1:1.9,dt);
    const playerPace=speed*.055;
-   const pursuitPace=chaserStun>0?1.2:THREE.MathUtils.clamp(6.2+Math.max(0,26-gap)*.14,6.2,9.8);
+   const pursuitPace=chaserStun>0?1.2:monsterTrickMode==='rush'?12.2:THREE.MathUtils.clamp(6.2+Math.max(0,26-gap)*.14,6.2,9.8);
    chaserSpeed=THREE.MathUtils.damp(chaserSpeed,pursuitPace,2.2,dt);
    if(chaserStun<=0)chaserDistance=Math.min(travelled+8,chaserDistance+chaserSpeed*dt);
    for(const obstacle of roadObstacles){
