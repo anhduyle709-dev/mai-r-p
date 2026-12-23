@@ -132,6 +132,12 @@ const rainDrops=Array.from({length:115},()=>({x:(Math.random()-.5)*3.25,y:(Math.
 const rainPositions=new Float32Array(rainDrops.length*6),rainGeometry=new THREE.BufferGeometry();
 rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
 const rainLines=new THREE.LineSegments(rainGeometry,new THREE.LineBasicMaterial({color:0xb4c9d8,transparent:true,opacity:.34}));
+const splashGroup=new THREE.Group();camera.add(splashGroup);let splashTimer=0;
+const splashMats=[0,1,2].map(()=>new THREE.MeshPhysicalMaterial({color:0xb9dce8,transparent:true,opacity:.55,roughness:.06,metalness:.08,depthWrite:false}));
+for(let i=0;i<18;i++){const bead=add(splashGroup,new THREE.SphereGeometry(.035+Math.random()*.055,8,6),splashMats[i%3],(Math.random()-.5)*1.25,(Math.random()-.5)*.72,0);bead.scale.set(.8,1.6,.22);}
+splashGroup.position.set(0,0,-.79);splashGroup.visible=false;
+function triggerWindshieldSplash(){splashTimer=.72;splashGroup.visible=true;splashGroup.scale.setScalar(.62);splashGroup.children.forEach((p,i)=>{p.position.x+=(Math.random()-.5)*.18;p.position.y+=(Math.random()-.5)*.18;p.rotation.z=(Math.random()-.5)*.9;});}
+function tickWindshieldSplash(dt){if(splashTimer<=0)return;splashTimer=Math.max(0,splashTimer-dt);splashGroup.scale.setScalar(1.18-splashTimer*.62);splashMats.forEach(m=>m.opacity=.52*(splashTimer/.72));if(splashTimer<=0)splashGroup.visible=false;}
 const windshieldDrops=Array.from({length:34},(_,i)=>{const g=new THREE.Group();const bead=add(g,new THREE.SphereGeometry(.012+Math.random()*.016,7,5),new THREE.MeshPhysicalMaterial({color:0xb9dce8,transparent:true,opacity:.48,roughness:.08,metalness:.12}),0,0,0);bead.scale.set(.7,1.7,.35);g.position.set((Math.random()-.5)*1.7,(Math.random()-.5)*.92,-.83);camera.add(g);return {g,vy:.08+Math.random()*.22,vx:(Math.random()-.5)*.025,phase:Math.random()*6};});
 function tickWindshield(dt){for(const d of windshieldDrops){d.phase+=dt;d.g.position.y-=d.vy*dt*(1+Math.min(speed,150)/190);d.g.position.x+=d.vx*dt;if(d.g.position.y<-.52||d.g.position.x<-.92||d.g.position.x>.92){d.g.position.y=.52+Math.random()*.35;d.g.position.x=(Math.random()-.5)*1.75;}d.g.rotation.z=Math.sin(d.phase*1.7)*.08;}}
 
@@ -371,7 +377,7 @@ function animate(){
    car.rotation.set(frame.pitch,frame.yaw-steer*.22*(speed/120),0,'YXZ');
    car.rotation.z=-steer*.035;
    mile=travelled;
-   for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1.8;threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
+   for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1.8;triggerWindshieldSplash();threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
    if(Math.abs(lateral)>5.2)speed=Math.max(0,speed-35*dt);
    if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);
    threat=THREE.MathUtils.clamp(34-Math.max(0,travelled-chaserDistance)*.85,0,34);
@@ -487,7 +493,7 @@ function animate(){
   scareWait=Math.max(0,scareWait-dt);
   updateHud();
  }
- tickRain(dt);tickWindshield(dt);
+ tickRain(dt);tickWindshield(dt);tickWindshieldSplash(dt);
  const activeSeat=seats[Math.max(0,seat)]||seats[0];
  const bump=Math.abs(Math.sin(mile*.12)*Math.cos(mile*.047));
  roadShock=THREE.MathUtils.damp(roadShock,0,8.5,dt);const cruiseShake=(.0012+speed/118*.0035)*(1+bump*.28);const impactShake=roadShock*.19;const shake=cruiseShake+impactShake;
