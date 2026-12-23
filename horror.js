@@ -34,6 +34,20 @@ for(const x of [-.62,-.22]){
  add(car,new THREE.CircleGeometry(.17,24),mat(0x171b20),x,1,-.872,Math.PI/2);
 }
 B(car,.42,.32,.06,M.metal,.55,.92,-.92);
+// Premium cockpit details: center vents, stitched dash, gear selector and rear-view mirror.
+const ventMat=mat(0x111820,.45,.45),leatherMat=mat(0x171b20,.94,.02),displayAccent=mat(0x3e8290,.32,.2,0x174653);
+for(let v=0;v<5;v++)B(car,.09,.018,.018,ventMat,-.28+v*.14,.84,-.925);
+B(car,.34,.018,.025,stitchMat,-.18,.88,-.94);
+const console=B(car,.34,.13,.5,M.dash,.53,.62,-.24);console.rotation.x=-.12;
+limb(car,[.53,.69,-.2],[.53,.86,-.31],.025,M.metal);
+add(car,new THREE.SphereGeometry(.065,16,12),leatherMat,.53,.87,-.32);
+B(car,.3,.12,.035,displayAccent,.52,.76,-.53);
+const rearMirror=B(car,.48,.07,.1,M.black,0,1.83,-1.02);rearMirror.rotation.x=-.12;
+B(car,.5,.018,.012,chromeMat,0,1.78,-1.02);
+for(let side of [-1,1]){
+ B(car,.22,.045,.04,M.body,side*.78,1.72,-.72);
+ B(car,.018,.018,.46,stitchMat,side*.78,.91,-.05);
+}
 for(let r=0;r<2;r++)for(let c=0;c<3;c++)B(car,.07,.045,.03,(r+c)%3?M.metal:M.lamp,.43+c*.12,.95-r*.1,-.85);
 const vehicleExtras=new THREE.Group();car.add(vehicleExtras);
 const cabinTrim=mat(0x555b60,.72,.18),stitchMat=mat(0x9a7860,.8,.1),chromeMat=mat(0xb4b9bd,.24,.82);
@@ -148,11 +162,13 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==rende
 // Route 1610 night drive: a winding road, reflective lane markings, lit industrial
 // frontage, road signs and distant shelter, built along one continuous spline.
 const routeCurve=new THREE.CatmullRomCurve3([
- new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-65),new THREE.Vector3(2,2,-125),
- new THREE.Vector3(24,7,-180),new THREE.Vector3(29,9,-245),new THREE.Vector3(7,2,-305),
- new THREE.Vector3(-21,-1,-365),new THREE.Vector3(-24,3,-430),new THREE.Vector3(-2,8,-492),
- new THREE.Vector3(23,11,-553),new THREE.Vector3(22,5,-620),new THREE.Vector3(-4,1,-684),
- new THREE.Vector3(0,0,-755)
+ new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-48),new THREE.Vector3(8,1,-92),
+ new THREE.Vector3(31,4,-132),new THREE.Vector3(43,7,-174),new THREE.Vector3(14,9,-211),
+ new THREE.Vector3(-28,5,-247),new THREE.Vector3(-42,1,-286),new THREE.Vector3(-8,3,-326),
+ new THREE.Vector3(35,7,-365),new THREE.Vector3(48,10,-405),new THREE.Vector3(12,6,-446),
+ new THREE.Vector3(-34,2,-486),new THREE.Vector3(-45,4,-528),new THREE.Vector3(-5,8,-568),
+ new THREE.Vector3(38,10,-609),new THREE.Vector3(42,5,-650),new THREE.Vector3(3,1,-691),
+ new THREE.Vector3(-25,0,-730),new THREE.Vector3(0,0,-775)
 ],false,'centripetal');
 const routeLength=routeCurve.getLength();
 function routeFrame(distance){
@@ -197,14 +213,14 @@ for(let d=0;d<routeLength;d+=4){
 
 const forestGroup=new THREE.Group(),snowGroup=new THREE.Group(),rockGroup=new THREE.Group();scene.add(forestGroup,snowGroup,rockGroup);
 const treeBark=mat(0x251d18),pine=mat(0x17231f),snowMat=mat(0xb9c4ca,.9),rockMat=mat(0x303238);
-for(let d=22;d<routeLength-35;d+=22){const f=routeFrame(d);for(const side of [-1,1]){
+for(let d=12;d<routeLength-20;d+=13){const f=routeFrame(d);for(const side of [-1,1]){
  const p=f.point.clone().addScaledVector(f.right,side*(15+Math.random()*8)),h=5+Math.random()*5;
  add(forestGroup,new THREE.CylinderGeometry(.14,.22,h*.42,6),treeBark,p.x,p.y+h*.21,p.z);
  for(let tier=0;tier<3;tier++){const crown=add(forestGroup,new THREE.ConeGeometry(1.25-tier*.22,2.5,7),pine,p.x,p.y+h*.42+tier*.92,p.z);crown.rotation.z=(Math.random()-.5)*.08;}
  const bank=add(snowGroup,new THREE.SphereGeometry(2.5+Math.random()*2,7,5),snowMat,p.x,p.y-.8,p.z);bank.scale.y=.34;
  const rock=add(rockGroup,new THREE.DodecahedronGeometry(.8+Math.random()*1.3,0),rockMat,p.x,p.y+.15,p.z);rock.scale.y=.65;
 }}
-forestGroup.visible=false;snowGroup.visible=false;rockGroup.visible=true;
+forestGroup.visible=true;snowGroup.visible=false;rockGroup.visible=true;
 const roadObstacles=[];
 for(let d=48;d<routeLength-30;d+=39){
  const f=routeFrame(d),lane=(Math.floor(d/39)%3-1)*2.35;
@@ -259,15 +275,15 @@ async function connect(){try{const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KE
 function applyGarageChoices(){
  const vehicle=$('#vehicleSelect')?.value||'sedan',map=$('#mapSelect')?.value||'city';
  vehicleExtras.clear();car.scale.set(1,1,1);
- if(vehicle==='suv'){car.scale.set(1.04,1.02,1.08);maxSpeed=108;M.body.color.setHex(0x26343b);B(vehicleExtras,2.05,.2,.18,M.metal,0,.48,-2.23);}
- else if(vehicle==='van'){car.scale.set(1.08,1.04,1.13);maxSpeed=96;M.body.color.setHex(0x2a3038);B(vehicleExtras,1.72,.3,1.25,M.body,0,2.2,.12);B(vehicleExtras,1.9,.12,.18,M.metal,0,2.34,-.55);}
- else{maxSpeed=118;M.body.color.setHex(0x171c23);B(vehicleExtras,1.9,.13,.18,M.metal,0,.48,-2.22);}
+ if(vehicle==='suv'){car.scale.set(1.04,1.02,1.08);maxSpeed=138;M.body.color.setHex(0x26343b);B(vehicleExtras,2.05,.2,.18,M.metal,0,.48,-2.23);}
+ else if(vehicle==='van'){car.scale.set(1.08,1.04,1.13);maxSpeed=124;M.body.color.setHex(0x2a3038);B(vehicleExtras,1.72,.3,1.25,M.body,0,2.2,.12);B(vehicleExtras,1.9,.12,.18,M.metal,0,2.34,-.55);}
+ else{maxSpeed=148;M.body.color.setHex(0x171c23);B(vehicleExtras,1.9,.13,.18,M.metal,0,.48,-2.22);}
  forestGroup.visible=map==='forest';snowGroup.visible=map==='snow';rockGroup.visible=map!=='forest';
  if(map==='forest'){scene.background.setHex(0x07100d);scene.fog.color.setHex(0x101b16);scene.fog.density=.012;}
  else if(map==='snow'){scene.background.setHex(0x9ba8b4);scene.fog.color.setHex(0x9ba8b4);scene.fog.density=.014;M.grass.color.setHex(0x9da9b0);M.road.color.setHex(0x31363b);}
  else{scene.background.setHex(0x06090e);scene.fog.color.setHex(0x08111a);scene.fog.density=.009;M.grass.color.setHex(0x111916);M.road.color.setHex(0x20252b);}
 }
-let started=false,speed=0,mile=0,travelled=0,lateral=0,threat=23,stopped=0,elapsed=0,lastSend=0,scareWait=0,faceOn=false,finished=false,steer=0,maxSpeed=118,shutterCooldown=0,searchBeamOn=false;
+let started=false,speed=0,mile=0,travelled=0,lateral=0,threat=23,stopped=0,elapsed=0,lastSend=0,scareWait=0,faceOn=false,finished=false,steer=0,maxSpeed=148,shutterCooldown=0,searchBeamOn=false;
 let roadShock=0,lastObstacleHit=-100;
 const held={};
 
@@ -304,15 +320,15 @@ function animate(){
   if(seat===0){
    const gas=(held.KeyW||held.ArrowUp||autoDriveOn)?1:0;
    const brake=(held.KeyS||held.ArrowDown||handbrakeOn)?1:0;
-   speed=THREE.MathUtils.clamp(speed+gas*31*dt-brake*(handbrakeOn?115:54)*dt-(!gas&&!brake?9*dt:0),0,maxSpeed);if(autoDriveOn)speed=THREE.MathUtils.damp(speed,76,1.5,dt);
+   speed=THREE.MathUtils.clamp(speed+gas*46*dt-brake*(handbrakeOn?115:54)*dt-(!gas&&!brake?9*dt:0),0,maxSpeed);if(autoDriveOn)speed=THREE.MathUtils.damp(speed,94,1.8,dt);
    const steerInput=((held.KeyD||held.ArrowRight)?1:0)-((held.KeyA||held.ArrowLeft)?1:0);
-   steer=THREE.MathUtils.damp(steer,steerInput,5,dt);
-   lateral=THREE.MathUtils.clamp(lateral+steer*dt*(.35+speed*.017)*(held.Space?1.55:1),-6.1,6.1);
+   steer=THREE.MathUtils.damp(steer,steerInput,7.2,dt);
+   lateral=THREE.MathUtils.clamp(lateral+steer*dt*(.42+speed*.019)*(held.Space?1.55:1),-6.1,6.1);
    travelled=Math.min(routeLength,travelled+speed*.055*dt);
    const frame=routeFrame(travelled);
    car.position.copy(frame.point).addScaledVector(frame.right,lateral);
    car.rotation.order='YXZ';
-   car.rotation.set(frame.pitch,frame.yaw-steer*.16*(speed/100),0,'YXZ');
+   car.rotation.set(frame.pitch,frame.yaw-steer*.22*(speed/120),0,'YXZ');
    car.rotation.z=-steer*.035;
    mile=travelled;
    for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1.8;threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
