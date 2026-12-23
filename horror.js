@@ -37,7 +37,7 @@ B(car,.42,.32,.06,M.metal,.55,.92,-.92);
 // Premium cockpit details: center vents, stitched dash, gear selector and rear-view mirror.
 const ventMat=mat(0x111820,.45,.45),leatherMat=mat(0x171b20,.94,.02),displayAccent=mat(0x3e8290,.32,.2,0x174653);
 for(let v=0;v<5;v++)B(car,.09,.018,.018,ventMat,-.28+v*.14,.84,-.925);
-B(car,.34,.018,.025,stitchMat,-.18,.88,-.94);
+B(car,.34,.018,.025,M.metal,-.18,.88,-.94);
 const console=B(car,.34,.13,.5,M.dash,.53,.62,-.24);console.rotation.x=-.12;
 limb(car,[.53,.69,-.2],[.53,.86,-.31],.025,M.metal);
 add(car,new THREE.SphereGeometry(.065,16,12),leatherMat,.53,.87,-.32);
@@ -46,7 +46,7 @@ const rearMirror=B(car,.48,.07,.1,M.black,0,1.83,-1.02);rearMirror.rotation.x=-.
 B(car,.5,.018,.012,chromeMat,0,1.78,-1.02);
 for(let side of [-1,1]){
  B(car,.22,.045,.04,M.body,side*.78,1.72,-.72);
- B(car,.018,.018,.46,stitchMat,side*.78,.91,-.05);
+ B(car,.018,.018,.46,M.metal,side*.78,.91,-.05);
 }
 for(let r=0;r<2;r++)for(let c=0;c<3;c++)B(car,.07,.045,.03,(r+c)%3?M.metal:M.lamp,.43+c*.12,.95-r*.1,-.85);
 const vehicleExtras=new THREE.Group();car.add(vehicleExtras);
