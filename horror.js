@@ -101,7 +101,7 @@ function updateDashboard(){
  dashCtx.fillStyle='#f1d39b';dashCtx.font='bold 72px monospace';dashCtx.fillText(String(Math.round(speed)).padStart(3,'0'),20,119);
  dashCtx.fillStyle='#9fd8e5';dashCtx.font='24px monospace';dashCtx.fillText('MPH',205,116);
  dashCtx.fillStyle='#a9c5b4';dashCtx.font='22px monospace';dashCtx.fillText('RPM '+Math.round(850+speed*34),20,158);
- dashCtx.fillStyle=threat<12?'#ef665e':'#9fc4a5';dashCtx.fillText('THREAT '+Math.round(threat)+'%',280,158);
+ dashCtx.fillStyle=threat>24?'#ef665e':'#9fc4a5';dashCtx.fillText('THREAT '+Math.round(threat)+'%',280,158);
  dashCtx.fillStyle='#f0d39c';dashCtx.font='bold 24px monospace';dashCtx.fillText(autoDriveOn?'AUTO':'MANUAL',350,35);
  dashTexture.needsUpdate=true;
 }
@@ -350,7 +350,7 @@ $('#autoBtn').addEventListener('click',()=>{autoDriveOn=!autoDriveOn;$('#autoBtn
 bind('#quickBrakeBtn','KeyS');
 let touch=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX>innerWidth*.32)touch={x:e.clientX,y:e.clientY};});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touch){lookYaw-=(e.clientX-touch.x)*.003;lookPitch=THREE.MathUtils.clamp(lookPitch-(e.clientY-touch.y)*.002,-.65,.55);touch={x:e.clientX,y:e.clientY};setLook();}});renderer.domElement.addEventListener('pointerup',()=>touch=null);
 const speedText=$('#speedText'),mileText=$('#mileText'),arrow=$('#routeArrow'),timer=$('#timerText'),warning=$('#warning');
-function updateHud(){speedText.textContent=String(Math.round(speed)).padStart(3,'0');const roadNames=terrainDefs.map(t=>t.name);$('#telemetry').textContent='FPS '+(fpsValue||'--')+' · ONLINE '+onlineCount+'/4 · '+roadNames[Math.floor(mile/78)%roadNames.length];mileText.textContent='MILE '+Math.min(7,Math.floor(mile/100))+' / 7';timer.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');const here=routeFrame(mile),ahead=routeFrame(Math.min(routeLength,mile+45));let turn=ahead.yaw-here.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));arrow.textContent=turn>.11?'↱':turn<-.11?'↰':'↑';warning.textContent=threat<9?'CÓ THỨ GÌ ĐÓ ĐANG ÁP SÁT!':threat<16?'RADAR CẢNH BÁO':'ĐỪNG DỪNG XE';warning.classList.toggle('danger',threat<12);}
+function updateHud(){speedText.textContent=String(Math.round(speed)).padStart(3,'0');const roadNames=terrainDefs.map(t=>t.name);$('#telemetry').textContent='FPS '+(fpsValue||'--')+' · ONLINE '+onlineCount+'/4 · '+roadNames[Math.floor(mile/78)%roadNames.length];mileText.textContent='MILE '+Math.min(7,Math.floor(mile/100))+' / 7';timer.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');const here=routeFrame(mile),ahead=routeFrame(Math.min(routeLength,mile+45));let turn=ahead.yaw-here.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));arrow.textContent=turn>.11?'↱':turn<-.11?'↰':'↑';warning.textContent=threat>27?'NÓ ĐANG Ở RẤT GẦN!':threat>17?'RADAR: TÍN HIỆU ĐANG TIẾN LẠI':'ĐỪNG DỪNG XE';warning.classList.toggle('danger',threat>24);}
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
@@ -374,7 +374,7 @@ function animate(){
    for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1.8;threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
    if(Math.abs(lateral)>5.2)speed=Math.max(0,speed-35*dt);
    if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);
-   threat=THREE.MathUtils.clamp(threat+(speed<18?2.5:speed<34?.65:-1.1)*dt,4,34);
+   threat=THREE.MathUtils.clamp(34-Math.max(0,travelled-chaserDistance)*.85,0,34);
 
    monsterClock-=dt;
    if(monsterClock<=0&&threat<25){
@@ -473,14 +473,14 @@ function animate(){
     else m.group.visible=false;
    }
    blackout=Math.max(0,blackout-dt);if(blackout>0){headlights.forEach(l=>l.intensity=THREE.MathUtils.damp(l.intensity,blackout>.2?1.2:12,8,dt));if(Math.random()<.08)renderer.domElement.style.filter='contrast(1.35) saturate(.65)';}else{headlights.forEach(l=>l.intensity=THREE.MathUtils.damp(l.intensity,82,2,dt));renderer.domElement.style.filter='';}
-  if(threat<12&&!faceOn){
+  if(threat>27&&!faceOn){
    faceOn=true;staticFace.visible=true;staticFace.scale.setScalar(.9);
    setTimeout(()=>staticFace.visible=false,750);
   }
-  if(threat>=12)faceOn=false;
-  if(threat<=4.2&&scareWait<=0){
-   scareWait=5;scare();channel?.send({type:'broadcast',event:'scare',payload:{}}).catch(()=>{});
-   threat=25;speed=0;
+  if(threat<23)faceOn=false;
+  if(seat===0&&travelled-chaserDistance<2.4&&scareWait<=0){
+   scareWait=7;scare();channel?.send({type:'broadcast',event:'scare',payload:{}}).catch(()=>{});
+   chaserDistance=travelled-34;chaserStun=0;threat=5;speed=Math.min(speed,24);say('NÓ ĐÃ CHẠM SÁT XE — TĂNG TỐC!');
   }
   if(stopped>4){finished=true;scare();$('#endScreen').classList.remove('hidden');channel?.send({type:'broadcast',event:'run-end',payload:{result:'fail'}}).catch(()=>{});}
   if(mile>=routeLength-18){finished=true;$('#winScreen').classList.remove('hidden');channel?.send({type:'broadcast',event:'run-end',payload:{result:'win'}}).catch(()=>{});}
