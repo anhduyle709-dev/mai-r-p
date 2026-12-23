@@ -1,238 +1,119 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
 const SUPABASE_URL='https://wimlevyfzekncfanvyry.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_ImF4RDIz7bDL8UD9rkJ1PQ_8avzSfaH';
-const $=s=>document.querySelector(s);
-const overlay=$('#overlay'), start=$('#start'), hud=$('#hud'), hint=$('#hint'), status=$('#objective'), online=$('#onlineStatus');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x08090b); scene.fog=new THREE.FogExp2(0x090a0c,.027);
-const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,90); camera.position.set(0,1.65,7);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,.85)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
+const $=s=>document.querySelector(s), overlay=$('#overlay'), hud=$('#hud'), hint=$('#hint'), online=$('#onlineStatus');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x06090e); scene.fog=new THREE.FogExp2(0x08111a,.009);
+const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.06,500);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement); renderer.domElement.id='gameCanvas';
-let yaw=0,pitch=0;
-const controls={
- get isLocked(){return document.pointerLockElement===renderer.domElement;},
- lock(){renderer.domElement.requestPointerLock?.();},
- moveRight(distance){camera.translateX(distance);},
- moveForward(distance){camera.translateZ(-distance);}
-};
-document.addEventListener('mousemove',e=>{
- if(!controls.isLocked)return;
- yaw-=e.movementX*.0022;
- pitch-=e.movementY*.0022;
- pitch=Math.max(-1.48,Math.min(1.48,pitch));
- camera.rotation.set(pitch,yaw,0,'YXZ');
-});
-
-const hemi=new THREE.HemisphereLight(0x68717a,0x101014,.38); scene.add(hemi);
-const ambient=new THREE.AmbientLight(0x30343b,.18); scene.add(ambient);
-const flashlight=new THREE.SpotLight(0xe5e9ee,42,24,Math.PI/7,.45,1.2); flashlight.position.set(0,0,0); flashlight.target.position.set(0,0,-1); camera.add(flashlight,flashlight.target); scene.add(camera);
-const mats={
- wall:new THREE.MeshStandardMaterial({color:0x55575a,roughness:.94}),
- floor:new THREE.MeshStandardMaterial({color:0x333438,roughness:.98}),
- ceiling:new THREE.MeshStandardMaterial({color:0x292b2e,roughness:1}),
- trim:new THREE.MeshStandardMaterial({color:0x202124,roughness:.9}),
- metal:new THREE.MeshStandardMaterial({color:0x45484b,metalness:.35,roughness:.7}),
- black:new THREE.MeshStandardMaterial({color:0x030304,roughness:1}),
- white:new THREE.MeshStandardMaterial({color:0xd8dce0,emissive:0x5a6068,emissiveIntensity:.5}),
-};
-const solidBoxes=[];
-function box(x,y,z,w,h,d,mat,sh=true){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;scene.add(m);
- if(mat===mats.wall||mat===mats.trim) solidBoxes.push({x,z,hw:w/2,hd:d/2,hy:y,hh:h/2});
- return m;
+scene.add(new THREE.HemisphereLight(0x71849a,0x080a0d,.5));
+const moon=new THREE.DirectionalLight(0x8292aa,.5); moon.position.set(-20,45,10); scene.add(moon);
+const car=new THREE.Group(); scene.add(car);
+const mat=(c,r=.8,m=0,e=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e});
+const M={body:mat(0x171c23,.4,.7),dash:mat(0x0d1117),rubber:mat(0x08090b),metal:mat(0x707985,.32,.8),glass:new THREE.MeshStandardMaterial({color:0x31414e,roughness:.25,transparent:true,opacity:.25}),lamp:mat(0xe8c78e,.3,0,0x917347),red:mat(0xd64b3d,.4,0,0x65170f),seat:mat(0x242a31),road:mat(0x20252b),line:mat(0xbeb08a,.8,0,0x4e4228),grass:mat(0x111916),black:mat(0x020304),pale:mat(0x9b9692),eye:new THREE.MeshBasicMaterial({color:0xf4f5f3})};
+function add(p,g,m,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+function B(p,w,h,d,m,x,y,z){return add(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);}
+function limb(p,a,b,r,m){const A=new THREE.Vector3(...a),C=new THREE.Vector3(...b),v=C.clone().sub(A),o=add(p,new THREE.CylinderGeometry(r,r,v.length(),8),m,(A.x+C.x)/2,(A.y+C.y)/2,(A.z+C.z)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;}
+// Cockpit, dashboard, steering wheel, mirrors and four fixed seats.
+B(car,2.12,.28,4.3,M.body,0,.25,0); B(car,1.9,.1,2,M.body,0,.47,-1.05); B(car,1.95,.42,.4,M.dash,0,.78,-.86); B(car,1.8,.12,1.7,M.dash,0,1.96,.2);
+for(const x of [-.95,.95]){limb(car,[x,1.85,-.6],[x*.8,.82,-1.15],.065,M.body);limb(car,[x,1.84,.9],[x*.8,.82,1.2],.065,M.body);B(car,.12,.55,2,M.dash,x,.7,0);}
+add(car,new THREE.PlaneGeometry(1.72,.95),M.glass,0,1.38,-1.13,-.16);
+add(car,new THREE.PlaneGeometry(1.72,.8),M.glass,0,1.37,1.1,Math.PI+.16);
+for(const x of [-.62,-.22]){
+ add(car,new THREE.CylinderGeometry(.2,.2,.045,32),M.metal,x,1,-.9,Math.PI/2);
+ add(car,new THREE.CircleGeometry(.17,24),mat(0x171b20),x,1,-.872,Math.PI/2);
 }
-function floorTile(x,z,w=5,d=5){box(x,-.12,z,w,.24,d,mats.floor,false);box(x,3.15,z,w,.22,d,mats.ceiling,false);}
-function wallX(x,z,len=5){box(x,1.5,z,.2,3,len,mats.wall);}
-function wallZ(x,z,len=5){box(x,1.5,z,len,3,.2,mats.wall);}
-function lamp(x,z){box(x,3.01,z,.8,.055,.22,mats.white,false);const l=new THREE.PointLight(0xcbd1d8,1.35,8,2);l.position.set(x,2.83,z);scene.add(l);}
-let exitDoor=null;const lockMeshes=[];const lockColors=[0x2878ff,0xef3340,0x8b45dc,0xf2c230];let doorCollider=null;
-function lobby(){
- floorTile(0,7,12,10);
- wallX(-6,7,10);wallX(6,7,10);wallZ(-4.3,12,3.4);wallZ(4.3,12,3.4);wallZ(-2.1,12,.95);wallZ(2.1,12,.95);
- // South wall with a wide opening into the basement route
- wallZ(-4.25,2,3.5);wallZ(4.25,2,3.5);
- lamp(-3,7);lamp(0,7);lamp(3,7);
- const doorMat=new THREE.MeshStandardMaterial({color:0x292c30,metalness:.55,roughness:.62});
- exitDoor=box(0,1.5,12,3.15,2.95,.22,doorMat);doorCollider={x:0,z:12,hw:1.62,hd:.18,hy:1.5,hh:1.5};solidBoxes.push(doorCollider);
- lockMeshes.length=0;
- for(let i=0;i<4;i++){const x=-1.25+i*.58;const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.045,10,24),new THREE.MeshStandardMaterial({color:lockColors[i],metalness:.65,roughness:.28,emissive:lockColors[i],emissiveIntensity:.16}));ring.position.set(x,1.65,11.86);scene.add(ring);lockMeshes.push(ring);box(x,1.34,11.86,.07,.26,.06,mats.black,false);}
- box(1.45,1.5,11.84,.72,.95,.12,mats.metal);box(1.45,1.78,11.765,.48,.18,.025,mats.white,false);
- for(let row=0;row<3;row++)for(let col=0;col<3;col++)box(1.28+col*.17,1.55-row*.17,11.76,.07,.07,.025,mats.trim,false);
- box(0,3.02,11.9,3.7,.12,.3,mats.metal);
- box(-3,1.25,7,1.4,2.5,.22,mats.metal);box(3,1.25,7,1.4,2.5,.22,mats.metal);
+B(car,.42,.32,.06,M.metal,.55,.92,-.92);
+for(let r=0;r<2;r++)for(let c=0;c<3;c++)B(car,.07,.045,.03,(r+c)%3?M.metal:M.lamp,.43+c*.12,.95-r*.1,-.85);
+const wheel=new THREE.Group(); wheel.position.set(-.44,.91,-.72); wheel.rotation.x=.12; car.add(wheel);
+add(wheel,new THREE.TorusGeometry(.31,.045,10,36),M.rubber,0,0,0);
+B(wheel,.08,.39,.06,M.body,0,0,0); B(wheel,.38,.07,.06,M.body,0,0,0); add(wheel,new THREE.CircleGeometry(.1,20),M.body,0,0,.025);
+for(const z of [-.18,.78])for(const x of [-.48,.48]){B(car,.7,.22,.72,M.seat,x,.48,z);B(car,.7,.78,.2,M.seat,x,.91,z+.28);}
+for(const x of [-.72,.72]){const l=new THREE.SpotLight(0xffe7c1,82,86,Math.PI/7,.5,1.3);l.position.set(x,.8,-1.9);l.target.position.set(x*.8,-.1,-18);car.add(l,l.target);}
+const seats=[
+ {name:'TÀI XẾ',role:'Lái xe',pos:[-.48,1.31,.1]},
+ {name:'GHẾ PHỤ',role:'Dẫn đường · radar',pos:[.48,1.31,.1]},
+ {name:'SAU TÀI XẾ',role:'Quan sát cửa trái',pos:[-.48,1.28,.82]},
+ {name:'SAU GHẾ PHỤ',role:'Quan sát phía sau',pos:[.48,1.28,.82]}
+];
+const avatars=seats.map((s,i)=>{const g=new THREE.Group();g.position.set(s.pos[0],0,s.pos[2]+.12);car.add(g);const shirt=mat([0x596575,0x665047,0x4b625b,0x625a70][i]);add(g,new THREE.CapsuleGeometry(.2,.55,4,7),shirt,0,.9,0);add(g,new THREE.SphereGeometry(.16,12,10),M.pale,0,1.42,-.03);limb(g,[-.17,1.05,0],[-.3,.72,-.1],.05,shirt);limb(g,[.17,1.05,0],[.3,.72,-.1],.05,shirt);g.visible=false;return g;});
+camera.position.set(...seats[0].pos); car.add(camera);
+let lookYaw=0,lookPitch=0;
+function setLook(){camera.rotation.set(lookPitch,lookYaw,0,'YXZ');}
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;lookYaw-=e.movementX*.002;lookPitch=THREE.MathUtils.clamp(lookPitch-e.movementY*.0018,-.65,.55);setLook();});
+// Route 1610 night highway: long road, lane markers, lit industrial frontage and shelter.
+B(scene,12,.22,780,M.road,0,-.15,-370); B(scene,28,.18,780,M.grass,-20,-.28,-370); B(scene,28,.18,780,M.grass,20,-.28,-370);
+for(let i=0;i<76;i++){
+ const z=-i*10-6;
+ B(scene,.14,.025,5,M.line,-3,.0,z); B(scene,.14,.025,5,M.line,3,.0,z);
+ if(i%5===0){for(const s of [-1,1]){B(scene,.09,5.6,.09,M.metal,s*8,2.8,z);B(scene,1.3,.08,.12,M.metal,s*7.4,5.5,z);const l=new THREE.PointLight(0xe0c79c,1.3,19,2);l.position.set(s*7.1,5.25,z);scene.add(l);}}
+ if(i%8===2){for(const s of [-1,1]){const b=B(scene,5,5+(i%3)*2,6,mat(i%2?0x2a3037:0x202a32),s*14,2.5,z-3);}}
+ if(i%16===3){B(scene,.75,1.1,.12,M.dash,-6.5,.65,z);B(scene,.55,.06,.03,M.lamp,-6.5,.9,z);}
 }
-lobby();
-// Connected 11x11 DFS maze: every basement cell belongs to one continuous route.
-const N=11, CELL=5, maze=Array.from({length:N},()=>Array.from({length:N},()=>({v:false,n:[true,true,true,true]})));
-const dirs=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]];
-const stack=[[0,5]];maze[0][5].v=true;
-while(stack.length){
- const [r,c]=stack[stack.length-1];
- const opts=dirs.map(([dr,dc,wall,opp])=>[r+dr,c+dc,wall,opp]).filter(([nr,nc])=>nr>=0&&nr<N&&nc>=0&&nc<N&&!maze[nr][nc].v);
- if(!opts.length){stack.pop();continue;}
- const [nr,nc,w,o]=opts[Math.floor(Math.random()*opts.length)];
- maze[r][c].n[w]=false;maze[nr][nc].n[o]=false;maze[nr][nc].v=true;stack.push([nr,nc]);
+const safe=new THREE.Group();safe.position.set(0,0,-730);scene.add(safe);B(safe,17,.5,4,M.metal,0,4,0);B(safe,6,1.2,.2,mat(0x244033,.7,0,0x14271c),0,3.1,-.3);
+const signGlow=new THREE.PointLight(0x93c29e,2,32);signGlow.position.set(0,3,-730);scene.add(signGlow);
+// Main chaser: tall black cone-headed figure with a pale face and long jointed limbs.
+const dark=mat(0x020304,1),pale=mat(0xaaa4a1,.8);
+const runner=new THREE.Group();scene.add(runner);
+add(runner,new THREE.CapsuleGeometry(.31,.95,5,8),dark,0,1.25,0);
+const cone=add(runner,new THREE.ConeGeometry(.52,.95,7),dark,0,2.25,0);cone.rotation.z=Math.PI;
+add(runner,new THREE.SphereGeometry(.25,12,9),pale,0,2.17,.27).scale.set(.9,1.1,.3);
+for(const x of [-.11,.11])add(runner,new THREE.SphereGeometry(.045,8,8),M.eye,x,2.2,.36);
+const joints=[];
+for(const x of [-.27,.27]){
+ const a=new THREE.Group();a.position.set(x,1.75,0);runner.add(a);limb(a,[0,0,0],[x<0?-.82:.82,-.85,-.05],.07,dark);limb(a,[x<0?-.82:.82,-.85,-.05],[-1.25,-1.55,-.1],.05,dark);joints.push(a);
+ const l=new THREE.Group();l.position.set(x*.6,.82,0);runner.add(l);limb(l,[0,0,0],[x*1.1,-.8,0],.08,dark);limb(l,[x*1.1,-.8,0],[x*1.6,-1.38,-.1],.055,dark);joints.push(l);
 }
-for(const [r,c,d] of [[1,4,1],[2,7,2],[3,3,1],[4,8,2],[5,5,1],[6,2,2],[7,7,1],[8,4,2],[9,6,1]]){const [dr,dc,,opp]=dirs[d],nr=r+dr,nc=c+dc;if(nr>=0&&nr<N&&nc>=0&&nc<N){maze[r][c].n[d]=false;maze[nr][nc].n[opp]=false;}}
-const cellPos=(r,c)=>({x:(c-5)*CELL,z:-4-r*CELL});
-for(let r=0;r<N;r++)for(let c=0;c<N;c++){
- const {x,z}=cellPos(r,c);floorTile(x,z,CELL,CELL);
- // north/east/south/west edges; open edges become doorways, closed edges remain solid
- const edges=[
-  {open:maze[r][c].n[0],x,z:z-CELL/2,axis:'h'},
-  {open:maze[r][c].n[1],x:x+CELL/2,z,axis:'v'},
-  {open:maze[r][c].n[2],x,z:z+CELL/2,axis:'h'},
-  {open:maze[r][c].n[3],x:x-CELL/2,z,axis:'v'}
- ];
- for(const e of edges){
-  if(e.open)continue;
-  if(e.axis==='h')wallZ(e.x,e.z,CELL);else wallX(e.x,e.z,CELL);
- }
- // soft ceiling lights spaced through the corridors
- if((r+c)%3===0)lamp(x,z);
-}
-// The maze's entrance is connected directly to the elevator lobby.
-const entrance=cellPos(0,5);
-box(0,-.12,0,4,.24,4,mats.floor,false);box(0,3.15,0,4,.22,4,mats.ceiling,false);
-wallX(-2,0,4);wallX(2,0,4); // open toward lobby and first maze cell
-// Furniture landmarks placed in connected maze cells.
-const searchCells=[[1,2],[2,8],[4,3],[5,8],[7,2],[8,7],[9,4],[10,9],[3,5],[6,6]];
-function furniture(x,z){box(x,.48,z,1.4,.9,.65,mats.metal);box(x,.98,z,1.45,.12,.7,mats.trim);for(let y of [.35,.68])box(x,y,z-.34,1.1,.035,.035,mats.white,false);}
-function closet(x,z){box(x,.95,z,.9,1.9,.65,mats.trim);box(x-.23,.95,z-.34,.42,1.75,.05,mats.black);box(x+.23,.95,z-.34,.42,1.75,.05,mats.black);}
-searchCells.forEach(([r,c],i)=>{const p=cellPos(r,c);if(i%3===0)closet(p.x+1,p.z);else furniture(p.x-1,p.z+.7);});
-const exitLamp=new THREE.PointLight(0xd5dbe4,2.1,11);exitLamp.position.set(0,2.7,10);scene.add(exitLamp);
-const keyCells=[[1,2],[3,8],[7,2],[9,8]];
-const keyPalette=[0x2878ff,0xef3340,0x8b45dc,0xf2c230],keyLabels=['XANH DƯƠNG','ĐỎ','TÍM','VÀNG'];
-const wood=new THREE.MeshStandardMaterial({color:0x302923,roughness:.86}),woodEdge=new THREE.MeshStandardMaterial({color:0x514237,roughness:.78});
-const keyMaterials=keyPalette.map(c=>new THREE.MeshStandardMaterial({color:c,metalness:.48,roughness:.27,emissive:c,emissiveIntensity:.12}));
-const cabinets=keyCells.map(([r,c],i)=>{
- const p=cellPos(r,c),g=new THREE.Group();g.position.set(p.x+1.05,0,p.z+.55);
- const body=new THREE.Mesh(new THREE.BoxGeometry(1.42,1.35,.72),wood);body.position.y=.72;body.castShadow=true;g.add(body);
- const top=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,.78),woodEdge);top.position.y=1.43;g.add(top);
- const drawer=new THREE.Group();drawer.position.set(0,.78,-.39);g.add(drawer);
- const front=new THREE.Mesh(new THREE.BoxGeometry(1.18,.32,.09),woodEdge);drawer.add(front);
- const inset=new THREE.Mesh(new THREE.BoxGeometry(.82,.18,.025),wood);inset.position.z=-.052;drawer.add(inset);
- const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:0xaaa49b,metalness:.8,roughness:.25}));handle.position.set(0,0,-.11);drawer.add(handle);
- for(const y of [.35,1.12]){const line=new THREE.Mesh(new THREE.BoxGeometry(1.2,.035,.04),woodEdge);line.position.set(0,y,-.385);g.add(line);}
- const key=new THREE.Group(),km=keyMaterials[i];
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.055,10,24),km);ring.position.set(0,.05,0);key.add(ring);
- const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.52,.095),km);shaft.position.set(0,-.28,0);key.add(shaft);
- for(const [x,y,w] of [[.055,-.42,.2],[.035,-.52,.17]]){const tooth=new THREE.Mesh(new THREE.BoxGeometry(w,.075,.1),km);tooth.position.set(x,y,0);key.add(tooth);}
- key.position.set(0,.15,-.18);key.visible=false;drawer.add(key);scene.add(g);solidBoxes.push({x:g.position.x,z:g.position.z,hw:.72,hd:.36,hy:.7,hh:.7});
- return {g,drawer,key,opened:false,found:false,label:keyLabels[i],cell:[r,c]};
-});
-const keys=cabinets;const insertedKeys=[false,false,false,false];let insertedCount=0;
-const code=String(Math.floor(1000+Math.random()*9000));let codeRead=false,keyCount=0,codeEntered=false,doorOpen=false;
-const notePos=cellPos(10,5);const note=box(notePos.x,1.12,notePos.z,.48,.02,.34,mats.white,false);
-const monster=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x010102,roughness:1});
-function mpart(parent,w,h,d,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),dark);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
-const torso=mpart(monster,.48,1.2,.32,0,1.48,0);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.55,7,5),dark);head.scale.set(1.45,.62,.72);head.position.set(0,2.48,0);head.castShadow=true;monster.add(head);
-// Long, narrow limbs pivot at shoulders and hips for a loping walk cycle.
-function limb(x,y,len){const pivot=new THREE.Group();pivot.position.set(x,y,0);const limb=mpart(pivot,.14,len,.16,0,-len/2,0);monster.add(pivot);return pivot;}
-const armL=limb(-.38,2.02,1.55),armR=limb(.38,2.02,1.55),legL=limb(-.16,.92,1.25),legR=limb(.16,.92,1.25);
-for(const x of [-.16,.16]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));e.position.set(x,2.5,-.36);monster.add(e);}
-monster.position.set(entrance.x,0,entrance.z-22);scene.add(monster);
-let monsterPhase='patrol',monsterWalk=0,scareCooldown=0;
-const scare=document.createElement('div');scare.id='scareFlash';scare.innerHTML='<div class="scareEyes">●　●</div><div class="scareText">MONOCHROME</div>';document.body.appendChild(scare);
-function scarePlayer(){scare.classList.remove('active');void scare.offsetWidth;scare.classList.add('active');playSting();}
-let audioCtx=null,heartbeatOsc=null;
-function startAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=48;gain.gain.value=.012;osc.connect(gain).connect(audioCtx.destination);osc.start();heartbeatOsc={osc,gain};}catch(e){}}
-function playSting(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(42,t+.55);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.75);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.8);}
-function playFootstep(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=72+Math.random()*25;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.1);}
-const remote=new Map();let channel=null,playerId=crypto.randomUUID(),connected=false;
-try{
- const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- channel=sb.channel('monochrome-multiplayer',{config:{presence:{key:playerId},broadcast:{self:false}}});
- channel.on('presence',{event:'sync'},()=>{const state=channel.presenceState();for(const [id,rows] of Object.entries(state)){if(id===playerId)continue;if(!remote.has(id)){const body=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.95,4,7),new THREE.MeshStandardMaterial({color:0x85898d}));scene.add(body);remote.set(id,body);}const p=rows[0];if(p?.x!==undefined)remote.get(id).position.set(p.x,p.y-.75,p.z);}});
- channel.on('presence',{event:'leave'},({key})=>{if(remote.has(key)){scene.remove(remote.get(key));remote.delete(key);}});
- channel.subscribe(async state=>{if(state==='SUBSCRIBED'){connected=true;online.textContent='● MULTIPLAYER ĐANG HOẠT ĐỘNG';online.classList.add('is-online');await channel.track({x:camera.position.x,y:camera.position.y,z:camera.position.z});}});
-}catch(e){console.warn('Multiplayer unavailable',e);}
-const held={};addEventListener('keydown',e=>{held[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact();if(e.code==='KeyF'){flashlight.visible=!flashlight.visible;}});
+runner.position.set(0,0,22);
+// Glitch-face apparition shown briefly on the windshield, not a permanent overlay.
+const staticFace=new THREE.Group();add(staticFace,new THREE.ConeGeometry(1.08,1.55,3),dark,0,0,0,Math.PI,0,0);
+for(const x of [-.38,.38])add(staticFace,new THREE.SphereGeometry(.17,12,10),M.eye,x,.12,.38);
+for(let i=0;i<35;i++)add(staticFace,new THREE.SphereGeometry(.018+Math.random()*.02,5,5),M.eye,(Math.random()-.5)*1.8,(Math.random()-.5)*1.2,.4);
+camera.add(staticFace);staticFace.position.set(0,-.05,-2.4);staticFace.scale.setScalar(.01);staticFace.visible=false;
+const ghost=new THREE.Group();scene.add(ghost);add(ghost,new THREE.CapsuleGeometry(.2,.9,5,8),pale,0,1,0);add(ghost,new THREE.SphereGeometry(.27,12,10),pale,0,1.85,0);
+for(let i=0;i<12;i++){const h=add(ghost,new THREE.CylinderGeometry(.012,.025,1+Math.random()*.5,5),dark,(Math.random()-.5)*.45,1.5,-.1);h.rotation.z=(Math.random()-.5)*.4;}ghost.visible=false;
+// Local synthesized engine, heartbeat and scare sounds. Audio starts only after Start.
+let audio=null,engine=null,heart=null;
+function startAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=42;g.gain.value=.012;o.connect(g).connect(audio.destination);o.start();engine={o,g};const h=audio.createOscillator(),hg=audio.createGain();h.type='sine';h.frequency.value=1.2;hg.gain.value=.0001;h.connect(hg).connect(audio.destination);h.start();heart={h,hg};}catch(e){}}
+function tone(f=400,d=.15,v=.04,type='sine'){if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02);}
+function scare(){const e=$('#scareFlash');e.classList.remove('active');void e.offsetWidth;e.classList.add('active');tone(170,.65,.18,'sawtooth');setTimeout(()=>tone(60,.7,.15,'triangle'),90);}
+function say(s){hint.textContent=s;hint.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('show'),2300);}
+// Four player room: oldest join is driver, then front passenger, rear-left, rear-right.
+const id=crypto.randomUUID();let name='Người chơi',joinedAt=0,channel=null,connected=false,seat=-1,players=[],target=null;
+const seatList=$('#seatList'),role=$('#roleLabel'),actionPanel=$('#actionPanel');
+function drawSeats(){seatList.innerHTML=seats.map((s,i)=>{const p=players[i];return '<div class="seat '+(i===seat?'mine ':'')+(p?'occupied':'')+'"><b>'+(i+1)+'</b><span>'+s.name+'</span><small>'+(p?p.name:'TRỐNG')+'</small></div>';}).join('');role.textContent=seat>=0?seats[seat].role:'XE ĐÃ ĐỦ 4 NGƯỜI';actionPanel.classList.toggle('hidden',seat<=0);}
+function syncSeats(){if(!channel)return;const all=[];for(const [,a] of Object.entries(channel.presenceState()))if(a?.[0]?.id)all.push(a[0]);all.sort((a,b)=>(a.joinedAt-b.joinedAt)||String(a.id).localeCompare(String(b.id)));players=all.slice(0,4);seat=players.findIndex(p=>p.id===id);drawSeats();avatars.forEach((g,i)=>g.visible=Boolean(players[i]&&i!==seat));if(seat>=0)camera.position.set(...seats[seat].pos);if(seat<0&&all.length>4)say('Xe đã đầy 4 người.');}
+async function connect(){try{const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('last-mile-route1610-four-seat',{config:{presence:{key:id},broadcast:{self:false}}});channel.on('presence',{event:'sync'},syncSeats);channel.on('broadcast',{event:'car-state'},({payload})=>{if(seat!==0&&payload)target=payload;});channel.on('broadcast',{event:'scare'},()=>{$('#scareFlash').classList.add('active');});channel.on('broadcast',{event:'action'},({payload})=>{if(payload?.type==='horn')tone(220,.3,.07,'square');});await new Promise(resolve=>channel.subscribe(async s=>{if(s==='SUBSCRIBED'){connected=true;online.textContent='● MULTIPLAYER · 4 GHẾ';online.classList.add('is-online');await channel.track({id,name,joinedAt});syncSeats();resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')resolve();}));}catch(e){online.textContent='● CHƠI ĐƠN';console.warn(e);}}
+let started=false,speed=0,mile=0,threat=23,stopped=0,elapsed=0,lastSend=0,scareWait=0,faceOn=false,finished=false,steer=0;
+const held={};
+function enter(){if(started)return;started=true;seat=0;name=($('#playerName').value||'Người chơi').trim().slice(0,18)||'Người chơi';joinedAt=Date.now();overlay.classList.add('hidden');hud.classList.remove('hidden');startAudio();drawSeats();connect();if(!('ontouchstart'in window))renderer.domElement.requestPointerLock?.();}
+$('#start').addEventListener('click',enter);
+renderer.domElement.addEventListener('click',()=>{if(started&&!('ontouchstart'in window)&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});
+addEventListener('keydown',e=>{held[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='KeyH'){tone(220,.3,.07,'square');channel?.send({type:'broadcast',event:'action',payload:{type:'horn'}}).catch(()=>{});}});
 addEventListener('keyup',e=>held[e.code]=false);
-start.addEventListener('click',()=>{overlay.classList.add('hidden');hud.classList.remove('hidden');startAudio();if(!('ontouchstart'in window))controls.lock();});
-renderer.domElement.addEventListener('click',()=>{if(!overlay.classList.contains('hidden')===false&&!controls.isLocked&& !('ontouchstart'in window))controls.lock();});
-let touch=null;
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch={x:e.clientX,y:e.clientY};});
-renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touch){yaw-=(e.clientX-touch.x)*.004;pitch-=(e.clientY-touch.y)*.003;touch={x:e.clientX,y:e.clientY};camera.rotation.set(pitch,yaw,0,'YXZ');}});
-renderer.domElement.addEventListener('pointerup',()=>touch=null);
-function say(t){hint.textContent=t;hint.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>hint.classList.remove('show'),2500);}
-const keypadUI=document.createElement('div');keypadUI.id='keypadUI';keypadUI.innerHTML='<div class="keypad-card"><div class="keypad-kicker">ELEVATOR SECURITY</div><h2>ACCESS PANEL</h2><p>Nhập mã 4 chữ số tìm được</p><div id="keypadValue">— — — —</div><div class="keypad-grid">'+[1,2,3,4,5,6,7,8,9,'CLEAR',0,'ENTER'].map(v=>'<button data-key="'+v+'">'+v+'</button>').join('')+'</div><button id="keypadClose">ĐÓNG</button></div>';document.body.appendChild(keypadUI);
-let keypadInput='';
-function showKeypad(){keypadInput='';$('#keypadValue').textContent='— — — —';keypadUI.classList.add('visible');}
-keypadUI.addEventListener('click',e=>{const v=e.target?.dataset?.key;if(!v)return;
- if(v==='CLEAR'){keypadInput='';}
- else if(v==='ENTER'){if(keypadInput===code){codeEntered=true;doorOpen=true;exitDoor.visible=false;const ci=solidBoxes.indexOf(doorCollider);if(ci>=0)solidBoxes.splice(ci,1);keypadUI.classList.remove('visible');say('MÃ ĐÚNG — CỬA THANG MÁY ĐÃ MỞ!');status.textContent='CỬA ĐÃ MỞ · ĐI RA NGOÀI';}else{keypadInput='';say('Mã không đúng. Hãy kiểm tra tờ giấy trong tầng hầm.');}}
- else if(keypadInput.length<4&&/^\d$/.test(v))keypadInput+=v;
- $('#keypadValue').textContent=keypadInput.padEnd(4,'_').split('').join(' ');
-});
-$('#keypadClose').addEventListener('click',()=>keypadUI.classList.remove('visible'));
-
-function interact(){
- let nearest=null,dist=2.6;
- for(const k of keys){if(!k.found&&camera.position.distanceTo(k.g.position)<dist){nearest=k;dist=camera.position.distanceTo(k.g.position);}}
- if(nearest){if(!nearest.opened){nearest.opened=true;nearest.drawer.position.z=-.78;nearest.key.visible=true;say('Ngăn kéo mở ra... Có chìa khóa '+nearest.label+'!');}
- else{nearest.found=true;nearest.key.visible=false;keyCount++;say('Đã nhặt chìa khóa '+nearest.label+' ('+keyCount+'/4)');status.textContent='CHÌA KHÓA '+keyCount+'/4 · TÌM MÃ SỐ · VỀ CỬA THOÁT';}return;}
- if(camera.position.distanceTo(note.position)<2.5){codeRead=true;say('Mã số của lượt chơi: '+code);status.textContent='ĐÃ GHI NHỚ MÃ SỐ · QUAY LẠI SẢNH';return;}
- if(camera.position.distanceTo(new THREE.Vector3(0,1.5,10.8))<3){
-  const next=insertedKeys.findIndex((v,i)=>!v&&keys[i].found);
-  if(next>=0){insertedKeys[next]=true;insertedCount++;lockMeshes[next].material.emissiveIntensity=.9;lockMeshes[next].scale.setScalar(1.22);say('Đã lắp chìa khóa '+keyLabels[next]+' vào ổ cùng màu ('+insertedCount+'/4)');status.textContent='Ổ KHÓA '+insertedCount+'/4 · BÀN PHÍM MÃ SỐ';return;}
-  if(insertedCount<4){say('Cần tìm đủ 4 chìa khóa: xanh dương, đỏ, tím và vàng.');return;}
-  if(!codeRead){say('Đã mở đủ 4 ổ khóa. Còn thiếu mã số trong tầng hầm!');return;}
-  showKeypad();return;
- }
- if(camera.position.distanceTo(new THREE.Vector3(-10,1,-18))<2||camera.position.distanceTo(new THREE.Vector3(10,1,-24))<2){say('Tủ trú ẩn: đứng sát vào và nhấn E để ẩn nấp.');return;}
- say('Không có gì để tương tác. Hãy đến gần đồ vật hơn.');
-}
-const clock=new THREE.Clock();let lastSync=0,stamina=100,hidden=false;
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- const moving=held.KeyW||held.KeyA||held.KeyS||held.KeyD;
- const speed=held.ShiftLeft?4.15:2.45;
- const forward=(held.KeyW?1:0)-(held.KeyS?1:0),side=(held.KeyD?1:0)-(held.KeyA?1:0);
- if(moving){
-  const mag=Math.hypot(forward,side)||1, f=forward/mag*speed*dt, a=side/mag*speed*dt;
-  const dx=-Math.sin(yaw)*f+Math.cos(yaw)*a, dz=-Math.cos(yaw)*f-Math.sin(yaw)*a;
-  const can=(x,z)=>!solidBoxes.some(b=>Math.abs(x-b.x)<b.hw+.34&&Math.abs(z-b.z)<b.hd+.34);
-  const nx=camera.position.x+dx;if(can(nx,camera.position.z))camera.position.x=nx;
-  const nz=camera.position.z+dz;if(can(camera.position.x,nz))camera.position.z=nz;
- }
- camera.position.y=1.65;
- const playerCell=(()=>{let c=Math.round(camera.position.x/CELL+5),r=Math.round((-4-camera.position.z)/CELL);if(camera.position.z> -1.5)return [0,5];return [Math.max(0,Math.min(N-1,r)),Math.max(0,Math.min(N-1,c))];})();
- const monsterCell=(()=>{let c=Math.max(0,Math.min(N-1,Math.round(monster.position.x/CELL+5))),r=Math.max(0,Math.min(N-1,Math.round((-4-monster.position.z)/CELL)));return [r,c];})();
- const bfsNext=(from,to)=>{
-  const q=[[from[0],from[1],null]],seen=new Set([from.join(',')]);
-  for(let qi=0;qi<q.length;qi++){const [r,c,first]=q[qi];if(r===to[0]&&c===to[1])return first||[r,c];
-   for(const [dr,dc,wall] of [[-1,0,0],[0,1,1],[1,0,2],[0,-1,3]]){if(maze[r][c].n[wall])continue;const nr=r+dr,nc=c+dc,k=nr+','+nc;if(nr<0||nr>=N||nc<0||nc>=N||seen.has(k))continue;seen.add(k);q.push([nr,nc,first||[nr,nc]]);}
-  }return from;
- };
- const nextCell=bfsNext(monsterCell,playerCell),mp=cellPos(nextCell[0],nextCell[1]);
- const target=new THREE.Vector3(camera.position.x,0,camera.position.z),md=monster.position.distanceTo(target);
- const chaseRange=42;
- if(md<chaseRange){
-  monsterPhase='chase';const dest=(camera.position.z>-1.5)?{x:0,z:3.5}:((monsterCell[0]===playerCell[0]&&monsterCell[1]===playerCell[1])?{x:camera.position.x,z:camera.position.z}:mp);
-  const v=new THREE.Vector3(dest.x-monster.position.x,0,dest.z-monster.position.z);const len=v.length();
-  if(len>.22){v.normalize();monster.position.addScaledVector(v,dt*(md<7?2.7:1.65));monster.rotation.y=Math.atan2(v.x,v.z)+Math.PI;}
- }else{monsterPhase='patrol';}
- monsterWalk+=dt*(monsterPhase==='chase'?10:4);
- armL.rotation.x=Math.sin(monsterWalk)*.72;armR.rotation.x=-Math.sin(monsterWalk)*.72;
- legL.rotation.x=-Math.sin(monsterWalk)*.62;legR.rotation.x=Math.sin(monsterWalk)*.62;
- torso.position.y=1.48+Math.abs(Math.sin(monsterWalk*2))*.045;
- monster.position.y=Math.abs(Math.sin(monsterWalk*2))*.035;
- if(heartbeatOsc&&audioCtx){const vol=md < chaseRange ? 0.012+(0.045*(1-md/chaseRange)) : 0.008;heartbeatOsc.gain.gain.setTargetAtTime(vol,audioCtx.currentTime,.15);}
- if(moving&&clock.elapsedTime-(animate.lastStep||0)>.43){animate.lastStep=clock.elapsedTime;playFootstep();}
- if(md<1.45&&scareCooldown<=0){scareCooldown=4;scarePlayer();say('BẠN ĐÃ BỊ BẮT! Hãy thử lại.');camera.position.set(0,1.65,7);monster.position.set(entrance.x,0,entrance.z-22);}
- scareCooldown=Math.max(0,scareCooldown-dt);
- for(const k of keys)if(!k.found&&k.opened)k.key.rotation.y+=dt*.8;
- if(channel&&connected&&clock.elapsedTime-lastSync>.12){lastSync=clock.elapsedTime;channel.track({x:camera.position.x,y:camera.position.y,z:camera.position.z}).catch(()=>{});channel.send({type:'broadcast',event:'position',payload:{id:playerId,x:camera.position.x,y:camera.position.y,z:camera.position.z}}).catch(()=>{});}
- renderer.render(scene,camera);
-}
-if(channel)channel.on('broadcast',{event:'position'},({payload:p})=>{if(!p||p.id===playerId)return;if(!remote.has(p.id)){const body=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.95,4,7),new THREE.MeshStandardMaterial({color:0x85898d}));scene.add(body);remote.set(p.id,body);}remote.get(p.id).position.set(p.x,p.y-.75,p.z);});
-$('#touchForward')?.addEventListener('pointerdown',()=>held.KeyW=true);$('#touchForward')?.addEventListener('pointerup',()=>held.KeyW=false);
-$('#touchLeft')?.addEventListener('pointerdown',()=>held.KeyA=true);$('#touchLeft')?.addEventListener('pointerup',()=>held.KeyA=false);
-$('#touchBack')?.addEventListener('pointerdown',()=>held.KeyS=true);$('#touchBack')?.addEventListener('pointerup',()=>held.KeyS=false);
-$('#touchRight')?.addEventListener('pointerdown',()=>held.KeyD=true);$('#touchRight')?.addEventListener('pointerup',()=>held.KeyD=false);
-$('#touchUse')?.addEventListener('pointerdown',interact);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-status.textContent='TÌM 4 CHÌA KHÓA · TÌM MÃ SỐ · TRỞ LẠI THANG MÁY';animate();
+function act(t){if(t==='radar'){say('RADAR: Runner phía sau còn '+Math.round(threat)+' m');tone(720,.08,.03);}if(t==='flash'){say('Đèn cửa sổ bật!');tone(900,.07,.03);}if(t==='shutter'){say('Cửa chắn phía sau đã đóng.');tone(330,.12,.04,'square');}if(t==='horn'){tone(220,.3,.07,'square');channel?.send({type:'broadcast',event:'action',payload:{type:'horn'}}).catch(()=>{});}}
+$('#radarBtn').addEventListener('click',()=>act('radar'));$('#flashBtn').addEventListener('click',()=>act('flash'));$('#shutterBtn').addEventListener('click',()=>act('shutter'));$('#hornBtn').addEventListener('click',()=>act('horn'));
+function bind(id,code){const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();held[code]=true;e.setPointerCapture?.(v.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>e.addEventListener(t,()=>held[code]=false));}
+bind('#gasBtn','KeyW');bind('#brakeBtn','KeyS');bind('#leftBtn','KeyA');bind('#rightBtn','KeyD');$('#driftBtn').addEventListener('pointerdown',()=>held.Space=true);$('#driftBtn').addEventListener('pointerup',()=>held.Space=false);
+let touch=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX>innerWidth*.32)touch={x:e.clientX,y:e.clientY};});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touch){lookYaw-=(e.clientX-touch.x)*.003;lookPitch=THREE.MathUtils.clamp(lookPitch-(e.clientY-touch.y)*.002,-.65,.55);touch={x:e.clientX,y:e.clientY};setLook();}});renderer.domElement.addEventListener('pointerup',()=>touch=null);
+const speedText=$('#speedText'),mileText=$('#mileText'),arrow=$('#routeArrow'),timer=$('#timerText'),warning=$('#warning');
+function updateHud(){speedText.textContent=String(Math.round(speed)).padStart(3,'0');mileText.textContent='MILE '+Math.min(7,Math.floor(mile/100))+' / 7';timer.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');const turns=[1.4,2.8,4.1,5.7],ix=turns.findIndex(x=>x>mile/100);arrow.textContent=ix===0||ix===2?'↱':ix===1||ix===3?'↰':'↑';warning.textContent=threat<9?'CÓ THỨ GÌ ĐÓ ĐANG ÁP SÁT!':threat<16?'RADAR CẢNH BÁO':'ĐỪNG DỪNG XE';warning.classList.toggle('danger',threat<12);}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){elapsed+=dt;
+ if(seat===0){const gas=held.KeyW?1:0,brake=held.KeyS?1:0;speed=THREE.MathUtils.clamp(speed+gas*31*dt-brake*54*dt-(!gas&&!brake?9*dt:0),0,118);const s=(held.KeyD?1:0)-(held.KeyA?1:0);steer=THREE.MathUtils.damp(steer,s,5,dt);car.rotation.y+=steer*dt*(.34+speed*.009)*(held.Space?1.7:1);const f=new THREE.Vector3(-Math.sin(car.rotation.y),0,-Math.cos(car.rotation.y));car.position.addScaledVector(f,speed*.055*dt);mile=Math.max(mile,-car.position.z);if(Math.abs(car.position.x)>5.2)speed=Math.max(0,speed-35*dt);if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);threat=THREE.MathUtils.clamp(threat+(speed<18?2.5:speed<34?.65:-1.1)*dt,4,34);const behind=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));runner.position.copy(car.position).addScaledVector(behind,threat);runner.position.y=.1+Math.abs(Math.sin(elapsed*8))*.1;runner.lookAt(car.position.x,1,car.position.z);joints.forEach((p,i)=>p.rotation.x=Math.sin(elapsed*(speed>20?12:5)+i*Math.PI)*.7);
+  if(heart&&audio)heart.hg.gain.setTargetAtTime(threat<18?.01+(18-threat)*.003:.0001,audio.currentTime,.2);if(engine&&audio){engine.o.frequency.setTargetAtTime(38+speed*1.15,audio.currentTime,.08);engine.g.gain.setTargetAtTime(.009+speed*.00014,audio.currentTime,.1);}
+  if(elapsed-lastSend>.1&&channel&&connected){lastSend=elapsed;channel.send({type:'broadcast',event:'car-state',payload:{x:car.position.x,y:car.position.y,z:car.position.z,yaw:car.rotation.y,speed,mile,threat}}).catch(()=>{});}
+ }else if(seat>0&&target){car.position.lerp(new THREE.Vector3(target.x,target.y,target.z),Math.min(1,dt*12));car.rotation.y=THREE.MathUtils.damp(car.rotation.y,target.yaw,12,dt);speed=target.speed;mile=target.mile;threat=target.threat;const b=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));runner.position.copy(car.position).addScaledVector(b,threat);runner.lookAt(car.position.x,1,car.position.z);}
+ if(seat>=0)wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,-steer*.6,9,dt);
+ if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
+ if(threat<12&&!faceOn){faceOn=true;staticFace.visible=true;staticFace.scale.setScalar(.9);setTimeout(()=>staticFace.visible=false,750);}if(threat>=12)faceOn=false;
+ if(threat<=4.2&&scareWait<=0){scareWait=5;scare();channel?.send({type:'broadcast',event:'scare',payload:{}}).catch(()=>{});threat=25;speed=0;}
+ if(stopped>4){finished=true;scare();$('#endScreen').classList.remove('hidden');}
+ if(mile>=705){finished=true;$('#winScreen').classList.remove('hidden');}
+ scareWait=Math.max(0,scareWait-dt);updateHud();
+ }renderer.render(scene,camera);}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2));});
+$('#restartBtn').addEventListener('click',()=>location.reload());$('#retryBtn').addEventListener('click',()=>location.reload());
