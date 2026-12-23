@@ -274,18 +274,33 @@ for(let d=48;d<routeLength-30;d+=39){
 
 const safe=new THREE.Group();safe.position.copy(routeCurve.getPointAt(.985));safe.rotation.y=routeFrame(routeLength*.985).yaw;scene.add(safe);B(safe,17,.5,4,M.metal,0,4,0);B(safe,6,1.2,.2,mat(0x244033,.7,0,0x14271c),0,3.1,-.3);
 const signGlow=new THREE.PointLight(0x93c29e,2,32);signGlow.position.set(safe.position.x,safe.position.y+3,safe.position.z);scene.add(signGlow);
-// Main chaser: tall black cone-headed figure with a pale face and long jointed limbs.
-const dark=mat(0x020304,1),pale=mat(0xaaa4a1,.8);
+// Main chaser: a low, four-legged forest creature with a plated back and hooked claws.
+const dark=mat(0x050708,1),pale=mat(0xb9c0b8,.72),carapace=mat(0x11191a,.88),scar=mat(0x394448,.9);
 const runner=new THREE.Group();scene.add(runner);
-add(runner,new THREE.CapsuleGeometry(.31,.95,5,8),dark,0,1.25,0);
-const runnerHead=new THREE.Group();runnerHead.position.set(0,2.18,0);runner.add(runnerHead);
-const cone=add(runnerHead,new THREE.ConeGeometry(.52,.95,7),dark,0,.07,0);cone.rotation.z=Math.PI;
-add(runnerHead,new THREE.SphereGeometry(.25,12,9),pale,0,-.01,.27).scale.set(.9,1.1,.3);
-for(const x of [-.11,.11])add(runnerHead,new THREE.SphereGeometry(.045,8,8),M.eye,x,.02,.36);
+const torso=add(runner,new THREE.CapsuleGeometry(.43,.92,6,10),dark,0,.88,0);torso.rotation.x=Math.PI/2;
+const backPlate=add(runner,new THREE.BoxGeometry(.62,.2,1.18),carapace,0,1.12,-.02);backPlate.rotation.x=-.08;
+for(let n=0;n<5;n++){const ridge=add(runner,new THREE.ConeGeometry(.13,.42,5),scar,(n%2?-.22:.22),1.25,.42-n*.22);ridge.rotation.x=-Math.PI/2;}
+for(const x of [-.27,.27]){const shoulder=add(runner,new THREE.SphereGeometry(.29,9,7),carapace,x,.84,.48);shoulder.scale.set(1,.78,1.2);}
+const runnerHead=new THREE.Group();runnerHead.position.set(0,.88,.94);runner.add(runnerHead);
+const skull=add(runnerHead,new THREE.SphereGeometry(.34,12,9),carapace,0,.02,.12);skull.scale.set(1,.82,1.28);
+const jaw=add(runnerHead,new THREE.ConeGeometry(.22,.62,7),dark,0,-.16,.48);jaw.rotation.x=Math.PI/2;
+for(const x of [-.2,.2]){
+ const socket=add(runnerHead,new THREE.SphereGeometry(.105,8,6),dark,x,.12,.31);
+ add(runnerHead,new THREE.SphereGeometry(.055,8,6),M.eye,x,.13,.39);
+ const tusk=add(runnerHead,new THREE.ConeGeometry(.055,.25,5),pale,x*.78,-.19,.52);tusk.rotation.x=Math.PI;
+}
+const feelers=[];
+for(const x of [-.24,.24]){const feel=limb(runnerHead,[x,.12,.02],[x*1.9,.32,-.28],.035,scar);feelers.push(feel);}
 const joints=[];
-for(const x of [-.27,.27]){
- const a=new THREE.Group();a.position.set(x,1.75,0);runner.add(a);limb(a,[0,0,0],[x<0?-.82:.82,-.85,-.05],.07,dark);limb(a,[x<0?-.82:.82,-.85,-.05],[-1.25,-1.55,-.1],.05,dark);joints.push(a);
- const l=new THREE.Group();l.position.set(x*.6,.82,0);runner.add(l);limb(l,[0,0,0],[x*1.1,-.8,0],.08,dark);limb(l,[x*1.1,-.8,0],[x*1.6,-1.38,-.1],.055,dark);joints.push(l);
+for(const z of [-.48,.48])for(const x of [-.34,.34]){
+ const leg=new THREE.Group();leg.position.set(x,.78,z);runner.add(leg);
+ const upperEnd=[x<0?-.1:.1,-.34,z<0?-.12:.12];
+ limb(leg,[0,0,0],upperEnd,.105,dark);
+ const knee=new THREE.Group();knee.position.set(...upperEnd);leg.add(knee);
+ limb(knee,[0,0,0],[x<0?-.06:.06,-.34,.08],.072,carapace);
+ const foot=add(knee,new THREE.SphereGeometry(.13,8,6),dark,x<0?-.06:.06,-.34,.12);foot.scale.set(1,.55,1.35);
+ for(let c=-1;c<=1;c++){const claw=add(knee,new THREE.ConeGeometry(.035,.2,5),pale,(x<0?-.06:.06)+c*.075,-.37,.23);claw.rotation.x=Math.PI/2;}
+ leg.userData.knee=knee;joints.push(leg);
 }
 runner.position.set(0,0,22);
 let monsterState='chase',monsterTimer=0,monsterClock=7,monsterSide=1;let chaserDistance=-24,chaserLane=0,chaserSpeed=8.6,chaserStun=0,chaserStride=0;
@@ -411,9 +426,9 @@ function animate(){
    runner.rotation.set(chaserFrame.pitch, chaserFrame.yaw+Math.PI,0,'YXZ');
    const behind=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
    if(monsterState==='roof'&&monsterTimer>0){
-    const off=new THREE.Vector3(monsterSide*.38,2.25,-.2).applyQuaternion(car.quaternion);
+    const off=new THREE.Vector3(monsterSide*.38,2.02,-.2).applyQuaternion(car.quaternion);
     runner.position.copy(car.position).add(off);
-    runner.rotation.set(-.48,car.rotation.y,monsterSide*.14,'YXZ');
+    runner.rotation.set(-.18,car.rotation.y,monsterSide*.14,'YXZ');
    }else if(monsterState==='window'&&monsterTimer>0){
     const off=new THREE.Vector3(monsterSide*1.05,.2,-.1).applyQuaternion(car.quaternion);
     runner.position.copy(car.position).add(off);
@@ -423,14 +438,20 @@ function animate(){
     runnerHead.rotation.z=THREE.MathUtils.damp(runnerHead.rotation.z,Math.sin(elapsed*1.8)*.12,3,dt);
    }
    if(monsterTimer>0)monsterTimer-=dt;else monsterState='chase';
-   chaserStride+=dt*(chaserStun>0?1.5:5.5+chaserSpeed*.45);
+   const roofCrawl=monsterState==='roof'&&monsterTimer>0;
+   chaserStride+=dt*(chaserStun>0?1.5:roofCrawl?11:5.5+chaserSpeed*.45);
    joints.forEach((p,i)=>{
-    const rate=monsterState==='roof'?15:(chaserStun>0?2.2:7.5+chaserSpeed*.42);
-    p.rotation.x=Math.sin(chaserStride*rate+i*Math.PI)* (chaserStun>0?.16:.72);
-    p.rotation.z=monsterState==='window'?Math.sin(elapsed*9+i)*.32:Math.sin(chaserStride*rate+i)*.12;
+    const phase=chaserStride* (roofCrawl?1.65:1.0)+(i===0||i===3?0:Math.PI);
+    p.rotation.x=Math.sin(phase)*(chaserStun>0?.08:roofCrawl?.82:.58);
+    p.rotation.z=Math.cos(phase)* (roofCrawl?.16:.09);
+    if(p.userData.knee)p.userData.knee.rotation.x=.28+Math.max(0,Math.sin(phase+1))*(roofCrawl?.72:.42);
    });
-   runnerHead.rotation.x=chaserStun>0?-.42:Math.sin(elapsed*2.7)*.09;
-   runner.scale.y=chaserStun>0?.88:1+Math.abs(Math.sin(chaserStride*5))*.035;
+   runnerHead.rotation.x=chaserStun>0?-.3:Math.sin(elapsed*(roofCrawl?8:2.7))*(roofCrawl?.18:.09);
+   runnerHead.rotation.y=Math.sin(elapsed*3.1)*.12;
+   torso.rotation.z=Math.sin(chaserStride*2)*.035;
+   backPlate.rotation.z=Math.sin(chaserStride*2)*.035;
+   feelers.forEach((f,i)=>{f.rotation.x=Math.sin(elapsed*7+i*2)*.18;});
+   runner.scale.y=chaserStun>0?.94:1+Math.abs(Math.sin(chaserStride*4))*.025;
    if(heart&&audio)heart.hg.gain.setTargetAtTime(threat<18?.01+(18-threat)*.003:.0001,audio.currentTime,.2);
    if(engine&&audio){
     engine.o.frequency.setTargetAtTime(38+speed*1.15,audio.currentTime,.08);
