@@ -303,7 +303,7 @@ for(const z of [-.48,.48])for(const x of [-.34,.34]){
  leg.userData.knee=knee;joints.push(leg);
 }
 runner.position.set(0,0,22);
-let monsterState='chase',monsterTimer=0,monsterClock=7,monsterSide=1;let chaserDistance=-24,chaserLane=0,chaserSpeed=8.6,chaserStun=0,chaserStride=0;
+let monsterState='chase',monsterTimer=0,monsterDuration=0,monsterClock=7,monsterSide=1;let chaserDistance=-24,chaserLane=0,chaserSpeed=8.6,chaserStun=0,chaserStride=0;
 // Glitch-face apparition shown briefly on the windshield, not a permanent overlay.
 const staticFace=new THREE.Group();add(staticFace,new THREE.ConeGeometry(1.08,1.55,3),dark,0,0,0,Math.PI,0,0);
 for(const x of [-.38,.38])add(staticFace,new THREE.SphereGeometry(.17,12,10),M.eye,x,.12,.38);
@@ -322,7 +322,8 @@ let blackout=0,monsterEvent='';
 let audio=null,engine=null,heart=null;
 function startAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=42;g.gain.value=.012;o.connect(g).connect(audio.destination);o.start();engine={o,g};const h=audio.createOscillator(),hg=audio.createGain();h.type='sine';h.frequency.value=1.2;hg.gain.value=.0001;h.connect(hg).connect(audio.destination);h.start();heart={h,hg};}catch(e){}}
 function tone(f=400,d=.15,v=.04,type='sine'){if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02);}
-function scare(){const e=$('#scareFlash');e.classList.remove('active');void e.offsetWidth;e.classList.add('active');tone(170,.65,.18,'sawtooth');setTimeout(()=>tone(60,.7,.15,'triangle'),90);}
+function repelMonster(kind){if(seat!==0||travelled-chaserDistance>30)return;if(kind==='flash'&&['roof','windshield','window','door'].includes(monsterState)){chaserStun=Math.max(chaserStun,2.2);chaserDistance=Math.max(-24,chaserDistance-2.8);monsterState='retreat';monsterTimer=1.15;monsterDuration=1.15;say('ÁNH ĐÈN KHIẾN THỰC THỂ LÙI LẠI!');tone(150,.28,.06,'triangle');}else if(kind==='horn'&&Math.random()<.72){chaserStun=Math.max(chaserStun,2.8);chaserDistance=Math.max(-24,chaserDistance-4.2);monsterState='retreat';monsterTimer=1.5;monsterDuration=1.5;say('TIẾNG CÒI ĐÁNH LẠC HƯỚNG THỰC THỂ!');tone(125,.34,.055,'sawtooth');}}
+ function scare(){const e=$('#scareFlash');e.classList.remove('active');void e.offsetWidth;e.classList.add('active');tone(170,.65,.18,'sawtooth');setTimeout(()=>tone(60,.7,.15,'triangle'),90);}
 function say(s){hint.textContent=s;hint.classList.add('show');const banner=$('#eventBanner');if(banner){banner.textContent=s.toUpperCase();banner.classList.add('active');clearTimeout(say.b);say.b=setTimeout(()=>banner.classList.remove('active'),2400);}clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('show'),2300);}
 // Four player room: oldest join is driver, then front passenger, rear-left, rear-right.
 const id=crypto.randomUUID();let name='Người chơi',joinedAt=0,channel=null,connected=false,seat=-1,players=[],target=null;
@@ -330,7 +331,7 @@ const seatList=$('#seatList'),role=$('#roleLabel'),actionPanel=$('#actionPanel')
 function drawSeats(){seatList.innerHTML=seats.map((s,i)=>{const p=players[i];return '<div class="seat '+(i===seat?'mine ':'')+(p?'occupied':'')+'"><b>'+(i+1)+'</b><span>'+s.name+'</span><small>'+(p?p.name:'TRỐNG')+'</small></div>';}).join('');role.textContent=seat>=0?seats[seat].role:'XE ĐÃ ĐỦ 4 NGƯỜI';actionPanel.classList.toggle('hidden',seat<=0);}
 function syncSeats(){if(!channel)return;const all=[];for(const [,a] of Object.entries(channel.presenceState()))if(a?.[0]?.id)all.push(a[0]);all.sort((a,b)=>(a.joinedAt-b.joinedAt)||String(a.id).localeCompare(String(b.id)));onlineCount=all.length;players=all.slice(0,4);seat=players.findIndex(p=>p.id===id);drawSeats();avatars.forEach((g,i)=>g.visible=Boolean(players[i]&&i!==seat));if(seat>=0)viewRig.position.set(...seats[seat].pos);if(seat<0&&all.length>4)say('Xe đã đầy 4 người.');}
 async function connect(){try{const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('last-mile-route1610-four-seat',{config:{presence:{key:id},broadcast:{self:false}}});channel.on('presence',{event:'sync'},syncSeats);channel.on('broadcast',{event:'car-state'},({payload})=>{if(seat!==0&&payload)target=payload;});channel.on('broadcast',{event:'scare'},()=>{$('#scareFlash').classList.add('active');});
- channel.on('broadcast',{event:'run-end'},({payload})=>{finished=true;if(payload?.result==='win')$('#winScreen').classList.remove('hidden');else{$('#endScreen').classList.remove('hidden');scare();}});channel.on('broadcast',{event:'action'},({payload})=>{if(payload?.type==='horn')tone(220,.3,.07,'square');if(payload?.type==='flash'){searchBeamOn=!!payload.on;searchBeam.intensity=searchBeamOn?36:0;}if(payload?.type==='shutter'&&seat===0){threat=Math.max(4,threat-7);say('CỬA CHẮN ĐÃ ĐẨY THỰC THỂ LÙI LẠI!');}if(payload?.type==='shoot'&&seat===0)handleShoot(payload.seat);});await new Promise(resolve=>channel.subscribe(async s=>{if(s==='SUBSCRIBED'){connected=true;online.textContent='● MULTIPLAYER · 4 GHẾ';online.classList.add('is-online');await channel.track({id,name,joinedAt});syncSeats();resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')resolve();}));}catch(e){online.textContent='● CHƠI ĐƠN';console.warn(e);}}
+ channel.on('broadcast',{event:'run-end'},({payload})=>{finished=true;if(payload?.result==='win')$('#winScreen').classList.remove('hidden');else{$('#endScreen').classList.remove('hidden');scare();}});channel.on('broadcast',{event:'action'},({payload})=>{if(payload?.type==='horn'){tone(220,.3,.07,'square');if(seat===0)repelMonster('horn');}if(payload?.type==='flash'){searchBeamOn=!!payload.on;searchBeam.intensity=searchBeamOn?36:0;if(seat===0&&searchBeamOn)repelMonster('flash');}if(payload?.type==='shutter'&&seat===0){threat=Math.max(4,threat-7);say('CỬA CHẮN ĐÃ ĐẨY THỰC THỂ LÙI LẠI!');}if(payload?.type==='shoot'&&seat===0)handleShoot(payload.seat);});await new Promise(resolve=>channel.subscribe(async s=>{if(s==='SUBSCRIBED'){connected=true;online.textContent='● MULTIPLAYER · 4 GHẾ';online.classList.add('is-online');await channel.track({id,name,joinedAt});syncSeats();resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')resolve();}));}catch(e){online.textContent='● CHƠI ĐƠN';console.warn(e);}}
 
 function applyGarageChoices(){
  const vehicle=$('#vehicleSelect')?.value||'sedan',map=$('#mapSelect')?.value||'city';
@@ -362,7 +363,7 @@ addEventListener('keydown',e=>{held[e.code]=true;if(['Space','ArrowUp','ArrowDow
 addEventListener('keyup',e=>held[e.code]=false);
 function canShoot(){if(!started||seat<0)return false;if(monsterState==='roof')return true;if(monsterState==='window')return seat===(monsterSide<0?0:1);return false;}
 function handleShoot(shooterSeat){if(seat!==0||shootCooldown>0)return;if(monsterState==='roof'){if(shooterSeat<0||shooterSeat>3)return;}else if(monsterState==='window'){if(shooterSeat!==(monsterSide<0?0:1))return;}else return;shootCooldown=1.15;monsterState='chase';monsterTimer=0;monsterClock=8;threat=Math.max(4,threat-9);runner.position.copy(car.position).add(new THREE.Vector3(0,1.1,1.8).applyQuaternion(car.quaternion));tone(760,.12,.07,'square');setTimeout(()=>tone(420,.16,.045,'triangle'),70);say('TRÚNG! THỰC THỂ BỊ HẤT KHỎI XE!');channel?.send({type:'broadcast',event:'action',payload:{type:'shoot-hit'}}).catch(()=>{});}
-function act(t){if(t==='shoot'){if(!canShoot()){say('CHƯA THẤY QUÁI Ở NÓC HOẶC CỬA SỔ!');return;}if(seat===0)handleShoot(seat);else channel?.send({type:'broadcast',event:'action',payload:{type:'shoot',seat}}).catch(()=>{});return;}if(t==='radar'){say('RADAR: Runner còn '+Math.round(threat)+' m phía sau');tone(720,.08,.03);}if(t==='flash'){searchBeamOn=!searchBeamOn;searchBeam.intensity=searchBeamOn?36:0;say(searchBeamOn?'Đèn tìm kiếm bật':'Đèn tìm kiếm tắt');channel?.send({type:'broadcast',event:'action',payload:{type:'flash',on:searchBeamOn}}).catch(()=>{});tone(900,.07,.03);}if(t==='shutter'){if(shutterCooldown>0){say('Cửa chắn đang hồi '+Math.ceil(shutterCooldown)+' giây');return;}shutterCooldown=9;say('Đã đóng cửa chắn phía sau!');channel?.send({type:'broadcast',event:'action',payload:{type:'shutter'}}).catch(()=>{});tone(330,.22,.05,'square');}if(t==='horn'){tone(220,.3,.07,'square');channel?.send({type:'broadcast',event:'action',payload:{type:'horn'}}).catch(()=>{});}}
+function act(t){if(t==='shoot'){if(!canShoot()){say('CHƯA THẤY QUÁI Ở NÓC HOẶC CỬA SỔ!');return;}if(seat===0)handleShoot(seat);else channel?.send({type:'broadcast',event:'action',payload:{type:'shoot',seat}}).catch(()=>{});return;}if(t==='radar'){say('RADAR: Runner còn '+Math.round(threat)+' m phía sau');tone(720,.08,.03);}if(t==='flash'){searchBeamOn=!searchBeamOn;searchBeam.intensity=searchBeamOn?36:0;say(searchBeamOn?'Đèn tìm kiếm bật':'Đèn tìm kiếm tắt');if(searchBeamOn&&seat===0)repelMonster('flash');channel?.send({type:'broadcast',event:'action',payload:{type:'flash',on:searchBeamOn}}).catch(()=>{});tone(900,.07,.03);}if(t==='shutter'){if(shutterCooldown>0){say('Cửa chắn đang hồi '+Math.ceil(shutterCooldown)+' giây');return;}shutterCooldown=9;say('Đã đóng cửa chắn phía sau!');channel?.send({type:'broadcast',event:'action',payload:{type:'shutter'}}).catch(()=>{});tone(330,.22,.05,'square');}if(t==='horn'){tone(220,.3,.07,'square');if(seat===0)repelMonster('horn');channel?.send({type:'broadcast',event:'action',payload:{type:'horn'}}).catch(()=>{});}}
 $('#radarBtn').addEventListener('click',()=>act('radar'));$('#flashBtn').addEventListener('click',()=>act('flash'));$('#shutterBtn').addEventListener('click',()=>act('shutter'));$('#hornBtn').addEventListener('click',()=>act('horn'));$('#shootBtn').addEventListener('click',()=>act('shoot'));
 function bind(id,code){const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();held[code]=true;e.setPointerCapture?.(v.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>e.addEventListener(t,()=>held[code]=false));}
 let handbrakeOn=false,autoDriveOn=false;
@@ -400,8 +401,9 @@ function animate(){
 
    monsterClock-=dt;
    if(monsterClock<=0&&threat<25){
-    monsterState=['roof','window','chase'][Math.floor(Math.random()*3)];
-    monsterTimer=monsterState==='roof'?3.8:(monsterState==='window'?2.4:3.2);
+    monsterState=['roof','windshield','window','door','chase'][Math.floor(Math.random()*5)];
+    monsterDuration=monsterState==='roof'?4.5:monsterState==='windshield'?3.2:monsterState==='window'?2.6:monsterState==='door'?3.1:3.2;
+    monsterTimer=monsterDuration;
     monsterClock=10+Math.random()*5;
     monsterSide=Math.random()>.5?1:-1;
    }
@@ -426,19 +428,28 @@ function animate(){
    runner.rotation.set(chaserFrame.pitch, chaserFrame.yaw+Math.PI,0,'YXZ');
    const behind=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
    if(monsterState==='roof'&&monsterTimer>0){
-    const off=new THREE.Vector3(monsterSide*.38,2.02,-.2).applyQuaternion(car.quaternion);
+    const u=THREE.MathUtils.clamp(1-monsterTimer/Math.max(.01,monsterDuration),0,1);
+    const off=new THREE.Vector3(THREE.MathUtils.lerp(monsterSide*.52,monsterSide*.12,u),2.02,THREE.MathUtils.lerp(.62,-1.02,u)).applyQuaternion(car.quaternion);
     runner.position.copy(car.position).add(off);
-    runner.rotation.set(-.18,car.rotation.y,monsterSide*.14,'YXZ');
-   }else if(monsterState==='window'&&monsterTimer>0){
-    const off=new THREE.Vector3(monsterSide*1.05,.2,-.1).applyQuaternion(car.quaternion);
+    runner.rotation.set(-.18,car.rotation.y,monsterSide*.1+Math.sin(u*Math.PI)*.08,'YXZ');
+   }else if(monsterState==='windshield'&&monsterTimer>0){
+    const off=new THREE.Vector3(Math.sin(elapsed*2.4)*.22,1.46,-1.38).applyQuaternion(car.quaternion);
+    runner.position.copy(car.position).add(off);
+    runner.rotation.set(.08,car.rotation.y,Math.sin(elapsed*3)*.06,'YXZ');
+   }else if((monsterState==='window'||monsterState==='door')&&monsterTimer>0){
+    const off=new THREE.Vector3(monsterSide*1.05,.48,monsterState==='door'?.72:-.1).applyQuaternion(car.quaternion);
     runner.position.copy(car.position).add(off);
     runner.lookAt(camera.getWorldPosition(new THREE.Vector3()));
+   }else if(monsterState==='retreat'&&monsterTimer>0){
+    const off=new THREE.Vector3(monsterSide*.9,.55,1.15).applyQuaternion(car.quaternion);
+    runner.position.copy(car.position).add(off);
+    runner.rotation.set(0,car.rotation.y+Math.PI,0,'YXZ');
    }else{
     monsterState='chase';
     runnerHead.rotation.z=THREE.MathUtils.damp(runnerHead.rotation.z,Math.sin(elapsed*1.8)*.12,3,dt);
    }
    if(monsterTimer>0)monsterTimer-=dt;else monsterState='chase';
-   const roofCrawl=monsterState==='roof'&&monsterTimer>0;
+   const roofCrawl=(monsterState==='roof'||monsterState==='windshield'||monsterState==='door')&&monsterTimer>0;
    chaserStride+=dt*(chaserStun>0?1.5:roofCrawl?11:5.5+chaserSpeed*.45);
    joints.forEach((p,i)=>{
     const phase=chaserStride* (roofCrawl?1.65:1.0)+(i===0||i===3?0:Math.PI);
