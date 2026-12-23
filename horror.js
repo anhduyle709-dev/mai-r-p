@@ -170,6 +170,7 @@ const routeCurve=new THREE.CatmullRomCurve3([
  new THREE.Vector3(38,16,-609),new THREE.Vector3(42,28,-650),new THREE.Vector3(3,1,-691),
  new THREE.Vector3(-25,-6,-730),new THREE.Vector3(0,0,-775)
 ],false,'centripetal');
+const roadSurfaces=[M.road,mat(0x34302a,.96),mat(0x17252b,.22,.35),mat(0x292b30,.82),mat(0x9aa5ad,.88)];
 const routeLength=routeCurve.getLength();
 function routeFrame(distance){
  const u=THREE.MathUtils.clamp(distance/routeLength,0,1),point=routeCurve.getPointAt(u),t=routeCurve.getTangentAt(u);
@@ -179,7 +180,7 @@ function routeFrame(distance){
 }
 for(let d=0;d<routeLength;d+=4){
  const len=Math.min(4,routeLength-d),f=routeFrame(d+len*.5),p=routeFrame(d).point.clone().add(routeFrame(d+len).point).multiplyScalar(.5);
- const roadTile=B(scene,12,.22,len+.25,M.road,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
+ const surface=roadSurfaces[Math.floor((d+len*.5)/125)%roadSurfaces.length];const roadTile=B(scene,12,.22,len+.25,surface,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
  for(const side of [-1,1]){const shoulderPos=p.clone().addScaledVector(f.right,side*10.5);const shoulder=B(scene,9,.3,len+.3,M.grass,shoulderPos.x,p.y-.32,shoulderPos.z);shoulder.rotation.set(f.pitch,f.yaw,0,'YXZ');}
  for(const side of [-1,1]){
   const edge=p.clone().addScaledVector(f.right,side*5.65),stripe=B(scene,.13,.035,len+.12,M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');
