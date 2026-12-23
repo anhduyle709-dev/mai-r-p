@@ -188,6 +188,7 @@ const terrainDefs=[
  {name:'VÙNG TRŨNG',surface:mat(0x101d22,.8),rock:0x28363a,tree:0x111d1c,height:-8}
 ];
 const roadSurfaces=[M.road,mat(0x34302a,.96),mat(0x17252b,.22,.35),mat(0x292b30,.82),mat(0x9aa5ad,.88),mat(0x202a26,.9)];
+const roadSnowMat=mat(0xb9c4ca,.9);
 const routeLength=routeCurve.getLength();
 function routeFrame(distance){
  const u=THREE.MathUtils.clamp(distance/routeLength,0,1),point=routeCurve.getPointAt(u),t=routeCurve.getTangentAt(u);
@@ -199,11 +200,11 @@ for(let d=0;d<routeLength;d+=4){
  const len=Math.min(4,routeLength-d),f=routeFrame(d+len*.5),p=routeFrame(d).point.clone().add(routeFrame(d+len).point).multiplyScalar(.5);
  const roadType=Math.floor((d+len*.5)/125)%6;
  const surface=roadSurfaces[roadType],roadTile=B(scene,9.6,.22,len+.25,surface,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
- const shoulderMaterial=roadType===4?snowMat:roadType===5?mat(0x29251d,.98):M.grass;
+ const shoulderMaterial=roadType===4?roadSnowMat:roadType===5?mat(0x29251d,.98):M.grass;
  for(const side of [-1,1]){const shoulderPos=p.clone().addScaledVector(f.right,side*6.65);const shoulder=B(scene,4.2,.3,len+.3,shoulderMaterial,shoulderPos.x,p.y-.32,shoulderPos.z);shoulder.rotation.set(f.pitch,f.yaw,0,'YXZ');}
  for(const side of [-1,1]){
   const edge=p.clone().addScaledVector(f.right,side*4.48);
-  if(roadType===0||roadType===2||roadType===3||roadType===4){const stripe=B(scene,.13,.035,len+.12,roadType===4?snowMat:M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
+  if(roadType===0||roadType===2||roadType===3||roadType===4){const stripe=B(scene,.13,.035,len+.12,roadType===4?roadSnowMat:M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
   if(Math.floor(d/4)%4===0){const post=edge.clone().addScaledVector(f.right,side*1.7);B(scene,.12,1.05,.12,M.metal,post.x,p.y+.5,post.z);}
  }
  if((roadType===0||roadType===2||roadType===3)&&Math.floor(d/4)%5===0){const mid=p.clone(),stripe=B(scene,roadType===3?.2:.12,.025,roadType===3?3.2:2.2,M.line,mid.x,p.y-.02,mid.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
