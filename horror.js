@@ -119,7 +119,7 @@ for(const z of [-.18,.78])for(const x of [-.48,.48]){
  back.rotation.x=-.06;
  B(car,.58,.045,.12,cabinTrim,x,.91,z+.18);
 }
-for(const x of [-.72,.72]){const l=new THREE.SpotLight(0xffe7c1,82,86,Math.PI/7,.5,1.3);l.position.set(x,.8,-1.9);l.target.position.set(x*.8,-.1,-18);car.add(l,l.target);}
+const headlights=[];for(const x of [-.72,.72]){const l=new THREE.SpotLight(0xffe7c1,82,86,Math.PI/7,.5,1.3);l.position.set(x,.8,-1.9);l.target.position.set(x*.8,-.1,-18);car.add(l,l.target);headlights.push(l);}
 const seats=[
  {name:'TÀI XẾ',role:'Lái xe',pos:[-.48,1.31,.1]},
  {name:'GHẾ PHỤ',role:'Dẫn đường · radar',pos:[.48,1.31,.1]},
@@ -271,7 +271,7 @@ let audio=null,engine=null,heart=null;
 function startAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=42;g.gain.value=.012;o.connect(g).connect(audio.destination);o.start();engine={o,g};const h=audio.createOscillator(),hg=audio.createGain();h.type='sine';h.frequency.value=1.2;hg.gain.value=.0001;h.connect(hg).connect(audio.destination);h.start();heart={h,hg};}catch(e){}}
 function tone(f=400,d=.15,v=.04,type='sine'){if(!audio)return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02);}
 function scare(){const e=$('#scareFlash');e.classList.remove('active');void e.offsetWidth;e.classList.add('active');tone(170,.65,.18,'sawtooth');setTimeout(()=>tone(60,.7,.15,'triangle'),90);}
-function say(s){hint.textContent=s;hint.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('show'),2300);}
+function say(s){hint.textContent=s;hint.classList.add('show');const banner=$('#eventBanner');if(banner){banner.textContent=s.toUpperCase();banner.classList.add('active');clearTimeout(say.b);say.b=setTimeout(()=>banner.classList.remove('active'),2400);}clearTimeout(say.t);say.t=setTimeout(()=>hint.classList.remove('show'),2300);}
 // Four player room: oldest join is driver, then front passenger, rear-left, rear-right.
 const id=crypto.randomUUID();let name='Người chơi',joinedAt=0,channel=null,connected=false,seat=-1,players=[],target=null;
 const seatList=$('#seatList'),role=$('#roleLabel'),actionPanel=$('#actionPanel');
@@ -419,7 +419,7 @@ function animate(){
   if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
    // Ambient entities have independent, readable attack patterns and lightweight procedural motion.
    for(const m of extraMonsters){m.next-=dt;if(m.timer<=0&&m.next<=0&&seat===0&&started){m.timer=m.kind==='watcher'?4.8:m.kind==='crawler'?3.2:4.2;m.next=(m.kind==='watcher'?23:m.kind==='crawler'?29:35)+Math.random()*12;monsterEvent=m.kind; if(m.kind==='wraith'){blackout=2.6;say('BÓNG MẤT ĐIỆN! GIỮ TAY LÁI!');tone(72,.8,.12,'sawtooth');}else{say(m.kind==='watcher'?'CÓ THỨ ĐANG NHÌN TỪ RỪNG!':'CẨN THẬN! CÓ THỨ BÒ TRÊN ĐƯỜNG!');tone(m.kind==='watcher'?190:115,.45,.09,'triangle');}}
-    if(m.timer>0){m.timer-=dt;m.group.visible=true;const side=m.kind==='watcher'?(Math.sin(elapsed*1.7)>0?1:-1):0;const forward=m.kind==='crawler'?8: m.kind==='wraith'?15:24;m.group.position.set(car.position.x+side* (m.kind==='watcher'?10:2),car.position.y+(m.kind==='wraith'?1.8:0)+Math.sin(elapsed*4)*.08,car.position.z-forward);m.group.rotation.y=m.kind==='watcher'?car.rotation.y+Math.PI*.7:m.kind==='crawler'?car.rotation.y:Math.sin(elapsed*2)*.18;if(m.kind==='crawler'){m.group.position.x=car.position.x+Math.sin(elapsed*2)*2.2;m.group.position.z=car.position.z-8+Math.cos(elapsed*2)*3;}if(m.kind==='watcher'){m.group.scale.setScalar(1+Math.sin(elapsed*7)*.025);}if(m.kind==='wraith'){m.group.material&& (m.group.material.opacity=.2+Math.sin(elapsed*18)*.12);}}
+    if(m.timer>0){m.timer-=dt;m.group.visible=true;const side=m.kind==='watcher'?(Math.sin(elapsed*1.7)>0?1:-1):0;const forward=m.kind==='crawler'?8: m.kind==='wraith'?15:24;m.group.position.set(car.position.x+side* (m.kind==='watcher'?10:2),car.position.y+(m.kind==='wraith'?1.8:0)+Math.sin(elapsed*4)*.08,car.position.z-forward);m.group.rotation.y=m.kind==='watcher'?car.rotation.y+Math.PI*.7:m.kind==='crawler'?car.rotation.y:Math.sin(elapsed*2)*.18;if(m.kind==='crawler'){m.group.position.x=car.position.x+Math.sin(elapsed*2)*2.2;m.group.position.z=car.position.z-8+Math.cos(elapsed*2)*3;}if(m.kind==='watcher'){m.group.scale.setScalar(1+Math.sin(elapsed*7)*.025);}if(m.kind==='wraith'){m.group.scale.setScalar(1+Math.sin(elapsed*5)*.06);m.group.children[0].material.opacity=.18+Math.sin(elapsed*18)*.1;}}
     else m.group.visible=false;
    }
    blackout=Math.max(0,blackout-dt);if(blackout>0){headlights.intensity=THREE.MathUtils.damp(headlights.intensity,blackout>.2?0.2:2.4,8,dt);if(Math.random()<.08)renderer.domElement.style.filter='contrast(1.35) saturate(.65)';}else{headlights.intensity=THREE.MathUtils.damp(headlights.intensity,5.5,2,dt);renderer.domElement.style.filter='';}
