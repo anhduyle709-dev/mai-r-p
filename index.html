@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>LAST MILE — 4 Player Night Drive</title><meta name="theme-color" content="#080b10">
-<link rel="stylesheet" href="./style.css?v=20261223-upgrade3"><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="stylesheet" href="./style.css?v=20261223-cockpit4"><link rel="icon" type="image/svg+xml" href="./favicon.svg">
 </head><body>
 <div id="rotateNotice" class="rotate-notice"><div class="rotate-icon">▱ ↻</div><strong>HÃY XOAY ĐIỆN THOẠI NGANG</strong><span>LAST MILE chỉ chơi ở chế độ màn hình ngang.</span></div>
 <div id="overlay" class="screen"><section class="panel hero">
@@ -27,10 +27,15 @@
 <div class="speed-panel"><small>VELOCITY</small><div><strong id="speedText">000</strong><span>MPH</span></div><small>KEEP MOVING</small></div><button id="hornBtn" class="horn-btn">HORN</button>
 </div>
 <div id="mobileDriveControls"><div class="steer-buttons"><button id="leftBtn">◀</button><button id="rightBtn">▶</button></div><div class="pedal-buttons"><button id="gasBtn">GAS</button><button id="brakeBtn">BRAKE</button><button id="driftBtn">DRIFT</button></div></div>
+<div id="cockpitControls" aria-label="Điều khiển trong xe">
+ <button id="handbrakeBtn" class="cockpit-control">✋<span>PHANH TAY</span></button>
+ <button id="autoBtn" class="cockpit-control"><span class="auto-symbol">A</span><span>TỰ ĐỘNG</span></button>
+ <button id="quickBrakeBtn" class="cockpit-control brake-control">▮<span>PHANH</span></button>
+</div>
 <div id="scareFlash"><div class="scare-eyes">●　●</div><div class="scare-mouth">◡</div><div class="scare-label">SIGNAL LOST</div></div>
 <div id="endScreen" class="end-screen hidden"><section><div class="end-kicker">ROUTE 1610</div><h2>SIGNAL LOST</h2><p>Chiếc xe đã dừng quá lâu.</p><button id="restartBtn">THỬ LẠI</button></section></div>
 <div id="winScreen" class="end-screen hidden"><section><div class="end-kicker">ROUTE 1610</div><h2>SAFE HAVEN</h2><p>Cả đội đã đến nơi trú ẩn.</p><button id="retryBtn">CHƠI LẠI</button></section></div>
 <div id="hint"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module" src="./horror.js?v=20261223-upgrade3"></script>
+<script type="module" src="./horror.js?v=20261223-cockpit4"></script>
 </body></html>
