@@ -197,13 +197,17 @@ function routeFrame(distance){
 }
 for(let d=0;d<routeLength;d+=4){
  const len=Math.min(4,routeLength-d),f=routeFrame(d+len*.5),p=routeFrame(d).point.clone().add(routeFrame(d+len).point).multiplyScalar(.5);
- const surface=roadSurfaces[Math.floor((d+len*.5)/78)%roadSurfaces.length];const roadTile=B(scene,9.6,.22,len+.25,surface,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
- for(const side of [-1,1]){const shoulderPos=p.clone().addScaledVector(f.right,side*6.65);const shoulder=B(scene,4.2,.3,len+.3,M.grass,shoulderPos.x,p.y-.32,shoulderPos.z);shoulder.rotation.set(f.pitch,f.yaw,0,'YXZ');}
+ const roadType=Math.floor((d+len*.5)/125)%6;
+ const surface=roadSurfaces[roadType],roadTile=B(scene,9.6,.22,len+.25,surface,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
+ const shoulderMaterial=roadType===4?snowMat:roadType===5?mat(0x29251d,.98):M.grass;
+ for(const side of [-1,1]){const shoulderPos=p.clone().addScaledVector(f.right,side*6.65);const shoulder=B(scene,4.2,.3,len+.3,shoulderMaterial,shoulderPos.x,p.y-.32,shoulderPos.z);shoulder.rotation.set(f.pitch,f.yaw,0,'YXZ');}
  for(const side of [-1,1]){
-  const edge=p.clone().addScaledVector(f.right,side*4.48),stripe=B(scene,.13,.035,len+.12,M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');
+  const edge=p.clone().addScaledVector(f.right,side*4.48);
+  if(roadType===0||roadType===2||roadType===3||roadType===4){const stripe=B(scene,.13,.035,len+.12,roadType===4?snowMat:M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
   if(Math.floor(d/4)%4===0){const post=edge.clone().addScaledVector(f.right,side*1.7);B(scene,.12,1.05,.12,M.metal,post.x,p.y+.5,post.z);}
  }
- if(Math.floor(d/4)%5===0){const mid=p.clone(),stripe=B(scene,.12,.025,2.2,M.line,mid.x,p.y-.02,mid.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
+ if((roadType===0||roadType===2||roadType===3)&&Math.floor(d/4)%5===0){const mid=p.clone(),stripe=B(scene,roadType===3?.2:.12,.025,roadType===3?3.2:2.2,M.line,mid.x,p.y-.02,mid.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
+ if((roadType===1||roadType===5)&&Math.floor(d/4)%7===0){const side=Math.random()>.5?1:-1,q=p.clone().addScaledVector(f.right,side*4.1);const patch=B(scene,.35,.025,1.1,roadType===1?mat(0x51483a,.98):mat(0x171711,.98),q.x,p.y-.025,q.z);patch.rotation.set(f.pitch,f.yaw+Math.random()*.25,0,'YXZ');}
  if(Math.floor(d/4)%13===0){
   for(const side of [-1,1]){
    const q=p.clone().addScaledVector(f.right,side*6.25);
