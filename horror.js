@@ -3,10 +3,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SUPABASE_URL='https://wimlevyfzekncfanvyry.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_ImF4RDIz7bDL8UD9rkJ1PQ_8avzSfaH';
 const $=s=>document.querySelector(s), overlay=$('#overlay'), hud=$('#hud'), hint=$('#hint'), online=$('#onlineStatus');
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x06090e); scene.fog=new THREE.FogExp2(0x08111a,.009);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x06090e); scene.fog=new THREE.FogExp2(0x08111a,.008);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.06,500);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.18;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.24;
 document.body.prepend(renderer.domElement); renderer.domElement.id='gameCanvas';
 
 const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
@@ -197,16 +197,16 @@ function routeFrame(distance){
 }
 for(let d=0;d<routeLength;d+=4){
  const len=Math.min(4,routeLength-d),f=routeFrame(d+len*.5),p=routeFrame(d).point.clone().add(routeFrame(d+len).point).multiplyScalar(.5);
- const surface=roadSurfaces[Math.floor((d+len*.5)/78)%roadSurfaces.length];const roadTile=B(scene,12,.22,len+.25,surface,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
- for(const side of [-1,1]){const shoulderPos=p.clone().addScaledVector(f.right,side*10.5);const shoulder=B(scene,9,.3,len+.3,M.grass,shoulderPos.x,p.y-.32,shoulderPos.z);shoulder.rotation.set(f.pitch,f.yaw,0,'YXZ');}
+ const surface=roadSurfaces[Math.floor((d+len*.5)/78)%roadSurfaces.length];const roadTile=B(scene,9.6,.22,len+.25,surface,p.x,p.y-.15,p.z);roadTile.rotation.set(f.pitch,f.yaw,0,'YXZ');
+ for(const side of [-1,1]){const shoulderPos=p.clone().addScaledVector(f.right,side*6.65);const shoulder=B(scene,4.2,.3,len+.3,M.grass,shoulderPos.x,p.y-.32,shoulderPos.z);shoulder.rotation.set(f.pitch,f.yaw,0,'YXZ');}
  for(const side of [-1,1]){
-  const edge=p.clone().addScaledVector(f.right,side*5.65),stripe=B(scene,.13,.035,len+.12,M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');
+  const edge=p.clone().addScaledVector(f.right,side*4.48),stripe=B(scene,.13,.035,len+.12,M.line,edge.x,p.y-.025,edge.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');
   if(Math.floor(d/4)%4===0){const post=edge.clone().addScaledVector(f.right,side*1.7);B(scene,.12,1.05,.12,M.metal,post.x,p.y+.5,post.z);}
  }
  if(Math.floor(d/4)%5===0){const mid=p.clone(),stripe=B(scene,.12,.025,2.2,M.line,mid.x,p.y-.02,mid.z);stripe.rotation.set(f.pitch,f.yaw,0,'YXZ');}
  if(Math.floor(d/4)%13===0){
   for(const side of [-1,1]){
-   const q=p.clone().addScaledVector(f.right,side*8.6);
+   const q=p.clone().addScaledVector(f.right,side*6.25);
    B(scene,.13,5.2,.13,M.metal,q.x,q.y+2.6,q.z);
    B(scene,1.55,.09,.14,M.metal,q.x-side*.65,q.y+5.15,q.z);
    B(scene,.42,.12,.32,M.lamp,q.x-side*1.27,q.y+5.03,q.z);
@@ -215,14 +215,14 @@ for(let d=0;d<routeLength;d+=4){
  }
  if(Math.floor(d/4)%16===4){
   for(const side of [-1,1]){
-   const q=p.clone().addScaledVector(f.right,side*(15+Math.random()*4));
-   const h=5+Math.random()*8,w=5+Math.random()*5;
+   const q=p.clone().addScaledVector(f.right,side*(8.2+Math.random()*3.2));
+   const h=6+Math.random()*10,w=5.5+Math.random()*5;
    B(scene,w,h,7,mat(Math.random()>.5?0x283039:0x343238),q.x,q.y+h/2-.2,q.z);
    for(let wy=1.5;wy<h-1;wy+=2)for(let wx=-w/2+1;wx<w/2;wx+=2)if(Math.random()>.42)B(scene,.38,.55,.035,M.lamp,q.x+wx,q.y+wy,q.z-3.53);
   }
  }
  if(Math.floor(d/4)%25===3){
-  const side=Math.floor(d/100)%2?1:-1,q=p.clone().addScaledVector(f.right,side*8.1);
+  const side=Math.floor(d/100)%2?1:-1,q=p.clone().addScaledVector(f.right,side*5.8);
   B(scene,.12,3.3,.12,M.metal,q.x,q.y+1.65,q.z);
   const board=B(scene,1.65,.75,.12,M.dash,q.x,q.y+3.2,q.z);board.rotation.y=f.yaw;
   const arrow=B(scene,.06,.42,.04,M.lamp,q.x,q.y+3.2,q.z-.08);arrow.rotation.z=-.55;
@@ -232,7 +232,7 @@ for(let d=0;d<routeLength;d+=4){
 const forestGroup=new THREE.Group(),snowGroup=new THREE.Group(),rockGroup=new THREE.Group(),terrainGroup=new THREE.Group();scene.add(forestGroup,snowGroup,rockGroup,terrainGroup);
 const treeBark=mat(0x251d18),pine=mat(0x17231f),snowMat=mat(0xb9c4ca,.9),rockMat=mat(0x303238);
 for(let d=12;d<routeLength-20;d+=13){const f=routeFrame(d);for(const side of [-1,1]){
- const p=f.point.clone().addScaledVector(f.right,side*(15+Math.random()*8)),h=5+Math.random()*5;
+ const p=f.point.clone().addScaledVector(f.right,side*(8.5+Math.random()*5.5)),h=5+Math.random()*5;
  add(forestGroup,new THREE.CylinderGeometry(.14,.22,h*.42,6),treeBark,p.x,p.y+h*.21,p.z);
  for(let tier=0;tier<3;tier++){const crown=add(forestGroup,new THREE.ConeGeometry(1.25-tier*.22,2.5,7),pine,p.x,p.y+h*.42+tier*.92,p.z);crown.rotation.z=(Math.random()-.5)*.08;}
  const bank=add(snowGroup,new THREE.SphereGeometry(2.5+Math.random()*2,7,5),snowMat,p.x,p.y-.8,p.z);bank.scale.y=.34;
@@ -242,7 +242,7 @@ for(let d=12;d<routeLength-20;d+=13){const f=routeFrame(d);for(const side of [-1
 for(let d=0;d<routeLength-25;d+=24){
  const section=Math.floor(d/78)%terrainDefs.length,def=terrainDefs[section],f=routeFrame(d+12);
  for(const side of [-1,1]){
-  const spread=side*(19+Math.random()*15),p=f.point.clone().addScaledVector(f.right,spread);
+  const spread=side*(11+Math.random()*12),p=f.point.clone().addScaledVector(f.right,spread);
   const h=def.height*(.72+Math.random()*.55),w=9+Math.random()*10;
   if(section===0||section===2){
    const peak=add(terrainGroup,new THREE.ConeGeometry(w,h,7),mat(def.rock,.98),p.x,p.y+h*.42,p.z);peak.rotation.z=(Math.random()-.5)*.16;
@@ -258,9 +258,31 @@ for(let d=0;d<routeLength-25;d+=24){
  }
 }
 forestGroup.visible=true;snowGroup.visible=false;rockGroup.visible=true;terrainGroup.visible=true;
+const curbMat=mat(0x55585a,.88),railMat=mat(0x303a40,.62,.48),waterMat=new THREE.MeshStandardMaterial({color:0x174454,roughness:.18,metalness:.42,transparent:true,opacity:.9});
+for(let d=0;d<routeLength-12;d+=8){const f=routeFrame(d);for(const side of [-1,1]){
+ const curb=f.point.clone().addScaledVector(f.right,side*5.05),kerb=B(scene,.28,.24,8.2,curbMat,curb.x,curb.y-.02,curb.z);kerb.rotation.set(f.pitch,f.yaw,0,'YXZ');
+ if(Math.floor(d/8)%3===0){const rail=f.point.clone().addScaledVector(f.right,side*6.1),bar=B(scene,.12,.72,8.2,railMat,rail.x,rail.y+.52,rail.z);bar.rotation.set(f.pitch,f.yaw,0,'YXZ');for(const z of [-3.4,3.4]){const post=rail.clone().addScaledVector(f.tangent,z);B(scene,.16,1,.16,railMat,post.x,post.y+.5,post.z);}}
+}}
+for(const fraction of [.34,.73]){
+ const dist=routeLength*fraction,f=routeFrame(dist),center=f.point.clone(),waterCenter=center.clone().add(new THREE.Vector3(0,-3.3,0));
+ const water=new THREE.Mesh(new THREE.BoxGeometry(48,.28,30),waterMat);water.position.copy(waterCenter);water.rotation.y=f.yaw;scene.add(water);
+ for(const side of [-1,1]){const bank=center.clone().addScaledVector(f.right,side*23),embank=B(scene,5,2,31,rockMat,bank.x,bank.y-2.5,bank.z);embank.rotation.y=f.yaw;for(let pier=-1;pier<=1;pier++){const pp=center.clone().addScaledVector(f.tangent,pier*9);B(scene,1.2,3.6,1.2,rockMat,pp.x+side*5.3,pp.y-1.6,pp.z);}}
+ const deck=B(scene,10.2,.55,31,mat(0x41464a,.8,.25),center.x,center.y+.12,center.z);deck.rotation.y=f.yaw;
+ for(const side of [-1,1]){const rail=center.clone().addScaledVector(f.right,side*5),beam=B(scene,.22,1.05,31,railMat,rail.x,rail.y+.78,rail.z);beam.rotation.y=f.yaw;for(let z=-13;z<=13;z+=4){const pp=rail.clone().addScaledVector(f.tangent,z);B(scene,.24,1.25,.24,railMat,pp.x,pp.y+.72,pp.z);}}
+ for(let n=0;n<12;n++){const p=center.clone().addScaledVector(f.right,(Math.random()-.5)*42).addScaledVector(f.tangent,(Math.random()-.5)*25),ripple=B(scene,.3,.025,1.2,mat(0x6b9aa4,.24,.35),p.x,p.y-3.12,p.z);ripple.rotation.y=Math.random()*Math.PI;}
+}
+for(let d=32;d<routeLength-30;d+=56){const f=routeFrame(d);for(const side of [-1,1]){
+ const p=f.point.clone().addScaledVector(f.right,side*(8.4+Math.random()*2.2)),h=8+Math.random()*8,w=5+Math.random()*3;
+ B(scene,w,h,6,mat([0x353a42,0x414044,0x343d3b][Math.floor(Math.random()*3)],.92),p.x,p.y+h/2-.3,p.z);
+ const front=p.clone().addScaledVector(f.right,-side*3.04);
+ for(let y=2;y<h-1;y+=2.3)for(let x=-w/2+.9;x<w/2;x+=1.6){const win=B(scene,.82,1.05,.055,Math.random()>.42?M.lamp:mat(0x26343a,.35,.15),p.x+x,p.y+y,p.z-side*3.04);win.rotation.y=f.yaw;}
+ const awning=B(scene,w*.72,.22,.9,mat(0x5a3930,.75),front.x,front.y+1.25,front.z);awning.rotation.y=f.yaw;
+ const sign=B(scene,w*.65,.13,.09,M.lamp,front.x,front.y+2.15,front.z-side*.08);sign.rotation.y=f.yaw;
+}}
+
 const roadObstacles=[];
 for(let d=48;d<routeLength-30;d+=39){
- const f=routeFrame(d),lane=(Math.floor(d/39)%3-1)*2.35;
+ const f=routeFrame(d),lane=(Math.floor(d/39)%3-1)*1.75;
  const p=f.point.clone().addScaledVector(f.right,lane);
  const group=new THREE.Group();group.position.copy(p);group.rotation.y=f.yaw;scene.add(group);
  if(Math.floor(d/39)%2===0){
