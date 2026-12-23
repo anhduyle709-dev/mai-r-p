@@ -8,6 +8,14 @@ const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.06,500);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement); renderer.domElement.id='gameCanvas';
+
+const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
+const envCtx=envCanvas.getContext('2d');
+const envGradient=envCtx.createLinearGradient(0,0,0,256);
+envGradient.addColorStop(0,'#8f9eab');envGradient.addColorStop(.42,'#34404b');envGradient.addColorStop(1,'#080b10');
+envCtx.fillStyle=envGradient;envCtx.fillRect(0,0,512,256);
+for(let i=0;i<18;i++){envCtx.fillStyle=i%3?'rgba(204,174,127,.16)':'rgba(185,210,224,.14)';envCtx.fillRect((i*73)%512,80+(i%5)*18,18+(i%4)*8,2);}
+const envTexture=new THREE.CanvasTexture(envCanvas);envTexture.mapping=THREE.EquirectangularReflectionMapping;envTexture.colorSpace=THREE.SRGBColorSpace;scene.environment=envTexture;
 scene.add(new THREE.HemisphereLight(0x71849a,0x080a0d,.5));
 const moon=new THREE.DirectionalLight(0x8292aa,.5); moon.position.set(-20,45,10); scene.add(moon);
 const car=new THREE.Group();car.rotation.order='YXZ';scene.add(car);
@@ -156,7 +164,8 @@ const id=crypto.randomUUID();let name='Người chơi',joinedAt=0,channel=null,c
 const seatList=$('#seatList'),role=$('#roleLabel'),actionPanel=$('#actionPanel');
 function drawSeats(){seatList.innerHTML=seats.map((s,i)=>{const p=players[i];return '<div class="seat '+(i===seat?'mine ':'')+(p?'occupied':'')+'"><b>'+(i+1)+'</b><span>'+s.name+'</span><small>'+(p?p.name:'TRỐNG')+'</small></div>';}).join('');role.textContent=seat>=0?seats[seat].role:'XE ĐÃ ĐỦ 4 NGƯỜI';actionPanel.classList.toggle('hidden',seat<=0);}
 function syncSeats(){if(!channel)return;const all=[];for(const [,a] of Object.entries(channel.presenceState()))if(a?.[0]?.id)all.push(a[0]);all.sort((a,b)=>(a.joinedAt-b.joinedAt)||String(a.id).localeCompare(String(b.id)));players=all.slice(0,4);seat=players.findIndex(p=>p.id===id);drawSeats();avatars.forEach((g,i)=>g.visible=Boolean(players[i]&&i!==seat));if(seat>=0)viewRig.position.set(...seats[seat].pos);if(seat<0&&all.length>4)say('Xe đã đầy 4 người.');}
-async function connect(){try{const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('last-mile-route1610-four-seat',{config:{presence:{key:id},broadcast:{self:false}}});channel.on('presence',{event:'sync'},syncSeats);channel.on('broadcast',{event:'car-state'},({payload})=>{if(seat!==0&&payload)target=payload;});channel.on('broadcast',{event:'scare'},()=>{$('#scareFlash').classList.add('active');});channel.on('broadcast',{event:'action'},({payload})=>{if(payload?.type==='horn')tone(220,.3,.07,'square');if(payload?.type==='flash'){searchBeamOn=!!payload.on;searchBeam.intensity=searchBeamOn?36:0;}if(payload?.type==='shutter'&&seat===0){threat=Math.max(4,threat-7);say('CỬA CHẮN ĐÃ ĐẨY THỰC THỂ LÙI LẠI!');}});await new Promise(resolve=>channel.subscribe(async s=>{if(s==='SUBSCRIBED'){connected=true;online.textContent='● MULTIPLAYER · 4 GHẾ';online.classList.add('is-online');await channel.track({id,name,joinedAt});syncSeats();resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')resolve();}));}catch(e){online.textContent='● CHƠI ĐƠN';console.warn(e);}}
+async function connect(){try{const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('last-mile-route1610-four-seat',{config:{presence:{key:id},broadcast:{self:false}}});channel.on('presence',{event:'sync'},syncSeats);channel.on('broadcast',{event:'car-state'},({payload})=>{if(seat!==0&&payload)target=payload;});channel.on('broadcast',{event:'scare'},()=>{$('#scareFlash').classList.add('active');});
+ channel.on('broadcast',{event:'run-end'},({payload})=>{finished=true;if(payload?.result==='win')$('#winScreen').classList.remove('hidden');else{$('#endScreen').classList.remove('hidden');scare();}});channel.on('broadcast',{event:'action'},({payload})=>{if(payload?.type==='horn')tone(220,.3,.07,'square');if(payload?.type==='flash'){searchBeamOn=!!payload.on;searchBeam.intensity=searchBeamOn?36:0;}if(payload?.type==='shutter'&&seat===0){threat=Math.max(4,threat-7);say('CỬA CHẮN ĐÃ ĐẨY THỰC THỂ LÙI LẠI!');}});await new Promise(resolve=>channel.subscribe(async s=>{if(s==='SUBSCRIBED'){connected=true;online.textContent='● MULTIPLAYER · 4 GHẾ';online.classList.add('is-online');await channel.track({id,name,joinedAt});syncSeats();resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')resolve();}));}catch(e){online.textContent='● CHƠI ĐƠN';console.warn(e);}}
 
 function applyGarageChoices(){
  const vehicle=$('#vehicleSelect')?.value||'sedan',map=$('#mapSelect')?.value||'city';
@@ -282,8 +291,8 @@ function animate(){
    scareWait=5;scare();channel?.send({type:'broadcast',event:'scare',payload:{}}).catch(()=>{});
    threat=25;speed=0;
   }
-  if(stopped>4){finished=true;scare();$('#endScreen').classList.remove('hidden');}
-  if(mile>=routeLength-18){finished=true;$('#winScreen').classList.remove('hidden');}
+  if(stopped>4){finished=true;scare();$('#endScreen').classList.remove('hidden');channel?.send({type:'broadcast',event:'run-end',payload:{result:'fail'}}).catch(()=>{});}
+  if(mile>=routeLength-18){finished=true;$('#winScreen').classList.remove('hidden');channel?.send({type:'broadcast',event:'run-end',payload:{result:'win'}}).catch(()=>{});}
   scareWait=Math.max(0,scareWait-dt);
   updateHud();
  }
