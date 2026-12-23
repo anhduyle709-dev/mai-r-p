@@ -351,3 +351,6 @@ function animate(){
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2));});
 $('#restartBtn').addEventListener('click',()=>location.reload());$('#retryBtn').addEventListener('click',()=>location.reload());
+
+// Start the render/update loop; without this the canvas stays blank.
+animate();
