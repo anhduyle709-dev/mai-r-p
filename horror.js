@@ -43,7 +43,7 @@ limb(car,[.53,.69,-.2],[.53,.86,-.31],.025,M.metal);
 add(car,new THREE.SphereGeometry(.065,16,12),leatherMat,.53,.87,-.32);
 B(car,.3,.12,.035,displayAccent,.52,.76,-.53);
 const rearMirror=B(car,.48,.07,.1,M.black,0,1.83,-1.02);rearMirror.rotation.x=-.12;
-B(car,.5,.018,.012,chromeMat,0,1.78,-1.02);
+B(car,.5,.018,.012,M.metal,0,1.78,-1.02);
 for(let side of [-1,1]){
  B(car,.22,.045,.04,M.body,side*.78,1.72,-.72);
  B(car,.018,.018,.46,M.metal,side*.78,.91,-.05);
