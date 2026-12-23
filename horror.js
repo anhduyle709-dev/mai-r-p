@@ -411,8 +411,8 @@ function animate(){
  roadShock=THREE.MathUtils.damp(roadShock,0,8.5,dt);const cruiseShake=(.0012+speed/118*.0035)*(1+bump*.28);const impactShake=roadShock*.19;const shake=cruiseShake+impactShake;
  viewRig.position.set(
   activeSeat.pos[0]+Math.sin(elapsed*15)*shake*.35,
-  activeSeat.pos[1]+Math.sin(elapsed*12)*shake+bump*shake*.55,
-  activeSeat.pos[2]
+  activeSeat.pos[1]+.03+Math.sin(elapsed*12)*shake+bump*shake*.55,
+  activeSeat.pos[2]-.12
  );
  viewRig.rotation.set(
   Math.sin(elapsed*9)*cruiseShake*.22+Math.sin(elapsed*31)*impactShake*.12,
