@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), overlay=$('#overlay'), hud=$('#hud'), hint
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x06090e); scene.fog=new THREE.FogExp2(0x08111a,.009);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.06,500);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2)); renderer.setSize(innerWidth,innerHeight); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.18;
 document.body.prepend(renderer.domElement); renderer.domElement.id='gameCanvas';
 
 const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
