@@ -20,7 +20,7 @@ scene.add(new THREE.HemisphereLight(0x71849a,0x080a0d,.5));
 const moon=new THREE.DirectionalLight(0x8292aa,.5); moon.position.set(-20,45,10); scene.add(moon);
 const car=new THREE.Group();car.rotation.order='YXZ';scene.add(car);
 const mat=(c,r=.8,m=0,e=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e});
-const M={body:mat(0x171c23,.4,.7),dash:mat(0x0d1117),rubber:mat(0x08090b),metal:mat(0x707985,.32,.8),glass:new THREE.MeshPhysicalMaterial({color:0x536b7a,roughness:.12,metalness:.28,transparent:true,opacity:.32,clearcoat:1,clearcoatRoughness:.08,reflectivity:.75}),lamp:mat(0xe8c78e,.3,0,0x917347),red:mat(0xd64b3d,.4,0,0x65170f),seat:mat(0x242a31),road:mat(0x20252b),line:mat(0xbeb08a,.8,0,0x4e4228),grass:mat(0x111916),black:mat(0x020304),pale:mat(0x9b9692),eye:new THREE.MeshBasicMaterial({color:0xf4f5f3})};
+const M={body:mat(0x171c23,.4,.7),dash:mat(0x252a31,.48,.25),rubber:mat(0x08090b),metal:mat(0x707985,.32,.8),glass:new THREE.MeshPhysicalMaterial({color:0x536b7a,roughness:.12,metalness:.28,transparent:true,opacity:.32,clearcoat:1,clearcoatRoughness:.08,reflectivity:.75}),lamp:mat(0xe8c78e,.3,0,0x917347),red:mat(0xd64b3d,.4,0,0x65170f),seat:mat(0x242a31),road:mat(0x20252b),line:mat(0xbeb08a,.8,0,0x4e4228),grass:mat(0x111916),black:mat(0x020304),pale:mat(0x9b9692),eye:new THREE.MeshBasicMaterial({color:0xf4f5f3})};
 function add(p,g,m,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
 function B(p,w,h,d,m,x,y,z){return add(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);}
 function limb(p,a,b,r,m){const A=new THREE.Vector3(...a),C=new THREE.Vector3(...b),v=C.clone().sub(A),o=add(p,new THREE.CylinderGeometry(r,r,v.length(),8),m,(A.x+C.x)/2,(A.y+C.y)/2,(A.z+C.z)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;}
@@ -39,7 +39,13 @@ const vehicleExtras=new THREE.Group();car.add(vehicleExtras);
 const wheel=new THREE.Group(); wheel.position.set(-.44,.91,-.72); wheel.rotation.x=.12; car.add(wheel);
 add(wheel,new THREE.TorusGeometry(.31,.045,10,36),M.rubber,0,0,0);
 B(wheel,.08,.39,.06,M.body,0,0,0); 
-const cabinGlow=new THREE.PointLight(0xaec4d7,1.25,6,2);cabinGlow.position.set(0,1.85,.2);car.add(cabinGlow);
+const cabinGlow=new THREE.PointLight(0xd9e8ff,5.2,10,1.45);cabinGlow.position.set(0,1.72,.05);car.add(cabinGlow);
+const cabinFill=new THREE.PointLight(0xffd7a1,2.6,7,1.7);cabinFill.position.set(0,1.28,-.72);car.add(cabinFill);
+const cabinRearFill=new THREE.PointLight(0xb9d7ff,1.8,6,1.8);cabinRearFill.position.set(0,1.48,1.18);car.add(cabinRearFill);
+const dashGlowMat=mat(0x9bc5d7,.3,.15,0x426b7e);
+const gaugeGlowMat=new THREE.MeshBasicMaterial({color:0xffd6a0});
+for(let i=0;i<4;i++){const gauge=add(car,new THREE.CircleGeometry(.105,24),dashGlowMat,-.62+i*.34,1.02,-.865,0,0,0);gauge.material.side=THREE.DoubleSide;const needle=B(car,.012,.13,.012,gaugeGlowMat,-.62+i*.34,1.02,-.84);needle.rotation.z=(i%2?.25:-.28);}
+
 const dashDisplay=mat(0x26404b,.28,.2,0x173b4d);
 for(let i=0;i<3;i++){B(car,.34,.2,.025,dashDisplay,-.25+i*.38,.97,-.91);B(car,.025,.035,.018,M.lamp,-.34+i*.38,.99,-.89);}
 B(car,.34,.06,.05,M.metal,.45,.59,-.8);B(car,.12,.26,.12,M.metal,.45,.43,-.8);
@@ -130,6 +136,20 @@ for(let d=22;d<routeLength-35;d+=22){const f=routeFrame(d);for(const side of [-1
  const rock=add(rockGroup,new THREE.DodecahedronGeometry(.8+Math.random()*1.3,0),rockMat,p.x,p.y+.15,p.z);rock.scale.y=.65;
 }}
 forestGroup.visible=false;snowGroup.visible=false;rockGroup.visible=true;
+const roadObstacles=[];
+for(let d=48;d<routeLength-30;d+=39){
+ const f=routeFrame(d),lane=(Math.floor(d/39)%3-1)*2.35;
+ const p=f.point.clone().addScaledVector(f.right,lane);
+ const group=new THREE.Group();group.position.copy(p);group.rotation.y=f.yaw;scene.add(group);
+ if(Math.floor(d/39)%2===0){
+  B(group,1.65,.72,.9,mat(0x4a4037,.9),0,.38,0);
+  B(group,1.7,.12,.95,mat(0x9b7950,.85),0,.78,0);
+ }else{
+  const rock=add(group,new THREE.DodecahedronGeometry(.78,1),rockMat,0,.55,0);rock.scale.set(1.15,.8,1.05);
+ }
+ roadObstacles.push({distance:d,lane,hit:false});
+}
+
 const safe=new THREE.Group();safe.position.copy(routeCurve.getPointAt(.985));safe.rotation.y=routeFrame(routeLength*.985).yaw;scene.add(safe);B(safe,17,.5,4,M.metal,0,4,0);B(safe,6,1.2,.2,mat(0x244033,.7,0,0x14271c),0,3.1,-.3);
 const signGlow=new THREE.PointLight(0x93c29e,2,32);signGlow.position.set(safe.position.x,safe.position.y+3,safe.position.z);scene.add(signGlow);
 // Main chaser: tall black cone-headed figure with a pale face and long jointed limbs.
@@ -179,6 +199,7 @@ function applyGarageChoices(){
  else{scene.background.setHex(0x06090e);scene.fog.color.setHex(0x08111a);scene.fog.density=.009;M.grass.color.setHex(0x111916);M.road.color.setHex(0x20252b);}
 }
 let started=false,speed=0,mile=0,travelled=0,lateral=0,threat=23,stopped=0,elapsed=0,lastSend=0,scareWait=0,faceOn=false,finished=false,steer=0,maxSpeed=118,shutterCooldown=0,searchBeamOn=false;
+let roadShock=0,lastObstacleHit=-100;
 const held={};
 
 async function requestLandscape(){
@@ -197,7 +218,11 @@ addEventListener('keyup',e=>held[e.code]=false);
 function act(t){if(t==='radar'){say('RADAR: Runner còn '+Math.round(threat)+' m phía sau');tone(720,.08,.03);}if(t==='flash'){searchBeamOn=!searchBeamOn;searchBeam.intensity=searchBeamOn?36:0;say(searchBeamOn?'Đèn tìm kiếm bật':'Đèn tìm kiếm tắt');channel?.send({type:'broadcast',event:'action',payload:{type:'flash',on:searchBeamOn}}).catch(()=>{});tone(900,.07,.03);}if(t==='shutter'){if(shutterCooldown>0){say('Cửa chắn đang hồi '+Math.ceil(shutterCooldown)+' giây');return;}shutterCooldown=9;say('Đã đóng cửa chắn phía sau!');channel?.send({type:'broadcast',event:'action',payload:{type:'shutter'}}).catch(()=>{});tone(330,.22,.05,'square');}if(t==='horn'){tone(220,.3,.07,'square');channel?.send({type:'broadcast',event:'action',payload:{type:'horn'}}).catch(()=>{});}}
 $('#radarBtn').addEventListener('click',()=>act('radar'));$('#flashBtn').addEventListener('click',()=>act('flash'));$('#shutterBtn').addEventListener('click',()=>act('shutter'));$('#hornBtn').addEventListener('click',()=>act('horn'));
 function bind(id,code){const e=$(id);e.addEventListener('pointerdown',v=>{v.preventDefault();held[code]=true;e.setPointerCapture?.(v.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>e.addEventListener(t,()=>held[code]=false));}
+let handbrakeOn=false,autoDriveOn=false;
 bind('#gasBtn','KeyW');bind('#brakeBtn','KeyS');bind('#leftBtn','KeyA');bind('#rightBtn','KeyD');$('#driftBtn').addEventListener('pointerdown',()=>held.Space=true);$('#driftBtn').addEventListener('pointerup',()=>held.Space=false);
+$('#handbrakeBtn').addEventListener('click',()=>{handbrakeOn=!handbrakeOn;$('#handbrakeBtn').classList.toggle('active',handbrakeOn);if(handbrakeOn)autoDriveOn=false;});
+$('#autoBtn').addEventListener('click',()=>{autoDriveOn=!autoDriveOn;$('#autoBtn').classList.toggle('active',autoDriveOn);if(autoDriveOn)handbrakeOn=false;});
+bind('#quickBrakeBtn','KeyS');
 let touch=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientX>innerWidth*.32)touch={x:e.clientX,y:e.clientY};});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&touch){lookYaw-=(e.clientX-touch.x)*.003;lookPitch=THREE.MathUtils.clamp(lookPitch-(e.clientY-touch.y)*.002,-.65,.55);touch={x:e.clientX,y:e.clientY};setLook();}});renderer.domElement.addEventListener('pointerup',()=>touch=null);
 const speedText=$('#speedText'),mileText=$('#mileText'),arrow=$('#routeArrow'),timer=$('#timerText'),warning=$('#warning');
 function updateHud(){speedText.textContent=String(Math.round(speed)).padStart(3,'0');mileText.textContent='MILE '+Math.min(7,Math.floor(mile/100))+' / 7';timer.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');const here=routeFrame(mile),ahead=routeFrame(Math.min(routeLength,mile+45));let turn=ahead.yaw-here.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));arrow.textContent=turn>.11?'↱':turn<-.11?'↰':'↑';warning.textContent=threat<9?'CÓ THỨ GÌ ĐÓ ĐANG ÁP SÁT!':threat<16?'RADAR CẢNH BÁO':'ĐỪNG DỪNG XE';warning.classList.toggle('danger',threat<12);}
@@ -208,9 +233,9 @@ function animate(){
  if(started&&!finished){
   elapsed+=dt;
   if(seat===0){
-   const gas=(held.KeyW||held.ArrowUp)?1:0;
-   const brake=(held.KeyS||held.ArrowDown)?1:0;
-   speed=THREE.MathUtils.clamp(speed+gas*31*dt-brake*54*dt-(!gas&&!brake?9*dt:0),0,maxSpeed);
+   const gas=(held.KeyW||held.ArrowUp||autoDriveOn)?1:0;
+   const brake=(held.KeyS||held.ArrowDown||handbrakeOn)?1:0;
+   speed=THREE.MathUtils.clamp(speed+gas*31*dt-brake*(handbrakeOn?115:54)*dt-(!gas&&!brake?9*dt:0),0,maxSpeed);if(autoDriveOn)speed=THREE.MathUtils.damp(speed,76,1.5,dt);
    const steerInput=((held.KeyD||held.ArrowRight)?1:0)-((held.KeyA||held.ArrowLeft)?1:0);
    steer=THREE.MathUtils.damp(steer,steerInput,5,dt);
    lateral=THREE.MathUtils.clamp(lateral+steer*dt*(.35+speed*.017)*(held.Space?1.55:1),-6.1,6.1);
@@ -221,6 +246,7 @@ function animate(){
    car.rotation.set(frame.pitch,frame.yaw-steer*.16*(speed/100),0,'YXZ');
    car.rotation.z=-steer*.035;
    mile=travelled;
+   for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1;threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
    if(Math.abs(lateral)>5.2)speed=Math.max(0,speed-35*dt);
    if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);
    threat=THREE.MathUtils.clamp(threat+(speed<18?2.5:speed<34?.65:-1.1)*dt,4,34);
@@ -299,7 +325,7 @@ function animate(){
  tickRain(dt);
  const activeSeat=seats[Math.max(0,seat)]||seats[0];
  const bump=Math.abs(Math.sin(mile*.12)*Math.cos(mile*.047));
- const shake=(.006+speed/118*.027)*(1+bump);
+ roadShock=THREE.MathUtils.damp(roadShock,0,3.8,dt);const shake=(.009+speed/118*.032)*(1+bump)+roadShock*.12;
  viewRig.position.set(
   activeSeat.pos[0]+Math.sin(elapsed*15)*shake*.35,
   activeSeat.pos[1]+Math.sin(elapsed*12)*shake+bump*shake*.55,
