@@ -45,3 +45,5 @@
 #gameCanvas{filter:contrast(1.08) saturate(1.12)}
 @media(hover:hover) and (pointer:fine){#cockpitControls{right:22px;bottom:90px;width:120px}.cockpit-control{height:54px;cursor:pointer}}
 @media(orientation:landscape) and (pointer:coarse){#cockpitControls{right:max(12px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 76px));width:96px}.cockpit-control{height:51px}}
+
+#telemetry{font:700 9px 'Barlow Condensed';letter-spacing:1.2px;color:#b8c7d0;background:#05080dbd;padding:4px 7px;width:max-content}#shootBtn{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:7;pointer-events:auto;padding:14px 22px;border:1px solid #f2c47d;background:linear-gradient(145deg,#a94f37,#4c211e);color:#fff0dc;font:900 12px Inter;letter-spacing:1.5px;box-shadow:0 0 22px #d46a3d55;touch-action:manipulation}#shootBtn.hidden{display:none!important}@media(hover:none),(pointer:coarse){#shootBtn{bottom:18px;padding:16px 24px;font-size:13px}}
