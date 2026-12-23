@@ -278,10 +278,11 @@ const signGlow=new THREE.PointLight(0x93c29e,2,32);signGlow.position.set(safe.po
 const dark=mat(0x020304,1),pale=mat(0xaaa4a1,.8);
 const runner=new THREE.Group();scene.add(runner);
 add(runner,new THREE.CapsuleGeometry(.31,.95,5,8),dark,0,1.25,0);
+const runnerHead=new THREE.Group();runnerHead.position.set(0,2.18,0);runner.add(runnerHead);
 const cone=add(runnerHead,new THREE.ConeGeometry(.52,.95,7),dark,0,.07,0);cone.rotation.z=Math.PI;
 add(runnerHead,new THREE.SphereGeometry(.25,12,9),pale,0,-.01,.27).scale.set(.9,1.1,.3);
 for(const x of [-.11,.11])add(runnerHead,new THREE.SphereGeometry(.045,8,8),M.eye,x,.02,.36);
-const joints=[];const runnerHead=new THREE.Group();runnerHead.position.set(0,2.18,0);runner.add(runnerHead);
+const joints=[];
 for(const x of [-.27,.27]){
  const a=new THREE.Group();a.position.set(x,1.75,0);runner.add(a);limb(a,[0,0,0],[x<0?-.82:.82,-.85,-.05],.07,dark);limb(a,[x<0?-.82:.82,-.85,-.05],[-1.25,-1.55,-.1],.05,dark);joints.push(a);
  const l=new THREE.Group();l.position.set(x*.6,.82,0);runner.add(l);limb(l,[0,0,0],[x*1.1,-.8,0],.08,dark);limb(l,[x*1.1,-.8,0],[x*1.6,-1.38,-.1],.055,dark);joints.push(l);
