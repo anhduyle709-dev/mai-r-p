@@ -34,3 +34,14 @@
   .steer-buttons{bottom:max(14px,env(safe-area-inset-bottom))}
   .pedal-buttons{bottom:max(14px,env(safe-area-inset-bottom))}
 }
+
+
+/* Brighter cockpit lighting and touch-friendly in-car controls */
+#cockpitControls{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(105px,calc(env(safe-area-inset-bottom) + 82px));z-index:6;display:flex;flex-direction:column;gap:7px;width:112px;pointer-events:auto}
+.cockpit-control{height:58px;border:1px solid rgba(245,216,166,.48);border-radius:3px;background:linear-gradient(145deg,rgba(92,69,39,.94),rgba(34,29,24,.96));color:#f2dfbd;display:flex;align-items:center;justify-content:center;gap:7px;flex-direction:column;font:800 10px Inter;letter-spacing:1.2px;box-shadow:0 5px 18px #0008;touch-action:manipulation}
+.cockpit-control>span{font-size:9px}.cockpit-control .auto-symbol{font:900 22px Georgia;color:#ffe3ad}
+.cockpit-control.active{background:linear-gradient(145deg,#b07a32,#66451e);border-color:#ffe1a8;box-shadow:0 0 16px #e0a94a66}
+.cockpit-control.brake-control{background:linear-gradient(145deg,#813d35,#3a1718);border-color:#d97c70}
+#gameCanvas{filter:contrast(1.08) saturate(1.12)}
+@media(hover:hover) and (pointer:fine){#cockpitControls{right:22px;bottom:90px;width:120px}.cockpit-control{height:54px;cursor:pointer}}
+@media(orientation:landscape) and (pointer:coarse){#cockpitControls{right:max(12px,env(safe-area-inset-right));bottom:max(82px,calc(env(safe-area-inset-bottom) + 76px));width:96px}.cockpit-control{height:51px}}
