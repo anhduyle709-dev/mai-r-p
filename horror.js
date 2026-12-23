@@ -65,10 +65,32 @@ const cabinFill=new THREE.PointLight(0xffd7a1,2.6,7,1.7);cabinFill.position.set(
 const cabinRearFill=new THREE.PointLight(0xb9d7ff,1.8,6,1.8);cabinRearFill.position.set(0,1.48,1.18);car.add(cabinRearFill);
 const dashGlowMat=mat(0x9bc5d7,.3,.15,0x426b7e);
 const gaugeGlowMat=new THREE.MeshBasicMaterial({color:0xffd6a0});
-for(let i=0;i<4;i++){const gauge=add(car,new THREE.CircleGeometry(.105,24),dashGlowMat,-.62+i*.34,1.02,-.865,0,0,0);gauge.material.side=THREE.DoubleSide;const needle=B(car,.012,.13,.012,gaugeGlowMat,-.62+i*.34,1.02,-.84);needle.rotation.z=(i%2?.25:-.28);}
-
-const dashDisplay=mat(0x26404b,.28,.2,0x173b4d);
-for(let i=0;i<3;i++){B(car,.34,.2,.025,dashDisplay,-.25+i*.38,.97,-.91);B(car,.025,.035,.018,M.lamp,-.34+i*.38,.99,-.89);}
+const gaugeNeedles=[];
+for(let i=0;i<4;i++){
+ const gx=-.62+i*.34;
+ const gauge=add(car,new THREE.CircleGeometry(.105,32),dashGlowMat,gx,1.02,-.865,0,0,0);
+ gauge.material.side=THREE.DoubleSide;
+ const needle=B(car,.012,.13,.012,gaugeGlowMat,gx,1.02,-.84);
+ needle.rotation.z=-.35;gaugeNeedles.push(needle);
+}
+const dashCanvas=document.createElement('canvas');dashCanvas.width=512;dashCanvas.height=192;
+const dashCtx=dashCanvas.getContext('2d');
+const dashTexture=new THREE.CanvasTexture(dashCanvas);dashTexture.colorSpace=THREE.SRGBColorSpace;
+const dashScreenMat=new THREE.MeshBasicMaterial({map:dashTexture,toneMapped:false});
+const dashScreen=add(car,new THREE.PlaneGeometry(.72,.27),dashScreenMat,0,1.05,-.925);
+const miniScreen=add(car,new THREE.PlaneGeometry(.28,.16),dashScreenMat,.57,.99,-.91);
+function updateDashboard(){
+ dashCtx.clearRect(0,0,512,192);
+ dashCtx.fillStyle='#07131a';dashCtx.fillRect(0,0,512,192);
+ dashCtx.strokeStyle='#31515c';dashCtx.lineWidth=5;dashCtx.strokeRect(5,5,502,182);
+ dashCtx.fillStyle='#9fd8e5';dashCtx.font='bold 25px monospace';dashCtx.fillText('LAST MILE  /  SYSTEM',20,35);
+ dashCtx.fillStyle='#f1d39b';dashCtx.font='bold 72px monospace';dashCtx.fillText(String(Math.round(speed)).padStart(3,'0'),20,119);
+ dashCtx.fillStyle='#9fd8e5';dashCtx.font='24px monospace';dashCtx.fillText('MPH',205,116);
+ dashCtx.fillStyle='#a9c5b4';dashCtx.font='22px monospace';dashCtx.fillText('RPM '+Math.round(850+speed*34),20,158);
+ dashCtx.fillStyle=threat<12?'#ef665e':'#9fc4a5';dashCtx.fillText('THREAT '+Math.round(threat)+'%',280,158);
+ dashCtx.fillStyle='#f0d39c';dashCtx.font='bold 24px monospace';dashCtx.fillText(autoDriveOn?'AUTO':'MANUAL',350,35);
+ dashTexture.needsUpdate=true;
+}
 B(car,.34,.06,.05,M.metal,.45,.59,-.8);B(car,.12,.26,.12,M.metal,.45,.43,-.8);
 B(car,.46,.075,.09,M.metal,0,1.78,-.8);B(car,.4,.045,.018,M.glass,0,1.78,-.85);
 for(const x of [-.73,.73]){B(car,.42,.2,.08,M.rubber,x,.64,-2.12);B(car,.3,.12,.025,M.lamp,x,.65,-2.17);B(car,.38,.19,.09,M.red,x,.62,2.13);}
@@ -77,7 +99,12 @@ const wipers=[];
 for(const x of [-.42,.42]){const pivot=new THREE.Group();pivot.position.set(x,1.045,-1.105);car.add(pivot);B(pivot,.78,.026,.026,M.metal,x<0?.39:-.39,0,0);B(pivot,.11,.045,.045,M.rubber,x<0?.78:-.78,0,0);wipers.push(pivot);}
 const searchBeam=new THREE.SpotLight(0xb8d8ed,0,32,Math.PI/5,.6,1.1);searchBeam.position.set(.82,1.25,-.25);searchBeam.target.position.set(3,0,-15);car.add(searchBeam,searchBeam.target);
 B(wheel,.38,.07,.06,M.body,0,0,0); add(wheel,new THREE.CircleGeometry(.1,20),M.body,0,0,.025);
-for(const z of [-.18,.78])for(const x of [-.48,.48]){B(car,.7,.22,.72,M.seat,x,.48,z);B(car,.7,.78,.2,M.seat,x,.91,z+.28);}
+for(const z of [-.18,.78])for(const x of [-.48,.48]){
+ B(car,.7,.18,.72,M.seat,x,.43,z);
+ const back=B(car,.7,.52,.18,M.seat,x,.68,z+.28);
+ back.rotation.x=-.06;
+ B(car,.58,.045,.12,cabinTrim,x,.91,z+.18);
+}
 for(const x of [-.72,.72]){const l=new THREE.SpotLight(0xffe7c1,82,86,Math.PI/7,.5,1.3);l.position.set(x,.8,-1.9);l.target.position.set(x*.8,-.1,-18);car.add(l,l.target);}
 const seats=[
  {name:'TÀI XẾ',role:'Lái xe',pos:[-.48,1.31,.1]},
@@ -93,8 +120,29 @@ rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3))
 const rainLines=new THREE.LineSegments(rainGeometry,new THREE.LineBasicMaterial({color:0xb4c9d8,transparent:true,opacity:.34}));
 rainLines.position.set(0,0,-.82);camera.add(rainLines);
 function tickRain(dt){for(let i=0;i<rainDrops.length;i++){const d=rainDrops[i];d.y-=d.fall*dt;d.x+=d.drift*dt;if(d.y<-.98){d.y=1;d.x=(Math.random()-.5)*3.25;}const k=i*6;rainPositions[k]=d.x;rainPositions[k+1]=d.y;rainPositions[k+2]=0;rainPositions[k+3]=d.x+d.drift*.16;rainPositions[k+4]=d.y+d.len;rainPositions[k+5]=0;}rainGeometry.attributes.position.needsUpdate=true;}
-const viewRig=new THREE.Group();car.add(viewRig);viewRig.position.set(...seats[0].pos);camera.position.set(0,0,0);viewRig.add(camera);
+const viewRig=new THREE.Group();car.add(viewRig);viewRig.position.set(-.48,1.34,-.02);camera.position.set(0,0,0);viewRig.add(camera);
 let lookYaw=0,lookPitch=0;
+const skinMat=mat(0xb9876d,.78,0),sleeveMat=mat(0x292e36,.92,0);
+const handRigs=[];
+for(const side of [-1,1]){
+ const handRig=new THREE.Group();
+ handRig.position.set(side*.235,-.385,-.79);
+ camera.add(handRig);
+ const palm=add(handRig,new THREE.SphereGeometry(.085,16,12),skinMat,0,0,0);
+ palm.scale.set(1.05,.72,1.18);
+ for(let f=0;f<4;f++){
+  const finger=add(handRig,new THREE.CapsuleGeometry(.018,.075,3,7),skinMat,side*(f-1.5)*.033,-.068,-.025);
+  finger.rotation.z=side*.12;
+ }
+ const thumb=add(handRig,new THREE.CapsuleGeometry(.022,.065,3,7),skinMat,-side*.075,-.012,.035);
+ thumb.rotation.z=side*.85;
+ const cuff=add(handRig,new THREE.CylinderGeometry(.064,.078,.12,12),sleeveMat,0,.105,.03);
+ cuff.rotation.x=.28;
+ const sleeve=add(camera,new THREE.CapsuleGeometry(.075,.32,4,8),sleeveMat,side*.39,-.53,-.57);
+ sleeve.rotation.z=-side*.48;
+ handRigs.push(handRig);
+}
+
 function setLook(){camera.rotation.set(lookPitch,lookYaw,0,'YXZ');}
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;lookYaw-=e.movementX*.002;lookPitch=THREE.MathUtils.clamp(lookPitch-e.movementY*.0018,-.65,.55);setLook();});
 // Route 1610 night drive: a winding road, reflective lane markings, lit industrial
@@ -328,10 +376,19 @@ function animate(){
   }
 
   if(seat>=0){
-  const wheelTarget=THREE.MathUtils.clamp(steer*.78,-.62,.62);
+  const wheelTarget=THREE.MathUtils.clamp(steer*.92,-.78,.78);
   wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,wheelTarget,8.5,dt);
   wheel.rotation.x=.12+Math.sin(elapsed*18)*(.002+roadShock*.025);
   wheel.rotation.y=Math.sin(elapsed*13)*(.002+roadShock*.018);
+  handRigs.forEach((hand,i)=>{
+   hand.rotation.z=THREE.MathUtils.damp(hand.rotation.z,-steer*.22,7,dt);
+   hand.position.y=-.385+Math.sin(elapsed*7+i)*(.002+roadShock*.012);
+  });
+  gaugeNeedles.forEach((needle,i)=>{
+   const values=[speed/Math.max(1,maxSpeed),Math.min(1,speed/105),Math.min(1,(850+speed*34)/5200),threat/34];
+   needle.rotation.z=THREE.MathUtils.damp(needle.rotation.z,-1.05+THREE.MathUtils.clamp(values[i],0,1)*2.1,7,dt);
+  });
+  updateDashboard();
  }
   if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
   if(threat<12&&!faceOn){
