@@ -193,33 +193,126 @@ let touch=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.point
 const speedText=$('#speedText'),mileText=$('#mileText'),arrow=$('#routeArrow'),timer=$('#timerText'),warning=$('#warning');
 function updateHud(){speedText.textContent=String(Math.round(speed)).padStart(3,'0');mileText.textContent='MILE '+Math.min(7,Math.floor(mile/100))+' / 7';timer.textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(Math.floor(elapsed%60)).padStart(2,'0');const here=routeFrame(mile),ahead=routeFrame(Math.min(routeLength,mile+45));let turn=ahead.yaw-here.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));arrow.textContent=turn>.11?'↱':turn<-.11?'↰':'↑';warning.textContent=threat<9?'CÓ THỨ GÌ ĐÓ ĐANG ÁP SÁT!':threat<16?'RADAR CẢNH BÁO':'ĐỪNG DỪNG XE';warning.classList.toggle('danger',threat<12);}
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(started&&!finished){elapsed+=dt;
- if(seat===0){const gas=(held.KeyW||held.ArrowUp)?1:0,brake=(held.KeyS||held.ArrowDown)?1:0;speed=THREE.MathUtils.clamp(speed+gas*31*dt-brake*54*dt-(!gas&&!brake?9*dt:0),0,maxSpeed);const s=((held.KeyD||held.ArrowRight)?1:0)-((held.KeyA||held.ArrowLeft)?1:0);steer=THREE.MathUtils.damp(steer,s,5,dt);lateral=THREE.MathUtils.clamp(lateral+steer*dt*(.35+speed*.017)*(held.Space?1.55:1),-6.1,6.1);travelled=Math.min(routeLength,travelled+speed*.055*dt);const frame=routeFrame(travelled);car.position.copy(frame.point).addScaledVector(frame.right,lateral);car.rotation.order='YXZ';car.rotation.set(frame.pitch,frame.yaw-steer*.16*(speed/100),0,'YXZ');car.rotation.z=-steer*.035;mile=travelled;if(Math.abs(lateral)>5.2)speed=Math.max(0,speed-35*dt);if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);threat=THREE.MathUtils.clamp(threat+(speed<18?2.5:speed<34?.65:-1.1)*dt,4,34);monsterClock-=dt;if(monsterClock<=0&&threat<25){monsterState=['roof','window','chase'][Math.floor(Math.random()*3)];monsterTimer=monsterState==='roof'?3.8:(monsterState==='window'?2.4:3.2);monsterClock=10+Math.random()*5;monsterSide=Math.random()>.5?1:-1;}
-  const behind=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
-  if(monsterState==='roof'&&monsterTimer>0){const off=new THREE.Vector3(monsterSide*.38,2.25,-.2).applyQuaternion(car.quaternion);runner.position.copy(car.position).add(off);runner.rotation.set(-.48,car.rotation.y,monsterSide*.14,'YXZ');}
-  else if(monsterState==='window'&&monsterTimer>0){const off=new THREE.Vector3(monsterSide*1.05,.2,-.1).applyQuaternion(car.quaternion);runner.position.copy(car.position).add(off);runner.lookAt(camera.getWorldPosition(new THREE.Vector3()));}
-  else{monsterState='chase';runner.position.copy(car.position).addScaledVector(behind,threat);runner.position.y=car.position.y+.1+Math.abs(Math.sin(elapsed*8))*.1;runner.lookAt(car.position.x,car.position.y+1,car.position.z);}
-  if(monsterTimer>0)monsterTimer-=dt;else monsterState='chase';
-  joints.forEach((p,i)=>{const rate=monsterState==='roof'?15:(speed>20?12:5);p.rotation.x=Math.sin(elapsed*rate+i*Math.PI)*.78;p.rotation.z=monsterState==='window'?Math.sin(elapsed*9+i)*.32:0;});
-  if(heart&&audio)heart.hg.gain.setTargetAtTime(threat<18?.01+(18-threat)*.003:.0001,audio.currentTime,.2);if(engine&&audio){engine.o.frequency.setTargetAtTime(38+speed*1.15,audio.currentTime,.08);engine.g.gain.setTargetAtTime(.009+speed*.00014,audio.currentTime,.1);}
-  if(elapsed-lastSend>.1&&channel&&connected){lastSend=elapsed;channel.send({type:'broadcast',event:'car-state',payload:{x:car.position.x,y:car.position.y,z:car.position.z,yaw:car.rotation.y,pitch:car.rotation.x,speed,mile,threat,rx:runner.position.x,ry:runner.position.y,rz:runner.position.z,ryaw:runner.rotation.y,monsterState}}).catch(()=>{});}
- }else if(seat>0&&target){car.position.lerp(new THREE.Vector3(target.x,target.y,target.z),Math.min(1,dt*12));car.rotation.y=THREE.MathUtils.damp(car.rotation.y,target.yaw,12,dt);car.rotation.x=THREE.MathUtils.damp(car.rotation.x,target.pitch||0,12,dt);speed=target.speed;mile=target.mile;threat=target.threat;if(target.rx!==undefined)runner.position.lerp(new THREE.Vector3(target.rx,target.ry,target.rz),Math.min(1,dt*12));runner.rotation.y=target.ryaw??runner.rotation.y;monsterState=target.monsterState||monsterState;}
- if(seat>=0)wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,steer*.6,9,dt);
- if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
- if(threat<12&&!faceOn){faceOn=true;staticFace.visible=true;staticFace.scale.setScalar(.9);setTimeout(()=>staticFace.visible=false,750);}if(threat>=12)faceOn=false;
- if(threat<=4.2&&scareWait<=0){scareWait=5;scare();channel?.send({type:'broadcast',event:'scare',payload:{}}).catch(()=>{});threat=25;speed=0;}
- if(stopped>4){finished=true;scare();$('#endScreen').classList.remove('hidden');}
- if(mile>=routeLength-18){finished=true;$('#winScreen').classList.remove('hidden');}
- scareWait=Math.max(0,scareWait-dt);updateHud();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(started&&!finished){
+  elapsed+=dt;
+  if(seat===0){
+   const gas=(held.KeyW||held.ArrowUp)?1:0;
+   const brake=(held.KeyS||held.ArrowDown)?1:0;
+   speed=THREE.MathUtils.clamp(speed+gas*31*dt-brake*54*dt-(!gas&&!brake?9*dt:0),0,maxSpeed);
+   const steerInput=((held.KeyD||held.ArrowRight)?1:0)-((held.KeyA||held.ArrowLeft)?1:0);
+   steer=THREE.MathUtils.damp(steer,steerInput,5,dt);
+   lateral=THREE.MathUtils.clamp(lateral+steer*dt*(.35+speed*.017)*(held.Space?1.55:1),-6.1,6.1);
+   travelled=Math.min(routeLength,travelled+speed*.055*dt);
+   const frame=routeFrame(travelled);
+   car.position.copy(frame.point).addScaledVector(frame.right,lateral);
+   car.rotation.order='YXZ';
+   car.rotation.set(frame.pitch,frame.yaw-steer*.16*(speed/100),0,'YXZ');
+   car.rotation.z=-steer*.035;
+   mile=travelled;
+   if(Math.abs(lateral)>5.2)speed=Math.max(0,speed-35*dt);
+   if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);
+   threat=THREE.MathUtils.clamp(threat+(speed<18?2.5:speed<34?.65:-1.1)*dt,4,34);
+
+   monsterClock-=dt;
+   if(monsterClock<=0&&threat<25){
+    monsterState=['roof','window','chase'][Math.floor(Math.random()*3)];
+    monsterTimer=monsterState==='roof'?3.8:(monsterState==='window'?2.4:3.2);
+    monsterClock=10+Math.random()*5;
+    monsterSide=Math.random()>.5?1:-1;
+   }
+   const behind=new THREE.Vector3(Math.sin(car.rotation.y),0,Math.cos(car.rotation.y));
+   if(monsterState==='roof'&&monsterTimer>0){
+    const off=new THREE.Vector3(monsterSide*.38,2.25,-.2).applyQuaternion(car.quaternion);
+    runner.position.copy(car.position).add(off);
+    runner.rotation.set(-.48,car.rotation.y,monsterSide*.14,'YXZ');
+   }else if(monsterState==='window'&&monsterTimer>0){
+    const off=new THREE.Vector3(monsterSide*1.05,.2,-.1).applyQuaternion(car.quaternion);
+    runner.position.copy(car.position).add(off);
+    runner.lookAt(camera.getWorldPosition(new THREE.Vector3()));
+   }else{
+    monsterState='chase';
+    runner.position.copy(car.position).addScaledVector(behind,threat);
+    runner.position.y=car.position.y+.1+Math.abs(Math.sin(elapsed*8))*.1;
+    runner.lookAt(car.position.x,car.position.y+1,car.position.z);
+   }
+   if(monsterTimer>0)monsterTimer-=dt;else monsterState='chase';
+   joints.forEach((p,i)=>{
+    const rate=monsterState==='roof'?15:(speed>20?12:5);
+    p.rotation.x=Math.sin(elapsed*rate+i*Math.PI)*.78;
+    p.rotation.z=monsterState==='window'?Math.sin(elapsed*9+i)*.32:0;
+   });
+   if(heart&&audio)heart.hg.gain.setTargetAtTime(threat<18?.01+(18-threat)*.003:.0001,audio.currentTime,.2);
+   if(engine&&audio){
+    engine.o.frequency.setTargetAtTime(38+speed*1.15,audio.currentTime,.08);
+    engine.g.gain.setTargetAtTime(.009+speed*.00014,audio.currentTime,.1);
+   }
+   if(elapsed-lastSend>.1&&channel&&connected){
+    lastSend=elapsed;
+    channel.send({type:'broadcast',event:'car-state',payload:{
+     x:car.position.x,y:car.position.y,z:car.position.z,
+     yaw:car.rotation.y,pitch:car.rotation.x,speed,mile,threat,steer,
+     rx:runner.position.x,ry:runner.position.y,rz:runner.position.z,
+     ryaw:runner.rotation.y,monsterState
+    }}).catch(()=>{});
+   }
+  }else if(seat>0&&target){
+   car.position.lerp(new THREE.Vector3(target.x,target.y,target.z),Math.min(1,dt*12));
+   car.rotation.y=THREE.MathUtils.damp(car.rotation.y,target.yaw,12,dt);
+   car.rotation.x=THREE.MathUtils.damp(car.rotation.x,target.pitch||0,12,dt);
+   speed=target.speed;
+   mile=target.mile;
+   threat=target.threat;
+   steer=target.steer||0;
+   if(target.rx!==undefined)runner.position.lerp(new THREE.Vector3(target.rx,target.ry,target.rz),Math.min(1,dt*12));
+   runner.rotation.y=target.ryaw??runner.rotation.y;
+   monsterState=target.monsterState||monsterState;
+  }
+
+  if(seat>=0)wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,steer*.6,9,dt);
+  if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
+  if(threat<12&&!faceOn){
+   faceOn=true;staticFace.visible=true;staticFace.scale.setScalar(.9);
+   setTimeout(()=>staticFace.visible=false,750);
+  }
+  if(threat>=12)faceOn=false;
+  if(threat<=4.2&&scareWait<=0){
+   scareWait=5;scare();channel?.send({type:'broadcast',event:'scare',payload:{}}).catch(()=>{});
+   threat=25;speed=0;
+  }
+  if(stopped>4){finished=true;scare();$('#endScreen').classList.remove('hidden');}
+  if(mile>=routeLength-18){finished=true;$('#winScreen').classList.remove('hidden');}
+  scareWait=Math.max(0,scareWait-dt);
+  updateHud();
  }
  tickRain(dt);
- const activeSeat=seats[Math.max(0,seat)]||seats[0],bump=Math.abs(Math.sin(mile*.12)*Math.cos(mile*.047)),shake=(.006+speed/118*.027)*(1+bump);
- viewRig.position.set(activeSeat.pos[0]+Math.sin(elapsed*15)*shake*.35,activeSeat.pos[1]+Math.sin(elapsed*12)*shake+bump*shake*.55,activeSeat.pos[2]);
- viewRig.rotation.set(Math.sin(elapsed*9)*shake*.45,0,steer*.035+Math.sin(elapsed*13)*shake*.4);
- const wantedFov=74+speed*.055;if(Math.abs(camera.fov-wantedFov)>.15){camera.fov+=(wantedFov-camera.fov)*Math.min(1,dt*2.5);camera.updateProjectionMatrix();}
- wipers.forEach((w,i)=>{const phase=(elapsed%4.2),sweep=phase<.8?Math.sin(phase/.8*Math.PI)*.6:0;w.rotation.y=(i===0?1:-1)*sweep;});
+ const activeSeat=seats[Math.max(0,seat)]||seats[0];
+ const bump=Math.abs(Math.sin(mile*.12)*Math.cos(mile*.047));
+ const shake=(.006+speed/118*.027)*(1+bump);
+ viewRig.position.set(
+  activeSeat.pos[0]+Math.sin(elapsed*15)*shake*.35,
+  activeSeat.pos[1]+Math.sin(elapsed*12)*shake+bump*shake*.55,
+  activeSeat.pos[2]
+ );
+ viewRig.rotation.set(
+  Math.sin(elapsed*9)*shake*.45,
+  0,
+  steer*.035+Math.sin(elapsed*13)*shake*.4
+ );
+ const wantedFov=74+speed*.055;
+ if(Math.abs(camera.fov-wantedFov)>.15){
+  camera.fov+=(wantedFov-camera.fov)*Math.min(1,dt*2.5);
+  camera.updateProjectionMatrix();
+ }
+ wipers.forEach((w,i)=>{
+  const phase=elapsed%4.2;
+  const sweep=phase<.8?Math.sin(phase/.8*Math.PI)*.6:0;
+  w.rotation.y=(i===0?1:-1)*sweep;
+ });
  shutterCooldown=Math.max(0,shutterCooldown-dt);
- }renderer.render(scene,camera);}
-animate();
+ renderer.render(scene,camera);
+}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2));});
 $('#restartBtn').addEventListener('click',()=>location.reload());$('#retryBtn').addEventListener('click',()=>location.reload());
