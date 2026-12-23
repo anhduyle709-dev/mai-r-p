@@ -288,7 +288,7 @@ for(const x of [-.27,.27]){
  const l=new THREE.Group();l.position.set(x*.6,.82,0);runner.add(l);limb(l,[0,0,0],[x*1.1,-.8,0],.08,dark);limb(l,[x*1.1,-.8,0],[x*1.6,-1.38,-.1],.055,dark);joints.push(l);
 }
 runner.position.set(0,0,22);
-let monsterState='chase',monsterTimer=0,monsterClock=7,monsterSide=1;let chaserDistance=-24,chaserLane=0,chaserSpeed=7.4,chaserStun=0,chaserStride=0;
+let monsterState='chase',monsterTimer=0,monsterClock=7,monsterSide=1;let chaserDistance=-24,chaserLane=0,chaserSpeed=8.6,chaserStun=0,chaserStride=0;
 // Glitch-face apparition shown briefly on the windshield, not a permanent overlay.
 const staticFace=new THREE.Group();add(staticFace,new THREE.ConeGeometry(1.08,1.55,3),dark,0,0,0,Math.PI,0,0);
 for(const x of [-.38,.38])add(staticFace,new THREE.SphereGeometry(.17,12,10),M.eye,x,.12,.38);
@@ -396,7 +396,7 @@ function animate(){
    const desiredLane=THREE.MathUtils.clamp(lateral*.42+Math.sin(elapsed*.43)*1.25,-3.2,3.2);
    chaserLane=THREE.MathUtils.damp(chaserLane,desiredLane,chaserStun>0?1.1:1.9,dt);
    const playerPace=speed*.055;
-   const pursuitPace=chaserStun>0?1.2:THREE.MathUtils.clamp(5.2+Math.max(0,26-gap)*.12,5.2,8.4);
+   const pursuitPace=chaserStun>0?1.2:THREE.MathUtils.clamp(6.2+Math.max(0,26-gap)*.14,6.2,9.8);
    chaserSpeed=THREE.MathUtils.damp(chaserSpeed,pursuitPace,2.2,dt);
    if(chaserStun<=0)chaserDistance=Math.min(travelled+8,chaserDistance+chaserSpeed*dt);
    for(const obstacle of roadObstacles){
