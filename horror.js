@@ -36,9 +36,30 @@ for(const x of [-.62,-.22]){
 B(car,.42,.32,.06,M.metal,.55,.92,-.92);
 for(let r=0;r<2;r++)for(let c=0;c<3;c++)B(car,.07,.045,.03,(r+c)%3?M.metal:M.lamp,.43+c*.12,.95-r*.1,-.85);
 const vehicleExtras=new THREE.Group();car.add(vehicleExtras);
+const cabinTrim=mat(0x555b60,.72,.18),stitchMat=mat(0x9a7860,.8,.1),chromeMat=mat(0xb4b9bd,.24,.82);
+for(const side of [-1,1]){
+ B(car,.045,.34,2.9,cabinTrim,side*.91,.72,.02);
+ B(car,.06,.035,.42,chromeMat,side*.94,.94,-.42);
+ B(car,.045,.07,.18,chromeMat,side*.94,.9,.28);
+ const mirrorStem=B(car,.035,.035,.28,M.metal,side*1.02,1.36,-.88);mirrorStem.rotation.x=-.28;
+ const mirror=B(car,.22,.12,.09,M.glass,side*1.12,1.4,-.78);mirror.rotation.y=side*.18;
+ for(let k=0;k<4;k++)B(car,.012,.012,.28,stitchMat,side*.78,.91,.35+k*.09);
+}
+B(car,.5,.035,.035,chromeMat,0,.61,-1.12);
+B(car,.24,.045,.04,M.metal,0,.58,-1.14);
+
 const wheel=new THREE.Group(); wheel.position.set(-.44,.91,-.72); wheel.rotation.x=.12; car.add(wheel);
-add(wheel,new THREE.TorusGeometry(.31,.045,10,36),M.rubber,0,0,0);
-B(wheel,.08,.39,.06,M.body,0,0,0); 
+add(wheel,new THREE.TorusGeometry(.31,.045,12,48),M.rubber,0,0,0);
+const spokeMat=mat(0x9aa5ad,.42,.72),hubMat=mat(0x424c55,.3,.8);
+for(let a=0;a<6;a++){
+ const angle=a*Math.PI/3;
+ const spoke=B(wheel,.038,.265,.045,spokeMat,Math.sin(angle)*.145,Math.cos(angle)*.145,0);
+ spoke.rotation.z=-angle;
+}
+add(wheel,new THREE.CylinderGeometry(.105,.105,.075,24),hubMat,0,0,.012,Math.PI/2);
+add(wheel,new THREE.CircleGeometry(.075,24),M.body,0,0,.055);
+B(wheel,.018,.16,.025,M.metal,0,.19,.012);
+ 
 const cabinGlow=new THREE.PointLight(0xd9e8ff,5.2,10,1.45);cabinGlow.position.set(0,1.72,.05);car.add(cabinGlow);
 const cabinFill=new THREE.PointLight(0xffd7a1,2.6,7,1.7);cabinFill.position.set(0,1.28,-.72);car.add(cabinFill);
 const cabinRearFill=new THREE.PointLight(0xb9d7ff,1.8,6,1.8);cabinRearFill.position.set(0,1.48,1.18);car.add(cabinRearFill);
@@ -246,7 +267,7 @@ function animate(){
    car.rotation.set(frame.pitch,frame.yaw-steer*.16*(speed/100),0,'YXZ');
    car.rotation.z=-steer*.035;
    mile=travelled;
-   for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1;threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
+   for(const obstacle of roadObstacles){if(!obstacle.hit&&Math.abs(travelled-obstacle.distance)<2.8&&Math.abs(lateral-obstacle.lane)<1.45){obstacle.hit=true;speed=Math.max(8,speed*.48);roadShock=1.8;threat=Math.min(34,threat+3.5);lastObstacleHit=elapsed;}}
    if(Math.abs(lateral)>5.2)speed=Math.max(0,speed-35*dt);
    if(speed<5)stopped+=dt;else stopped=Math.max(0,stopped-dt*1.5);
    threat=THREE.MathUtils.clamp(threat+(speed<18?2.5:speed<34?.65:-1.1)*dt,4,34);
@@ -306,7 +327,12 @@ function animate(){
    monsterState=target.monsterState||monsterState;
   }
 
-  if(seat>=0)wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,steer*.6,9,dt);
+  if(seat>=0){
+  const wheelTarget=THREE.MathUtils.clamp(steer*.78,-.62,.62);
+  wheel.rotation.z=THREE.MathUtils.damp(wheel.rotation.z,wheelTarget,8.5,dt);
+  wheel.rotation.x=.12+Math.sin(elapsed*18)*(.002+roadShock*.025);
+  wheel.rotation.y=Math.sin(elapsed*13)*(.002+roadShock*.018);
+ }
   if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
   if(threat<12&&!faceOn){
    faceOn=true;staticFace.visible=true;staticFace.scale.setScalar(.9);
@@ -325,16 +351,16 @@ function animate(){
  tickRain(dt);
  const activeSeat=seats[Math.max(0,seat)]||seats[0];
  const bump=Math.abs(Math.sin(mile*.12)*Math.cos(mile*.047));
- roadShock=THREE.MathUtils.damp(roadShock,0,3.8,dt);const shake=(.009+speed/118*.032)*(1+bump)+roadShock*.12;
+ roadShock=THREE.MathUtils.damp(roadShock,0,8.5,dt);const cruiseShake=(.0012+speed/118*.0035)*(1+bump*.28);const impactShake=roadShock*.19;const shake=cruiseShake+impactShake;
  viewRig.position.set(
   activeSeat.pos[0]+Math.sin(elapsed*15)*shake*.35,
   activeSeat.pos[1]+Math.sin(elapsed*12)*shake+bump*shake*.55,
   activeSeat.pos[2]
  );
  viewRig.rotation.set(
-  Math.sin(elapsed*9)*shake*.45,
+  Math.sin(elapsed*9)*cruiseShake*.22+Math.sin(elapsed*31)*impactShake*.12,
   0,
-  steer*.035+Math.sin(elapsed*13)*shake*.4
+  steer*.035+Math.sin(elapsed*13)*cruiseShake*.2+Math.sin(elapsed*37)*impactShake*.18
  );
  const wantedFov=74+speed*.055;
  if(Math.abs(camera.fov-wantedFov)>.15){
