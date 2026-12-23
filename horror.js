@@ -259,6 +259,13 @@ for(let i=0;i<35;i++)add(staticFace,new THREE.SphereGeometry(.018+Math.random()*
 camera.add(staticFace);staticFace.position.set(0,-.05,-2.4);staticFace.scale.setScalar(.01);staticFace.visible=false;
 const ghost=new THREE.Group();scene.add(ghost);add(ghost,new THREE.CapsuleGeometry(.2,.9,5,8),pale,0,1,0);add(ghost,new THREE.SphereGeometry(.27,12,10),pale,0,1.85,0);
 for(let i=0;i<12;i++){const h=add(ghost,new THREE.CylinderGeometry(.012,.025,1+Math.random()*.5,5),dark,(Math.random()-.5)*.45,1.5,-.1);h.rotation.z=(Math.random()-.5)*.4;}ghost.visible=false;
+// Three additional low-poly entities: roadside watcher, road crawler and blackout wraith.
+const extraMonsters=[];
+function makeWatcher(){const g=new THREE.Group();const ink=mat(0x050708,.98),glow=new THREE.MeshBasicMaterial({color:0xb8dce0});add(g,new THREE.CapsuleGeometry(.28,.9,4,7),ink,0,1.1,0);add(g,new THREE.SphereGeometry(.3,9,7),ink,0,1.9,0);for(const x of [-.12,.12])add(g,new THREE.SphereGeometry(.045,6,5),glow,x,1.94,.25);for(const x of [-.24,.24])limb(g,[x,1.55,0],[x*2,.35,.05],.045,ink);scene.add(g);g.visible=false;return g;}
+function makeCrawler(){const g=new THREE.Group(),ink=mat(0x080b0d,.96),eyes=new THREE.MeshBasicMaterial({color:0xe2b98a});add(g,new THREE.SphereGeometry(.52,.0+10,7),ink,0,.48,0);for(const x of [-.34,.34]){limb(g,[x*.5,.48,0],[x*1.8,.08,.35],.055,ink);limb(g,[x*.5,.48,0],[x*1.8,.08,-.35],.055,ink);add(g,new THREE.SphereGeometry(.055,6,5),eyes,x*.45,.63,.39);}scene.add(g);g.visible=false;return g;}
+function makeWraith(){const g=new THREE.Group(),veil=new THREE.MeshBasicMaterial({color:0x526a75,transparent:true,opacity:.24,side:THREE.DoubleSide}),darkMat=mat(0x020609,.9);add(g,new THREE.ConeGeometry(.65,2.1,7),veil,0,1.15,0);add(g,new THREE.SphereGeometry(.24,9,7),darkMat,0,2.05,0);for(const x of [-.12,.12])add(g,new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0x9de4ef}),x,2.08,.2);scene.add(g);g.visible=false;return g;}
+extraMonsters.push({name:'WATCHER',kind:'watcher',group:makeWatcher(),timer:0,next:13+Math.random()*8});extraMonsters.push({name:'CRAWLER',kind:'crawler',group:makeCrawler(),timer:0,next:19+Math.random()*8});extraMonsters.push({name:'WRAITH',kind:'wraith',group:makeWraith(),timer:0,next:26+Math.random()*8});
+let blackout=0,monsterEvent='';
 // Local synthesized engine, heartbeat and scare sounds. Audio starts only after Start.
 let audio=null,engine=null,heart=null;
 function startAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=42;g.gain.value=.012;o.connect(g).connect(audio.destination);o.start();engine={o,g};const h=audio.createOscillator(),hg=audio.createGain();h.type='sine';h.frequency.value=1.2;hg.gain.value=.0001;h.connect(hg).connect(audio.destination);h.start();heart={h,hg};}catch(e){}}
@@ -410,6 +417,12 @@ function animate(){
   updateDashboard();
  }
   if(mile>210&&mile<260){ghost.visible=true;ghost.position.set(-8,0,car.position.z-24);}else ghost.visible=false;
+   // Ambient entities have independent, readable attack patterns and lightweight procedural motion.
+   for(const m of extraMonsters){m.next-=dt;if(m.timer<=0&&m.next<=0&&seat===0&&started){m.timer=m.kind==='watcher'?4.8:m.kind==='crawler'?3.2:4.2;m.next=(m.kind==='watcher'?23:m.kind==='crawler'?29:35)+Math.random()*12;monsterEvent=m.kind; if(m.kind==='wraith'){blackout=2.6;say('BÓNG MẤT ĐIỆN! GIỮ TAY LÁI!');tone(72,.8,.12,'sawtooth');}else{say(m.kind==='watcher'?'CÓ THỨ ĐANG NHÌN TỪ RỪNG!':'CẨN THẬN! CÓ THỨ BÒ TRÊN ĐƯỜNG!');tone(m.kind==='watcher'?190:115,.45,.09,'triangle');}}
+    if(m.timer>0){m.timer-=dt;m.group.visible=true;const side=m.kind==='watcher'?(Math.sin(elapsed*1.7)>0?1:-1):0;const forward=m.kind==='crawler'?8: m.kind==='wraith'?15:24;m.group.position.set(car.position.x+side* (m.kind==='watcher'?10:2),car.position.y+(m.kind==='wraith'?1.8:0)+Math.sin(elapsed*4)*.08,car.position.z-forward);m.group.rotation.y=m.kind==='watcher'?car.rotation.y+Math.PI*.7:m.kind==='crawler'?car.rotation.y:Math.sin(elapsed*2)*.18;if(m.kind==='crawler'){m.group.position.x=car.position.x+Math.sin(elapsed*2)*2.2;m.group.position.z=car.position.z-8+Math.cos(elapsed*2)*3;}if(m.kind==='watcher'){m.group.scale.setScalar(1+Math.sin(elapsed*7)*.025);}if(m.kind==='wraith'){m.group.material&& (m.group.material.opacity=.2+Math.sin(elapsed*18)*.12);}}
+    else m.group.visible=false;
+   }
+   blackout=Math.max(0,blackout-dt);if(blackout>0){headlights.intensity=THREE.MathUtils.damp(headlights.intensity,blackout>.2?0.2:2.4,8,dt);if(Math.random()<.08)renderer.domElement.style.filter='contrast(1.35) saturate(.65)';}else{headlights.intensity=THREE.MathUtils.damp(headlights.intensity,5.5,2,dt);renderer.domElement.style.filter='';}
   if(threat<12&&!faceOn){
    faceOn=true;staticFace.visible=true;staticFace.scale.setScalar(.9);
    setTimeout(()=>staticFace.visible=false,750);
