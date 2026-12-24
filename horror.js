@@ -12,7 +12,7 @@ const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 function cube(w,h,d,c,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));o.position.set(x,y,z);scene.add(o);return o;}
 let ground=cube(140,.3,110,0x36533b,0,-.25,0);
 function plane(w,d,c,x,z){let o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material(c));o.rotation.x=-Math.PI/2;o.position.set(x,.01,z);scene.add(o);}
-const towers=[],towerProjectiles=[],mapMotion=[],jungleMonsters=[];
+const towers=[],towerProjectiles=[],mapMotion=[],jungleMonsters=[],structures=[];
 function build(){
  function connector(x1,z1,x2,z2,w=7,color=path){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const road=new THREE.Mesh(new THREE.PlaneGeometry(len,w),material(color));road.rotation.x=-Math.PI/2;road.rotation.z=-Math.atan2(dz,dx);road.position.set((x1+x2)/2,.025,(z1+z2)/2);scene.add(road);mapMotion.push({obj:road,type:'Road',baseY:.025,phase:0,baseRot:road.rotation.z});}
 
@@ -123,7 +123,7 @@ function build(){
   let base=new THREE.Mesh(new THREE.CylinderGeometry(4.2,5.2,1.4,8),material(0x515e66));
   base.position.set(bx,.7,0);scene.add(base);
   let crystal=new THREE.Mesh(new THREE.OctahedronGeometry(2.6),new THREE.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.55,roughness:.3}));
-  crystal.position.set(bx,3.2,0);scene.add(crystal);
+  crystal.position.set(bx,3.2,0);scene.add(crystal);let core={team:side,x:bx,z:0,hp:2600,maxHp:2600,model:crystal,kind:'core'};core.healthBar=addHealthBar(crystal,3.2,4.8);structures.push(core);
   let ring=new THREE.Mesh(new THREE.TorusGeometry(4.8,.22,8,32),new THREE.MeshBasicMaterial({color:teamColor}));
   ring.rotation.x=Math.PI/2;ring.position.set(bx,.18,0);scene.add(ring);
  }
@@ -184,7 +184,7 @@ function makeMinion(team,lane,kind='melee'){
  scene.add(g);g.position.set(team<0?-57:57,0,laneZ[lane]);let m={model:g,team,lane,kind,hp:kind==='ranged'?48:65,maxHp:kind==='ranged'?48:65,x:g.position.x,z:laneZ[lane],attack:0,phase:Math.random()*5};m.healthBar=addHealthBar(g,1.25,2.75);return m;
 }
 function spawnWave(){for(let team of [-1,1])for(let lane=0;lane<3;lane++){for(let n=0;n<3;n++)minions.push(makeMinion(team,lane,'melee'));minions.push(makeMinion(team,lane,'ranged'));}}
-function addBases(){for(let t of [-1,1])for(let lane=0;lane<3;lane++){let b=cube(3.4,5,3.4,t<0?0x3b9de8:0xe45b4d,t*62,2.5,laneZ[lane]);teamBase[t+':'+lane]=b;}}
+function addBases(){for(let t of [-1,1])for(let lane=0;lane<3;lane++){let b=cube(3.4,5,3.4,t<0?0x3b9de8:0xe45b4d,t*62,2.5,laneZ[lane]);teamBase[t+':'+lane]=b;let gate={team:t,lane,x:t*62,z:laneZ[lane],hp:900,maxHp:900,model:b,kind:'gate'};gate.healthBar=addHealthBar(b,2.4,5.2);structures.push(gate);}}
 build();
 addBases();
 for(const obj of scene.children){if(obj.isMesh&&obj.geometry){const type=obj.geometry.type;mapMotion.push({obj,type,baseY:obj.position.y,phase:Math.random()*6.28,baseRot:obj.rotation.y});}}
@@ -195,13 +195,15 @@ function updateMinions(dt){
  for(let other of minions){if(other.hp<=0||other.team===m.team||other.lane!==m.lane)continue;let d=Math.hypot(other.x-m.x,other.z-m.z);if(d<dist){dist=d;target=other;}}
  let enemyHero=Object.values(players).find(p=>p.team!==m.team&&Math.abs(p.z-m.z)<5&&Math.abs(p.x-m.x)<7);
  if(enemyHero&&Math.hypot(enemyHero.x-m.x,enemyHero.z-m.z)<dist){target=enemyHero;dist=Math.hypot(enemyHero.x-m.x,enemyHero.z-m.z);}
- if(target&&dist<(m.kind==='ranged'?8:2.4)){m.attack-=dt;if(m.attack<=0){m.attack=m.kind==='ranged'?1.4:1.05;if(target.model){target.hp=Math.max(0,target.hp-(m.kind==='ranged'?5:8));fx(target.x,target.z,m.team<0?0x65baff:0xff756c,.8); }else target.hp=Math.max(0,target.hp-9);}}
+ if(!target){for(const s of [...towers,...structures])if(s.team!==m.team&&s.hp>0&&(!s.lane||s.lane===m.lane)){let d=Math.hypot(s.x-m.x,s.z-m.z);if(d<dist){dist=d;target=s;}}}
+ if(target&&dist<(m.kind==='ranged'?8:2.4)){m.attack-=dt;if(m.attack<=0){m.attack=m.kind==='ranged'?1.4:1.05;if(target.model){target.hp=Math.max(0,target.hp-(target.kind==='core'?4:(m.kind==='ranged'?9:14)));fx(target.x,target.z,m.team<0?0x65baff:0xff756c,.8); }else target.hp=Math.max(0,target.hp-9);}}
  else {m.x-=m.team*(m.kind==='ranged'?3.5:4.3)*dt;m.model.position.x=m.x;}
  m.phase+=dt*8;m.model.position.y=Math.abs(Math.sin(m.phase))*.12;m.model.rotation.z=Math.sin(m.phase)*.04;m.model.children.forEach((part,j)=>{if(part.userData.restY===undefined){part.userData.restY=part.position.y;part.userData.restRot=part.rotation.z;}if(part.userData.restY<1.6)part.position.y=part.userData.restY+Math.abs(Math.sin(m.phase+j))*.07;else part.rotation.z=part.userData.restRot+Math.sin(m.phase+j)*.1;});
  }
  for(let j=minions.length-1;j>=0;j--)if(minions[j].hp<=0||Math.abs(minions[j].x)>52){scene.remove(minions[j].model);minions.splice(j,1);}
 }
 function updateTowers(dt){
+ for(const s of structures){updateHealthBar(s.healthBar,s.hp,s.maxHp);if(s.hp<=0){s.model.visible=false;if(s.kind==='core')$('#online').textContent='NHÀ CHÍNH ĐÃ BỊ PHÁ';}}
  for(const t of towers){
   updateHealthBar(t.healthBar,t.hp,t.maxHp);t.cooldown-=dt;
   t.cap.rotation.y+=dt*1.25;
@@ -214,10 +216,10 @@ function updateTowers(dt){
   let target=null,best=t.range;
   for(const a of candidates){let d=Math.hypot(a.x-t.x,a.z-t.z);if(d<best){best=d;target=a;}}
   if(target&&t.cooldown<=0){
-   t.cooldown=1.25;
+   t.cooldown=.88;
    const orb=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),new THREE.MeshBasicMaterial({color:t.team<0?0x8be6ff:0xffa09a,emissive:t.team<0?0x3b9de8:0xe45b4d}));
    orb.position.set(t.x,4.7,t.z);scene.add(orb);
-   towerProjectiles.push({mesh:orb,target,speed:23,damage:target.model?12:24,team:t.team});
+   towerProjectiles.push({mesh:orb,target,speed:23,damage:target.model?38:52,team:t.team});
    fx(t.x,t.z,t.team<0?0x55baff:0xff7468,.75);
   }
  }
@@ -243,17 +245,21 @@ function animateWorld(dt,now){
   else if(a.type==='SphereGeometry'&&a.baseY>.3){o.scale.y=1+Math.sin(now*.0015+a.phase)*.025;}
  }
 }
+function playHeroAction(p,action){if(!p?.model)return;p._action=action;p._actionTime=.34;p._actionParts=p.model.children.filter(o=>o.position.y>1.2&&o.position.y<2.6);}
 function animateFighters(now,dt){
  for(const p of Object.values(players)){
   if(!p.model)continue;
   const moving=p._lastX!==undefined&&(Math.abs(p.x-p._lastX)+Math.abs(p.z-p._lastZ))>.002;
-  p._walkPhase=(p._walkPhase||0)+dt*(moving?11:2);
+  p._walkPhase=(p._walkPhase||0)+dt*(moving?13:2);if(p._actionTime>0){p._actionTime-=dt;const swing=Math.sin((1-p._actionTime/.34)*Math.PI);for(let j=0;j<(p._actionParts||[]).length;j++)p._actionParts[j].rotation.z+=swing*(p._action==='attack'?.22:.42)*(j%2?1:-1);}
   p.model.position.y=Math.abs(Math.sin(p._walkPhase))*(moving?.13:.035);
   p.model.rotation.z=moving?Math.sin(p._walkPhase)*.025:0;
   p._lastX=p.x;p._lastZ=p.z;
   p.model.children.forEach((part,j)=>{if(part.userData.baseRotZ===undefined){part.userData.baseRotZ=part.rotation.z;part.userData.baseY=part.position.y;part.userData.phase=j*.73;}const swing=moving?Math.sin(p._walkPhase+part.userData.phase):Math.sin(p._walkPhase*.35+part.userData.phase)*.08;if(part.userData.baseY<1.4)part.position.y=part.userData.baseY+Math.abs(swing)*.1;else if(part.userData.baseY<2.7)part.rotation.z=part.userData.baseRotZ+swing*.16;else part.rotation.z=part.userData.baseRotZ+swing*.035;});updateHealthBar(p.healthBar,p.hp,p.maxHp||100);
  }
 }
+function skillTexture(color,style){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const grad=g.createRadialGradient(64,64,2,64,64,62);grad.addColorStop(0,'rgba(255,255,255,1)');grad.addColorStop(.2,'rgba(255,255,255,.9)');grad.addColorStop(.5,'rgba(255,255,255,.3)');grad.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=grad;g.fillRect(0,0,128,128);g.globalCompositeOperation='source-in';g.fillStyle='#'+color.toString(16).padStart(6,'0');g.fillRect(0,0,128,128);g.globalCompositeOperation='source-over';if(style==='pixel'){g.strokeStyle='#d9f5ff';g.lineWidth=5;for(let i=0;i<4;i++)g.strokeRect(20+i*18,20+i*12,22,22);}if(style==='fire'){g.strokeStyle='#ffe3a3';g.lineWidth=5;for(let i=0;i<5;i++){g.beginPath();g.moveTo(64,112);g.quadraticCurveTo(20+i*18,65,45+i*5,12);g.stroke();}}if(style==='tech'){g.strokeStyle='#e5fbff';g.lineWidth=3;g.beginPath();g.arc(64,64,42,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(20,64);g.lineTo(108,64);g.moveTo(64,20);g.lineTo(64,108);g.stroke();}return new THREE.CanvasTexture(c);}
+const skillMaps={blox:skillTexture(0x50dfff,'tech'),adam:skillTexture(0xffb35c,'fire'),steve:skillTexture(0x63cfff,'pixel'),pyra:skillTexture(0xff7048,'fire')};
+function skillBurstSprite(px,pz,scale=4){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:skillMaps[hero]||skillMaps.blox,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.95}));sp.position.set(px,1.4,pz);sp.scale.set(scale,scale,1);scene.add(sp);effects.push({m:sp,t:.62,expand:1.9,spin:1.4});}
 function fx(px,pz,c,r){
  // Vòng năng lượng nhiều lớp, tia sáng và hạt bay tỏa ra.
  for(let k=0;k<4;k++){
@@ -305,16 +311,15 @@ $('#startBtn').onclick=()=>{$('#menu').classList.add('hidden');$('#game').classL
 function enemy(){let best=null,d=13;for(let [id,p] of Object.entries(players)){let n=Math.hypot(p.x-x,p.z-z);if(id!==myId&&p.team!==players[myId]?.team&&n<d){best=p;d=n;}}return best;}
 let basicAttackClock=0;
 function attack(){if(basicAttackClock>0)return;let range=hero==='adam'?12:hero==='pyra'?9:4.6;basicAttackClock=hero==='adam'?.48:hero==='pyra'?.62:.72;
- let targets=[];for(let [id,p] of Object.entries(players)){if(id!==myId&&p.team!==players[myId]?.team&&p.hp>0)targets.push(p);}
- for(let m of minions)if(m.team!==players[myId]?.team&&m.hp>0)targets.push(m);
+ let team=players[myId]?.team??-1,targets=[];for(let [id,p] of Object.entries(players)){if(id!==myId&&p.team!==team&&p.hp>0)targets.push(p);}
+ for(let m of minions)if(m.team!==team&&m.hp>0)targets.push(m);for(let t of towers)if(t.team!==team&&t.hp>0)targets.push(t);for(let s of structures)if(s.team!==team&&s.hp>0)targets.push(s);for(let m of jungleMonsters)if(m.hp>0)targets.push(m);
  let target=null,best=range+0.01;
  for(let t of targets){let d=Math.hypot(t.x-x,t.z-z);if(d<best){best=d;target=t;}}
  if(!target){fx(x+Math.cos(face)*range*.7,z+Math.sin(face)*range*.7,0x8ca3ad,.55);return;}
- let dmg=hero==='adam'?18:hero==='pyra'?16:22;target.hp=Math.max(0,target.hp-dmg);fx(target.x,target.z,hero==='adam'?0xffc27a:0xffe3a1,1.4);
- let me=players[myId];if(me)me.model.rotation.y=-face;
+ let dmg=hero==='adam'?26:hero==='pyra'?23:30;if(target.kind==='core')dmg*=.65;target.hp=Math.max(0,target.hp-dmg);fx(target.x,target.z,hero==='adam'?0xffc27a:0xffe3a1,1.4);if(target.model){target.model.userData.hitFlash=.16;target.model.position.y+=.12;}let me=players[myId];if(me){me.model.rotation.y=-face;playHeroAction(me,'attack');}
  if(target.isAI&&target.hp<=0){target.hp=100;target.x=34;target.z=(Math.random()-.5)*12;target.model.position.set(target.x,0,target.z);}
 }
-function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let h=heroes.find(a=>a[0]===hero),r=[6,8,12][i],c=h[3],px=x+Math.cos(face)*r,pz=z+Math.sin(face)*r;
+function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let actor=players[myId];if(actor)playHeroAction(actor,'skill'+i);let h=heroes.find(a=>a[0]===hero),r=[6,8,12][i],c=h[3],px=x+Math.cos(face)*r,pz=z+Math.sin(face)*r;
  if(hero==='blox'&&i===0){x=THREE.MathUtils.clamp(x+Math.cos(face)*5,-46,46);z=THREE.MathUtils.clamp(z+Math.sin(face)*5,-37,37);fx(x,z,0x48caff,4);}
  if(hero==='blox'&&i===1){let shield=new THREE.Mesh(new THREE.BoxGeometry(3.5,4,3.5),new THREE.MeshBasicMaterial({color:0x36d9ff,wireframe:true,transparent:true,opacity:.8}));shield.position.set(x,2,z);scene.add(shield);effects.push({m:shield,t:2});}
  if(hero==='blox'&&i===2){let hammer=cube(2,5,2,0x273d5e,px,4,pz);hammer.rotation.z=.5;effects.push({m:hammer,t:.8});}
@@ -339,8 +344,7 @@ function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let h=heroes.find(a=>a[0]
   for(let n=0;n<7;n++){let a=n*Math.PI*2/7;movingOrb(px+Math.cos(a)*7,7,pz+Math.sin(a)*7,px+Math.cos(a),.5,pz+Math.sin(a),0xffd16a,.28,.55);}
   slashEffect(px,pz,0xffd16a,face,r*.8);
  }
- skillAura(px,pz,c,r);let e=enemy();let skillRange=[7,9,13][i];if(e&&Math.hypot(e.x-x,e.z-z)<=skillRange)e.hp=Math.max(0,e.hp-(i===2?45:24));
- for(let m of minions){if(m.team!==players[myId]?.team&&Math.hypot(m.x-x,m.z-z)<=skillRange)m.hp-=i===2?55:30;}
+ skillAura(px,pz,c,r);let skillRange=[9,11,15][i],team=players[myId]?.team??-1,dmg=i===2?95:48;for(const p of Object.values(players))if(p.team!==team&&p.hp>0&&Math.hypot(p.x-px,p.z-pz)<=skillRange)p.hp=Math.max(0,p.hp-dmg);for(const m of minions)if(m.team!==team&&m.hp>0&&Math.hypot(m.x-px,m.z-pz)<=skillRange)m.hp=Math.max(0,m.hp-dmg*1.15);for(const t of towers)if(t.team!==team&&t.hp>0&&Math.hypot(t.x-px,t.z-pz)<=skillRange)t.hp=Math.max(0,t.hp-dmg*.65);for(const s of structures)if(s.team!==team&&s.hp>0&&Math.hypot(s.x-px,s.z-pz)<=skillRange)s.hp=Math.max(0,s.hp-dmg*.55);for(const m of jungleMonsters)if(m.hp>0&&Math.hypot(m.x-px,m.z-pz)<=skillRange)m.hp=Math.max(0,m.hp-dmg);
  if(channelReady)channel.send({type:'broadcast',event:'fx',payload:{id:myId,x:px,z:pz,color:c,r}});}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')skill(0);if(e.code==='KeyE')skill(1);if(e.code==='KeyR')skill(2);});addEventListener('keyup',e=>keys[e.code]=false);
 $('#attackBtn').onclick=attack;['Q','E','R'].forEach((v,i)=>$('#skill'+v).onclick=()=>skill(i));
