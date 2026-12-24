@@ -15,3 +15,20 @@
 .mobile-stick{display:none;position:absolute;left:12px;bottom:18px;width:116px;height:116px;border-radius:50%;background:#d8e8e533;border:2px solid #ffffff66;box-shadow:inset 0 0 22px #0008;touch-action:none;z-index:8}
 .stick-knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg,#f3e4c4,#8ca6a9);border:2px solid #fff;box-shadow:0 3px 12px #0009}
 @media(max-width:760px),(pointer:coarse){.mobile-stick{display:block}.hud-bottom{justify-content:flex-end;padding-left:130px;gap:7px}.health{position:absolute;left:0;bottom:74px;width:112px}.attack-button,.skill-button{width:60px;height:60px}.attack-button{width:64px;height:64px;font-size:9px}.skill-button{font-size:18px}.player-portrait{width:38px;height:38px;flex-basis:38px}.hud-top{align-items:center}.controls-hint{display:none}}
+
+@media(max-width:760px),(pointer:coarse){
+ .hud-bottom{position:static;left:auto;right:auto;bottom:auto;display:block;padding:0;pointer-events:none}
+ .mobile-stick{display:block;position:fixed;left:22px;bottom:26px;width:132px;height:132px;border-radius:50%;z-index:20;background:radial-gradient(circle,#ffffff12 35%,#d8e8e533 36%);border:2px solid #ffffff70;box-shadow:0 0 0 7px #0002,inset 0 0 22px #0008;touch-action:none;pointer-events:auto}
+ .stick-knob{left:41px;top:41px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#d7e2df 35%,#70868c 100%);border:2px solid #fff;box-shadow:0 4px 14px #000b}
+ .attack-button,.skill-button{position:fixed;display:grid;place-items:center;border-radius:50%;pointer-events:auto;z-index:21;width:66px;height:66px;border:2px solid #f4dba8;background:radial-gradient(circle at 35% 25%,#6c8990,#203a47 70%);box-shadow:0 4px 13px #000b,inset 0 0 12px #ffffff26;color:#fff;font-size:22px}
+ .attack-button{right:18px;bottom:30px;width:78px;height:78px;background:radial-gradient(circle at 35% 25%,#fff0c2,#c17b32 42%,#633d25 100%);border:3px solid #ffe0a0;font-size:11px;font-weight:1000}
+ #skillQ{right:105px;bottom:28px;width:58px;height:58px}
+ #skillE{right:88px;bottom:101px;width:62px;height:62px}
+ #skillR{right:18px;bottom:125px;width:70px;height:70px;background:radial-gradient(circle at 35% 25%,#fff0bd,#d08b42 42%,#653c25 100%);border:2px solid #ffe1a0}
+ .skill-button small{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);font-size:10px;background:#111d;color:#ffe6b2;border-radius:8px;padding:2px 6px;white-space:nowrap}
+ .health{position:fixed;left:18px;bottom:170px;width:130px;z-index:19;margin:0;background:#101b1dcc}
+ .player-portrait{position:fixed;left:14px;top:8px;width:42px;height:42px;z-index:22}
+ .hud-top{left:62px;right:8px;top:8px;padding:8px;z-index:18}
+ #miniMap{top:54px;right:8px;width:130px;height:100px}
+ .controls-hint{display:none}
+}
