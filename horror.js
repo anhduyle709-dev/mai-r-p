@@ -195,7 +195,7 @@ function updateMinions(dt){
  for(let other of minions){if(other.hp<=0||other.team===m.team||other.lane!==m.lane)continue;let d=Math.hypot(other.x-m.x,other.z-m.z);if(d<dist){dist=d;target=other;}}
  let enemyHero=Object.values(players).find(p=>p.team!==m.team&&Math.abs(p.z-m.z)<5&&Math.abs(p.x-m.x)<7);
  if(enemyHero&&Math.hypot(enemyHero.x-m.x,enemyHero.z-m.z)<dist){target=enemyHero;dist=Math.hypot(enemyHero.x-m.x,enemyHero.z-m.z);}
- if(!target){for(const s of [...towers,...structures])if(s.team!==m.team&&s.hp>0&&(!s.lane||s.lane===m.lane)){let d=Math.hypot(s.x-m.x,s.z-m.z);if(d<dist){dist=d;target=s;}}}
+ if(!target){for(const s of [...towers,...structures])if(s.team!==m.team&&s.hp>0&&(s.lane===undefined||s.lane===m.lane)){let d=Math.hypot(s.x-m.x,s.z-m.z);if(d<dist){dist=d;target=s;}}}
  if(target&&dist<(m.kind==='ranged'?8:2.4)){m.attack-=dt;if(m.attack<=0){m.attack=m.kind==='ranged'?1.4:1.05;if(target.model){target.hp=Math.max(0,target.hp-(target.kind==='core'?4:(m.kind==='ranged'?9:14)));fx(target.x,target.z,m.team<0?0x65baff:0xff756c,.8); }else target.hp=Math.max(0,target.hp-9);}}
  else {m.x-=m.team*(m.kind==='ranged'?3.5:4.3)*dt;m.model.position.x=m.x;}
  m.phase+=dt*8;m.model.position.y=Math.abs(Math.sin(m.phase))*.12;m.model.rotation.z=Math.sin(m.phase)*.04;m.model.children.forEach((part,j)=>{if(part.userData.restY===undefined){part.userData.restY=part.position.y;part.userData.restRot=part.rotation.z;}if(part.userData.restY<1.6)part.position.y=part.userData.restY+Math.abs(Math.sin(m.phase+j))*.07;else part.rotation.z=part.userData.restRot+Math.sin(m.phase+j)*.1;});
@@ -307,7 +307,7 @@ function burstColumn(px,pz,color){
  fx(px,pz,0xffffff,2.4);
 }
 function network(){let sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('hero-clash-'+room,{config:{presence:{key:myId},broadcast:{self:false}}});channelReady=false;channel.on('presence',{event:'sync'},()=>{let all=Object.values(channel.presenceState()).flat();slot=Math.max(0,all.findIndex(p=>p.id===myId));$('#online').textContent='ONLINE '+all.length+'/'+sizes[mode];});channel.on('broadcast',{event:'state'},({payload:p})=>{if(!p||p.id===myId)return;let a=player(p.id,p.hero,p.team);a.x=p.x;a.z=p.z;a.model.position.set(p.x,0,p.z);});channel.on('broadcast',{event:'fx'},({payload:p})=>{if(p&&p.id!==myId)fx(p.x,p.z,p.color,p.r);});channel.subscribe(async s=>{channelReady=s==='SUBSCRIBED';if(s==='SUBSCRIBED'){await channel.track({id:myId,name:$('#playerName').value,hero,mode});$('#online').textContent='ĐÃ KẾT NỐI';}});}
-$('#startBtn').onclick=()=>{$('#menu').classList.add('hidden');$('#game').classList.remove('hidden');started=true;let team=slot%2===0?-1:1;x=team<0?-55:55;z=(Math.floor(slot/2)-1)*5;let p=player(myId,hero,team);p.x=x;p.z=z;p.model.position.set(x,0,z);$('#playerLabel').textContent=heroes.find(h=>h[0]===hero)[1];if(aiEnabled&&mode==='1v1'){let bot=player('arena-ai','steve',1);bot.x=55;bot.z=0;bot.hp=100;bot.isAI=true;bot.model.position.set(bot.x,0,bot.z);$('#online').textContent='1 NGƯỜI + 1 AI';}network();};
+$('#startBtn').onclick=()=>{$('#menu').classList.add('hidden');$('#game').classList.remove('hidden');started=true;let team=slot%2===0?-1:1;x=team<0?-55:55;z=(Math.floor(slot/2)-1)*5;let p=player(myId,hero,team);p.x=x;p.z=z;p.model.position.set(x,0,z);$('#playerLabel').textContent=heroes.find(h=>h[0]===hero)[1];const portrait=$('#playerPortrait');if(portrait){$('#portraitLetter').textContent=hero==='blox'?'B':hero==='adam'?'A':hero==='steve'?'S':'P';portrait.style.background='radial-gradient(circle at 35% 25%,#fff8,#fff0 32%),linear-gradient(145deg,#'+heroes.find(h=>h[0]===hero)[3].toString(16)+',#142d4c)';}if(aiEnabled&&mode==='1v1'){let bot=player('arena-ai','steve',1);bot.x=55;bot.z=0;bot.hp=100;bot.isAI=true;bot.model.position.set(bot.x,0,bot.z);$('#online').textContent='1 NGƯỜI + 1 AI';}network();};
 function enemy(){let best=null,d=13;for(let [id,p] of Object.entries(players)){let n=Math.hypot(p.x-x,p.z-z);if(id!==myId&&p.team!==players[myId]?.team&&n<d){best=p;d=n;}}return best;}
 let basicAttackClock=0;
 function attack(){if(basicAttackClock>0)return;let range=hero==='adam'?12:hero==='pyra'?9:4.6;basicAttackClock=hero==='adam'?.48:hero==='pyra'?.62:.72;
@@ -348,6 +348,16 @@ function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let actor=players[myId];i
  if(channelReady)channel.send({type:'broadcast',event:'fx',payload:{id:myId,x:px,z:pz,color:c,r}});}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')skill(0);if(e.code==='KeyE')skill(1);if(e.code==='KeyR')skill(2);});addEventListener('keyup',e=>keys[e.code]=false);
 $('#attackBtn').onclick=attack;['Q','E','R'].forEach((v,i)=>$('#skill'+v).onclick=()=>skill(i));
+const stick=$('#mobileStick'),knob=$('#stickKnob');let stickPointer=null;
+if(stick&&knob){
+ const resetStick=()=>{keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;knob.style.transform='translate(0px,0px)';stickPointer=null;};
+ stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});
+ stick.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId)moveStick(e);});
+ stick.addEventListener('pointerup',e=>{if(stickPointer===e.pointerId)resetStick();});
+ stick.addEventListener('pointercancel',resetStick);
+ function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,lim=34,d=Math.hypot(dx,dy)||1;if(d>lim){dx=dx/d*lim;dy=dy/d*lim;}knob.style.transform='translate('+dx+'px,'+dy+'px)';keys.KeyD=dx>10;keys.KeyA=dx< -10;keys.KeyS=dy>10;keys.KeyW=dy< -10;}
+}
+
 for(const m of jungleMonsters)m.healthBar=addHealthBar(m.model,m.kind==='boss'?2.8:2.1,3.25);
 const mini=$('#miniMap'),miniCtx=mini?.getContext('2d');let miniClock=0;
 function drawMinimap(now){
