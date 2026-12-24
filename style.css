@@ -8,3 +8,5 @@
 .skill-button:after{content:"";position:absolute;inset:5px;border:1px solid #ffffff30;border-radius:50%;pointer-events:none}
 .skill-button.ultimate{box-shadow:0 0 20px #ff9a4b66,inset 0 0 14px #ffcc8866}
 .attack-button{box-shadow:0 4px 14px #0009;border:1px solid #f1d29a}
+
+#miniMap{position:absolute;top:68px;right:18px;width:220px;height:174px;border:2px solid #d9c58b;border-radius:10px;background:#14251fdd;box-shadow:0 5px 18px #0009;z-index:4;opacity:.94;pointer-events:none}@media(max-width:760px){#miniMap{top:48px;right:8px;width:142px;height:112px;border-width:1px}.controls-hint{top:48px}}
