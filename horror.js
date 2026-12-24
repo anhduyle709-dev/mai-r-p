@@ -12,13 +12,103 @@ const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 function cube(w,h,d,c,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));o.position.set(x,y,z);scene.add(o);return o;}
 let ground=cube(100,.3,82,0x36533b,0,-.25,0);
 function plane(w,d,c,x,z){let o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material(c));o.rotation.x=-Math.PI/2;o.position.set(x,.01,z);scene.add(o);}
-function build(){ground.material.color.setHex(map==='dunes'?0x927b4e:map==='ruins'?0x615b52:0x36533b);scene.background.setHex(map==='dunes'?0x9eb9bd:map==='ruins'?0x858078:0x101b1d);
- for(let zz of [-25,0,25])plane(78,7,map==='dunes'?0xb49a65:0x82785e,0,zz);
- plane(100,5,map==='dunes'?0x416b79:0x294d50,0,0);
- for(let side of [-1,1]){cube(5,1.4,60,side<0?0x3970ad:0xb04c43,side*42,.7,0);for(let zz of [-25,0,25])cube(2.5,4,2.5,side<0?0x66b6ff:0xff806b,side*29,2,zz);cube(5,5,5,side<0?0x3b9de8:0xe45b4d,side*44,2.5,0);
- for(let j=0;j<6;j++){let xx=side*(10+(j%2)*7),zz=-22+Math.floor(j/2)*15;let r=new THREE.Mesh(new THREE.DodecahedronGeometry(2),material(map==='dunes'?0x8a7652:0x52604a));r.position.set(xx,1,zz);scene.add(r);}
- for(let zz of [-15,15]){let b=new THREE.Mesh(new THREE.SphereGeometry(3,7,5),material(0x1e422d));b.scale.set(1.6,.5,1);b.position.set(side*12,.5,zz);scene.add(b);}}
-}build();
+function build(){
+ // Bố cục MOBA 3 đường: hai căn cứ ở hai đầu, rừng đối xứng và sông uốn giữa bản đồ.
+ const grass=map==='dunes'?0x9b875b:map==='ruins'?0x625d50:0x365b3d;
+ const path=map==='dunes'?0xc4aa75:map==='ruins'?0x938875:0x9b966d;
+ const river=map==='dunes'?0x477d88:0x315e63;
+ ground.material.color.setHex(grass);
+ scene.background.setHex(map==='dunes'?0x9eb9bd:map==='ruins'?0x858078:0x101b1d);
+ // Bờ đá bao quanh chiến trường.
+ for(let side of [-1,1]){
+  for(let j=0;j<13;j++){
+   let zz=-38+j*6.3;
+   let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.5+(j%3)*.25,0),material(map==='dunes'?0x776b55:0x536052));
+   rock.position.set(side*49,.4,zz);rock.scale.set(1.2,1.1,1.8);scene.add(rock);
+   let shrub=new THREE.Mesh(new THREE.SphereGeometry(1.2,7,5),material(0x24452e));
+   shrub.position.set(side*(46.5+(j%2)),.55,zz+1.5);shrub.scale.set(1.5,.65,1.2);scene.add(shrub);
+  }
+ }
+ // Ba đường rộng chạy xuyên bản đồ.
+ for(let zz of [-25,0,25]){
+  plane(92,7,path,0,zz);
+  for(let xx=-43;xx<=43;xx+=8){
+   let seam=cube(1.8,.035,7,map==='ruins'?0xaaa08b:0xb7ad80,xx,.035,zz);
+   seam.material.roughness=1;
+  }
+  // Cỏ thấp và đá nhỏ ở hai mép đường.
+  for(let xx=-38;xx<=38;xx+=9){
+   for(let side of [-1,1]){
+    let bush=new THREE.Mesh(new THREE.SphereGeometry(1.15,7,5),material(0x294d31));
+    bush.position.set(xx,.38,zz+side*5.2);bush.scale.set(1.55,.58,1);scene.add(bush);
+   }
+  }
+ }
+ // Sông uốn khúc qua khu rừng trung tâm, không cắt đứt ba đường lính.
+ for(let k=0;k<12;k++){
+  let z0=-34+k*6.1, x0=Math.sin(k*.62)*7;
+  let seg=new THREE.Mesh(new THREE.PlaneGeometry(5.5,7.2),material(river));
+  seg.rotation.x=-Math.PI/2;seg.rotation.z=Math.sin(k*.62)*-.18;
+  seg.position.set(x0,.035,z0);scene.add(seg);
+  let bank=new THREE.Mesh(new THREE.TorusGeometry(2.7,.16,5,14),material(0x68765b));
+  bank.rotation.x=Math.PI/2;bank.position.set(x0,.07,z0);bank.scale.set(1,.65,1);scene.add(bank);
+ }
+ // Hai khu rừng với bụi cỏ che khuất tầm nhìn, đá và cây nhỏ.
+ for(let side of [-1,1]){
+  for(let j=0;j<19;j++){
+   let xx=side*(9+(j%4)*6),zz=-32+Math.floor(j/4)*14+(j%2)*3;
+   if(Math.abs(zz)<5&&Math.abs(xx)<14)continue;
+   let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.25+(j%3)*.38,0),material(j%3===0?0x657064:0x4b5a4b));
+   rock.position.set(xx,.65,zz);rock.scale.set(1.5,.8,1.1);scene.add(rock);
+   let bush=new THREE.Mesh(new THREE.SphereGeometry(1.45,8,6),material(j%4===0?0x315b38:0x24492e));
+   bush.position.set(xx+side*2,.65,zz+1.8);bush.scale.set(1.55,.75,1.2);scene.add(bush);
+   if(j%3===0){
+    let trunk=cube(.55,2.4,.55,0x594735,xx-side*1.5,1.2,zz-1.6);
+    let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,0),material(0x285338));
+    crown.position.set(xx-side*1.5,3,zz-1.6);scene.add(crown);
+   }
+  }
+  // Bãi quái rừng có vòng đá bao quanh và lõi phát sáng.
+  for(let camp=0;camp<3;camp++){
+   let cx=side*(17+camp*5),cz=[-15,4,20][camp];
+   let ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,.22,6,24),material(0x78836a));
+   ring.rotation.x=Math.PI/2;ring.position.set(cx,.12,cz);scene.add(ring);
+   for(let n=0;n<5;n++){
+    let a=n*Math.PI*2/5,rr=3.2;
+    let stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),material(0x657064));
+    stone.position.set(cx+Math.cos(a)*rr,.45,cz+Math.sin(a)*rr);scene.add(stone);
+   }
+   let core=new THREE.Mesh(new THREE.OctahedronGeometry(camp===1?1.05:.72),new THREE.MeshBasicMaterial({color:camp===0?0x9d56d8:camp===1?0xe06b4e:0x62b8df}));
+   core.position.set(cx,.95,cz);scene.add(core);
+  }
+ }
+ // Trụ ba lớp mỗi đường cho cả hai đội.
+ for(let side of [-1,1])for(let lane=0;lane<3;lane++)for(let tier=0;tier<2;tier++){
+  let tx=side*(27-tier*13),tz=laneZ[lane];
+  let teamColor=side<0?0x55baff:0xff7468;
+  let plinth=cube(3.4,.65,3.4,0x555c5b,tx,.32,tz);
+  let tower=cube(1.8,4.1,1.8,teamColor,tx,2.55,tz);
+  let cap=new THREE.Mesh(new THREE.OctahedronGeometry(1.15),new THREE.MeshBasicMaterial({color:teamColor}));
+  cap.position.set(tx,5.2,tz);scene.add(cap);
+  let glow=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,6,20),new THREE.MeshBasicMaterial({color:0xffffff}));
+  glow.rotation.x=Math.PI/2;glow.position.set(tx,.72,tz);scene.add(glow);
+ }
+ // Sân căn cứ, cổng thành và tinh thể nhà chính hai đầu.
+ for(let side of [-1,1]){
+  let teamColor=side<0?0x55baff:0xff7468, bx=side*43;
+  plane(15,22,map==='ruins'?0x77766d:0x777f73,bx,0);
+  for(let zz of [-10,10]){
+   cube(2.2,6,2.2,0x656d70,side*39,3,zz);
+   let banner=cube(.22,3.2,.12,teamColor,side*38,5,zz);banner.rotation.z=.08;
+  }
+  let base=new THREE.Mesh(new THREE.CylinderGeometry(4.2,5.2,1.4,8),material(0x515e66));
+  base.position.set(bx,.7,0);scene.add(base);
+  let crystal=new THREE.Mesh(new THREE.OctahedronGeometry(2.6),new THREE.MeshStandardMaterial({color:teamColor,emissive:teamColor,emissiveIntensity:.55,roughness:.3}));
+  crystal.position.set(bx,3.2,0);scene.add(crystal);
+  let ring=new THREE.Mesh(new THREE.TorusGeometry(4.8,.22,8,32),new THREE.MeshBasicMaterial({color:teamColor}));
+  ring.rotation.x=Math.PI/2;ring.position.set(bx,.18,0);scene.add(ring);
+ }
+} 
 function part(g,w,h,d,c,x,y,z,geo='box'){let geom=geo==='sphere'?new THREE.SphereGeometry(1,12,10):new THREE.BoxGeometry(1,1,1);let m=new THREE.Mesh(geom,material(c));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m;}
 function avatar(id,team){
  let h=heroes.find(a=>a[0]===id)||heroes[0],g=new THREE.Group(),skin=0xe6b995,cloth=h[3],dark=0x202a38;
