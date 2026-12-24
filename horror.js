@@ -170,7 +170,7 @@ function avatar(id,team){
  }
  g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(g);return g;
 }
-function player(id,h,t){if(players[id])return players[id];return players[id]={model:avatar(h,t),hero:h,team:t,x:t<0?-34:34,z:0,hp:100};}
+function player(id,h,t){if(players[id])return players[id];return players[id]={model:avatar(h,t),hero:h,team:t,x:t<0?-55:55,z:0,hp:100};}
 const minions=[],laneZ=[-32,0,32],teamBase={};
 function makeMinion(team,lane,kind='melee'){
  let g=new THREE.Group(),c=team<0?0x5ca9f0:0xe86b62,skin=0xc99b78;
@@ -294,7 +294,7 @@ function burstColumn(px,pz,color){
  fx(px,pz,0xffffff,2.4);
 }
 function network(){let sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('hero-clash-'+room,{config:{presence:{key:myId},broadcast:{self:false}}});channelReady=false;channel.on('presence',{event:'sync'},()=>{let all=Object.values(channel.presenceState()).flat();slot=Math.max(0,all.findIndex(p=>p.id===myId));$('#online').textContent='ONLINE '+all.length+'/'+sizes[mode];});channel.on('broadcast',{event:'state'},({payload:p})=>{if(!p||p.id===myId)return;let a=player(p.id,p.hero,p.team);a.x=p.x;a.z=p.z;a.model.position.set(p.x,0,p.z);});channel.on('broadcast',{event:'fx'},({payload:p})=>{if(p&&p.id!==myId)fx(p.x,p.z,p.color,p.r);});channel.subscribe(async s=>{channelReady=s==='SUBSCRIBED';if(s==='SUBSCRIBED'){await channel.track({id:myId,name:$('#playerName').value,hero,mode});$('#online').textContent='ĐÃ KẾT NỐI';}});}
-$('#startBtn').onclick=()=>{$('#menu').classList.add('hidden');$('#game').classList.remove('hidden');started=true;let team=slot%2===0?-1:1;x=team<0?-34:34;z=(Math.floor(slot/2)-1)*5;let p=player(myId,hero,team);p.x=x;p.z=z;p.model.position.set(x,0,z);$('#playerLabel').textContent=heroes.find(h=>h[0]===hero)[1];if(aiEnabled&&mode==='1v1'){let bot=player('arena-ai','steve',1);bot.x=55;bot.z=0;bot.hp=100;bot.isAI=true;bot.model.position.set(bot.x,0,bot.z);$('#online').textContent='1 NGƯỜI + 1 AI';}network();};
+$('#startBtn').onclick=()=>{$('#menu').classList.add('hidden');$('#game').classList.remove('hidden');started=true;let team=slot%2===0?-1:1;x=team<0?-55:55;z=(Math.floor(slot/2)-1)*5;let p=player(myId,hero,team);p.x=x;p.z=z;p.model.position.set(x,0,z);$('#playerLabel').textContent=heroes.find(h=>h[0]===hero)[1];if(aiEnabled&&mode==='1v1'){let bot=player('arena-ai','steve',1);bot.x=55;bot.z=0;bot.hp=100;bot.isAI=true;bot.model.position.set(bot.x,0,bot.z);$('#online').textContent='1 NGƯỜI + 1 AI';}network();};
 function enemy(){let best=null,d=13;for(let [id,p] of Object.entries(players)){let n=Math.hypot(p.x-x,p.z-z);if(id!==myId&&p.team!==players[myId]?.team&&n<d){best=p;d=n;}}return best;}
 let basicAttackClock=0;
 function attack(){if(basicAttackClock>0)return;let range=hero==='adam'?12:hero==='pyra'?9:4.6;basicAttackClock=hero==='adam'?.48:hero==='pyra'?.62:.72;
