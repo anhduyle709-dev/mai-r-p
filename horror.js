@@ -210,16 +210,16 @@ function updateTowers(dt){
   t.glow.rotation.z+=dt*.7;
   t.model.position.y=2.55+Math.sin(performance.now()*.002+t.x)*.06;
   t.model.rotation.y=Math.sin(performance.now()*.001+t.z)*.025;
-  let candidates=[];
-  for(const m of minions)if(m.hp>0&&m.team!==t.team&&Math.abs(m.z-t.z)<5)candidates.push(m);
-  for(const p of Object.values(players))if(p.hp>0&&p.team!==t.team)candidates.push(p);
+  let minionTargets=minions.filter(m=>m.hp>0&&m.team!==t.team&&Math.hypot(m.x-t.x,m.z-t.z)<t.range);
+  let heroTargets=Object.values(players).filter(p=>p.hp>0&&p.team!==t.team&&Math.hypot(p.x-t.x,p.z-t.z)<t.range);
+  let candidates=minionTargets.length?minionTargets:heroTargets;
   let target=null,best=t.range;
   for(const a of candidates){let d=Math.hypot(a.x-t.x,a.z-t.z);if(d<best){best=d;target=a;}}
   if(target&&t.cooldown<=0){
-   t.cooldown=.88;
+   t.cooldown=1.55;
    const orb=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),new THREE.MeshBasicMaterial({color:t.team<0?0x8be6ff:0xffa09a,emissive:t.team<0?0x3b9de8:0xe45b4d}));
    orb.position.set(t.x,4.7,t.z);scene.add(orb);
-   towerProjectiles.push({mesh:orb,target,speed:23,damage:target.model?38:52,team:t.team});
+   towerProjectiles.push({mesh:orb,target,speed:19,damage:target.model?11:13,team:t.team});
    fx(t.x,t.z,t.team<0?0x55baff:0xff7468,.75);
   }
  }
@@ -227,7 +227,7 @@ function updateTowers(dt){
   const b=towerProjectiles[i],p=b.mesh.position;
   if(!b.target||b.target.hp<=0){scene.remove(b.mesh);towerProjectiles.splice(i,1);continue;}
   const tx=b.target.x, tz=b.target.z, ty=1.5,dx=tx-p.x,dy=ty-p.y,dz=tz-p.z,dist=Math.hypot(dx,dy,dz),step=b.speed*dt;
-  if(dist<=step+.35){b.target.hp=Math.max(0,b.target.hp-b.damage);fx(tx,tz,b.team<0?0x72dfff:0xff8178,1.15);scene.remove(b.mesh);towerProjectiles.splice(i,1);}
+  if(dist<=step+.35){b.target.hp=Math.max(0,b.target.hp-b.damage);if(b.target===players[myId]){hp=Math.max(0,hp-b.damage);b.target.hp=hp;if(hp<=0){hp=100;b.target.hp=100;x=-55;z=0;$('#online').textContent='BẠN ĐÃ HỒI SINH';}}fx(tx,tz,b.team<0?0x72dfff:0xff8178,1.15);scene.remove(b.mesh);towerProjectiles.splice(i,1);}
   else{p.x+=dx/dist*step;p.y+=dy/dist*step;p.z+=dz/dist*step;}
  }
 }
@@ -310,13 +310,13 @@ function network(){let sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=s
 $('#startBtn').onclick=()=>{$('#menu').classList.add('hidden');$('#game').classList.remove('hidden');started=true;let team=slot%2===0?-1:1;x=team<0?-55:55;z=(Math.floor(slot/2)-1)*5;let p=player(myId,hero,team);p.x=x;p.z=z;p.model.position.set(x,0,z);$('#playerLabel').textContent=heroes.find(h=>h[0]===hero)[1];const portrait=$('#playerPortrait');if(portrait){$('#portraitLetter').textContent=hero==='blox'?'B':hero==='adam'?'A':hero==='steve'?'S':'P';portrait.style.background='radial-gradient(circle at 35% 25%,#fff8,#fff0 32%),linear-gradient(145deg,#'+heroes.find(h=>h[0]===hero)[3].toString(16)+',#142d4c)';}if(aiEnabled&&mode==='1v1'){let bot=player('arena-ai','steve',1);bot.x=55;bot.z=0;bot.hp=100;bot.isAI=true;bot.model.position.set(bot.x,0,bot.z);$('#online').textContent='1 NGƯỜI + 1 AI';}network();};
 function enemy(){let best=null,d=13;for(let [id,p] of Object.entries(players)){let n=Math.hypot(p.x-x,p.z-z);if(id!==myId&&p.team!==players[myId]?.team&&n<d){best=p;d=n;}}return best;}
 let basicAttackClock=0;
-function attack(){if(basicAttackClock>0)return;let range=hero==='adam'?12:hero==='pyra'?9:4.6;basicAttackClock=hero==='adam'?.48:hero==='pyra'?.62:.72;
- let team=players[myId]?.team??-1,targets=[];for(let [id,p] of Object.entries(players)){if(id!==myId&&p.team!==team&&p.hp>0)targets.push(p);}
- for(let m of minions)if(m.team!==team&&m.hp>0)targets.push(m);for(let t of towers)if(t.team!==team&&t.hp>0)targets.push(t);for(let s of structures)if(s.team!==team&&s.hp>0)targets.push(s);for(let m of jungleMonsters)if(m.hp>0)targets.push(m);
- let target=null,best=range+0.01;
- for(let t of targets){let d=Math.hypot(t.x-x,t.z-z);if(d<best){best=d;target=t;}}
+function attack(){if(basicAttackClock>0)return;let range=hero==='adam'?12:hero==='pyra'?10:6.2;basicAttackClock=hero==='adam'?.48:hero==='pyra'?.62:.72;
+ let team=players[myId]?.team??-1,targets=[],enemyStructures=[...towers,...structures].filter(o=>o.team!==team&&o.hp>0);
+ let nearbyStructure=enemyStructures.filter(o=>Math.hypot(o.x-x,o.z-z)<range+0.01).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+ if(nearbyStructure)targets=[nearbyStructure];else{for(let [id,p] of Object.entries(players)){if(id!==myId&&p.team!==team&&p.hp>0)targets.push(p);}for(let m of minions)if(m.team!==team&&m.hp>0)targets.push(m);for(let m of jungleMonsters)if(m.hp>0)targets.push(m);}
+ let target=null,best=range+0.01;for(let t of targets){let d=Math.hypot(t.x-x,t.z-z);if(d<best){best=d;target=t;}}
  if(!target){fx(x+Math.cos(face)*range*.7,z+Math.sin(face)*range*.7,0x8ca3ad,.55);return;}
- let dmg=hero==='adam'?26:hero==='pyra'?23:30;if(target.kind==='core')dmg*=.65;target.hp=Math.max(0,target.hp-dmg);fx(target.x,target.z,hero==='adam'?0xffc27a:0xffe3a1,1.4);if(target.model){target.model.userData.hitFlash=.16;target.model.position.y+=.12;}let me=players[myId];if(me){me.model.rotation.y=-face;playHeroAction(me,'attack');}
+ let dmg=hero==='adam'?26:hero==='pyra'?23:30;if(target.kind==='core')dmg*=.65;if(towers.includes(target))dmg*=1.35;target.hp=Math.max(0,target.hp-dmg);fx(target.x,target.z,hero==='adam'?0xffc27a:0xffe3a1,1.4);if(target.model){target.model.userData.hitFlash=.16;target.model.position.y+=.12;}let me=players[myId];if(me){me.model.rotation.y=-face;playHeroAction(me,'attack');}
  if(target.isAI&&target.hp<=0){target.hp=100;target.x=34;target.z=(Math.random()-.5)*12;target.model.position.set(target.x,0,target.z);}
 }
 function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let actor=players[myId];if(actor)playHeroAction(actor,'skill'+i);let h=heroes.find(a=>a[0]===hero),r=[6,8,12][i],c=h[3],px=x+Math.cos(face)*r,pz=z+Math.sin(face)*r;
@@ -344,7 +344,7 @@ function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let actor=players[myId];i
   for(let n=0;n<7;n++){let a=n*Math.PI*2/7;movingOrb(px+Math.cos(a)*7,7,pz+Math.sin(a)*7,px+Math.cos(a),.5,pz+Math.sin(a),0xffd16a,.28,.55);}
   slashEffect(px,pz,0xffd16a,face,r*.8);
  }
- skillAura(px,pz,c,r);let skillRange=[9,11,15][i],team=players[myId]?.team??-1,dmg=i===2?95:48;for(const p of Object.values(players))if(p.team!==team&&p.hp>0&&Math.hypot(p.x-px,p.z-pz)<=skillRange)p.hp=Math.max(0,p.hp-dmg);for(const m of minions)if(m.team!==team&&m.hp>0&&Math.hypot(m.x-px,m.z-pz)<=skillRange)m.hp=Math.max(0,m.hp-dmg*1.15);for(const t of towers)if(t.team!==team&&t.hp>0&&Math.hypot(t.x-px,t.z-pz)<=skillRange)t.hp=Math.max(0,t.hp-dmg*.65);for(const s of structures)if(s.team!==team&&s.hp>0&&Math.hypot(s.x-px,s.z-pz)<=skillRange)s.hp=Math.max(0,s.hp-dmg*.55);for(const m of jungleMonsters)if(m.hp>0&&Math.hypot(m.x-px,m.z-pz)<=skillRange)m.hp=Math.max(0,m.hp-dmg);
+ skillAura(px,pz,c,r);let skillRange=[9,11,15][i],team=players[myId]?.team??-1,dmg=i===2?95:48;for(const p of Object.values(players))if(p.team!==team&&p.hp>0&&Math.hypot(p.x-px,p.z-pz)<=skillRange)p.hp=Math.max(0,p.hp-dmg);for(const m of minions)if(m.team!==team&&m.hp>0&&Math.hypot(m.x-px,m.z-pz)<=skillRange)m.hp=Math.max(0,m.hp-dmg*1.15);for(const t of towers)if(t.team!==team&&t.hp>0&&Math.hypot(t.x-px,t.z-pz)<=skillRange)t.hp=Math.max(0,t.hp-dmg*.4);for(const s of structures)if(s.team!==team&&s.hp>0&&Math.hypot(s.x-px,s.z-pz)<=skillRange)s.hp=Math.max(0,s.hp-dmg*.55);for(const m of jungleMonsters)if(m.hp>0&&Math.hypot(m.x-px,m.z-pz)<=skillRange)m.hp=Math.max(0,m.hp-dmg);
  if(channelReady)channel.send({type:'broadcast',event:'fx',payload:{id:myId,x:px,z:pz,color:c,r}});}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')skill(0);if(e.code==='KeyE')skill(1);if(e.code==='KeyR')skill(2);});addEventListener('keyup',e=>keys[e.code]=false);
 $('#attackBtn').onclick=attack;['Q','E','R'].forEach((v,i)=>$('#skill'+v).onclick=()=>skill(i));
