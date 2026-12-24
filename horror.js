@@ -12,8 +12,10 @@ const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 function cube(w,h,d,c,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));o.position.set(x,y,z);scene.add(o);return o;}
 let ground=cube(140,.3,110,0x36533b,0,-.25,0);
 function plane(w,d,c,x,z){let o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material(c));o.rotation.x=-Math.PI/2;o.position.set(x,.01,z);scene.add(o);}
-const towers=[],towerProjectiles=[],mapMotion=[];
+const towers=[],towerProjectiles=[],mapMotion=[],jungleMonsters=[];
 function build(){
+ function connector(x1,z1,x2,z2,w=7,color=path){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const road=new THREE.Mesh(new THREE.PlaneGeometry(len,w),material(color));road.rotation.x=-Math.PI/2;road.rotation.z=-Math.atan2(dz,dx);road.position.set((x1+x2)/2,.025,(z1+z2)/2);scene.add(road);mapMotion.push({obj:road,type:'Road',baseY:.025,phase:0,baseRot:road.rotation.z});}
+
  // Bố cục MOBA 3 đường: hai căn cứ ở hai đầu, rừng đối xứng và sông uốn giữa bản đồ.
  const grass=map==='dunes'?0x9b875b:map==='ruins'?0x625d50:0x365b3d;
  const path=map==='dunes'?0xc4aa75:map==='ruins'?0x938875:0x9b966d;
@@ -45,6 +47,7 @@ function build(){
    }
   }
  }
+ for(let side of [-1,1]){connector(side*61,-32,side*43,-16);connector(side*43,-16,side*29,0);connector(side*29,0,side*43,16);connector(side*43,16,side*61,32);connector(side*48,-32,side*28,-22,6);connector(side*48,0,side*28,4,6);connector(side*48,32,side*28,27,6);}
  // Sông uốn khúc qua khu rừng trung tâm, không cắt đứt ba đường lính.
  for(let k=0;k<16;k++){
   let z0=-48+k*6.4, x0=Math.sin(k*.62)*10;
@@ -95,7 +98,7 @@ function build(){
     let leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.75,6),material(0x343b38));
     leg.position.set(s*.55,.42,.1);beast.add(leg);
    }
-   beast.position.set(cx,.08,cz);scene.add(beast);mapMotion.push({obj:beast,type:'BeastGroup',baseY:.08,phase:camp*2+side});
+   beast.position.set(cx,.08,cz);scene.add(beast);mapMotion.push({obj:beast,type:'BeastGroup',baseY:.08,phase:camp*2+side});jungleMonsters.push({model:beast,x:cx,z:cz,hp:camp===1?500:260,maxHp:camp===1?500:260,attack:0,phase:camp*2+side,kind:camp===1?'boss':'normal'});
   }
  }
  // Trụ phòng thủ thật: có máu, tầm bắn, hồi chiêu và đạn gây sát thương.
@@ -107,7 +110,7 @@ function build(){
   cap.position.set(tx,5.2,tz);scene.add(cap);
   let glow=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,6,20),new THREE.MeshBasicMaterial({color:0xffffff}));
   glow.rotation.x=Math.PI/2;glow.position.set(tx,.72,tz);scene.add(glow);
-  towers.push({team:side,lane,x:tx,z:tz,hp:1200,maxHp:1200,range:20,cooldown:1.1,model:tower,cap,glow});
+  let t={team:side,lane,x:tx,z:tz,hp:1200,maxHp:1200,range:20,cooldown:1.1,model:tower,cap,glow};t.healthBar=addHealthBar(tower,2.4,5.1);towers.push(t);
  }
  // Sân căn cứ, cổng thành và tinh thể nhà chính hai đầu.
  for(let side of [-1,1]){
@@ -170,13 +173,15 @@ function avatar(id,team){
  }
  g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(g);return g;
 }
-function player(id,h,t){if(players[id])return players[id];return players[id]={model:avatar(h,t),hero:h,team:t,x:t<0?-55:55,z:0,hp:100};}
+function addHealthBar(model,width=2.1,y=4.4){const group=new THREE.Group(),bg=new THREE.Mesh(new THREE.BoxGeometry(width,.18,.08),new THREE.MeshBasicMaterial({color:0x171b20,depthTest:false})),fill=new THREE.Mesh(new THREE.BoxGeometry(width-.06,.12,.09),new THREE.MeshBasicMaterial({color:0x55e078,depthTest:false}));bg.position.z=.02;fill.position.z=.08;group.add(bg,fill);group.position.set(0,y,0);group.renderOrder=20;model.add(group);return {group,fill,width};}
+function updateHealthBar(bar,hp,maxHp){if(!bar)return;const pct=Math.max(0,Math.min(1,hp/maxHp));bar.fill.scale.x=pct;bar.fill.position.x=-(bar.width-.06)*(1-pct)/2;bar.fill.material.color.setHex(pct>.55?0x55df79:pct>.25?0xffc44f:0xff5b59);bar.group.visible=hp>0;}
+function player(id,h,t){if(players[id])return players[id];let model=avatar(h,t),p=players[id]={model,hero:h,team:t,x:t<0?-55:55,z:0,hp:100,maxHp:100};p.healthBar=addHealthBar(model,2,4.7);return p;}
 const minions=[],laneZ=[-32,0,32],teamBase={};
 function makeMinion(team,lane,kind='melee'){
  let g=new THREE.Group(),c=team<0?0x5ca9f0:0xe86b62,skin=0xc99b78;
  part(g,.8,.9,.55,c,0,1.1,0);part(g,.42,.75,.4,c,-.55,1.05,0);part(g,.42,.75,.4,c,.55,1.05,0);part(g,.3,.8,.32,0x343a48,-.22,.38,0);part(g,.3,.8,.32,0x343a48,.22,.38,0);part(g,.62,.62,.62,skin,0,1.95,0);part(g,.7,.22,.7,team<0?0x284d80:0x822e35,0,2.28,0);part(g,.1,.1,.06,0x161616,-.14,2,.32);part(g,.1,.1,.06,0x161616,.14,2,.32);
  if(kind==='ranged'){part(g,.12,1,.12,0x4c3a2b,.7,1.4,.15);part(g,.12,.12,.85,0x292b31,.7,1.9,.15);}
- scene.add(g);g.position.set(team<0?-57:57,0,laneZ[lane]);return {model:g,team,lane,kind,hp:kind==='ranged'?48:65,x:g.position.x,z:laneZ[lane],attack:0,phase:Math.random()*5};
+ scene.add(g);g.position.set(team<0?-57:57,0,laneZ[lane]);let m={model:g,team,lane,kind,hp:kind==='ranged'?48:65,maxHp:kind==='ranged'?48:65,x:g.position.x,z:laneZ[lane],attack:0,phase:Math.random()*5};m.healthBar=addHealthBar(g,1.25,2.75);return m;
 }
 function spawnWave(){for(let team of [-1,1])for(let lane=0;lane<3;lane++){for(let n=0;n<3;n++)minions.push(makeMinion(team,lane,'melee'));minions.push(makeMinion(team,lane,'ranged'));}}
 function addBases(){for(let t of [-1,1])for(let lane=0;lane<3;lane++){let b=cube(3.4,5,3.4,t<0?0x3b9de8:0xe45b4d,t*62,2.5,laneZ[lane]);teamBase[t+':'+lane]=b;}}
@@ -186,19 +191,19 @@ for(const obj of scene.children){if(obj.isMesh&&obj.geometry){const type=obj.geo
 let waveTimer=1;
 function updateMinions(dt){
  waveTimer-=dt;if(waveTimer<=0){spawnWave();waveTimer=13;}
- for(let m of minions){if(m.hp<=0)continue;let target=null,dist=99;
+ for(let m of minions){if(m.hp<=0)continue;updateHealthBar(m.healthBar,m.hp,m.maxHp);let target=null,dist=99;
  for(let other of minions){if(other.hp<=0||other.team===m.team||other.lane!==m.lane)continue;let d=Math.hypot(other.x-m.x,other.z-m.z);if(d<dist){dist=d;target=other;}}
  let enemyHero=Object.values(players).find(p=>p.team!==m.team&&Math.abs(p.z-m.z)<5&&Math.abs(p.x-m.x)<7);
  if(enemyHero&&Math.hypot(enemyHero.x-m.x,enemyHero.z-m.z)<dist){target=enemyHero;dist=Math.hypot(enemyHero.x-m.x,enemyHero.z-m.z);}
  if(target&&dist<(m.kind==='ranged'?8:2.4)){m.attack-=dt;if(m.attack<=0){m.attack=m.kind==='ranged'?1.4:1.05;if(target.model){target.hp=Math.max(0,target.hp-(m.kind==='ranged'?5:8));fx(target.x,target.z,m.team<0?0x65baff:0xff756c,.8); }else target.hp=Math.max(0,target.hp-9);}}
  else {m.x-=m.team*(m.kind==='ranged'?3.5:4.3)*dt;m.model.position.x=m.x;}
- m.phase+=dt*8;m.model.position.y=Math.abs(Math.sin(m.phase))*.12;m.model.rotation.z=Math.sin(m.phase)*.04;
+ m.phase+=dt*8;m.model.position.y=Math.abs(Math.sin(m.phase))*.12;m.model.rotation.z=Math.sin(m.phase)*.04;m.model.children.forEach((part,j)=>{if(part.userData.restY===undefined){part.userData.restY=part.position.y;part.userData.restRot=part.rotation.z;}if(part.userData.restY<1.6)part.position.y=part.userData.restY+Math.abs(Math.sin(m.phase+j))*.07;else part.rotation.z=part.userData.restRot+Math.sin(m.phase+j)*.1;});
  }
  for(let j=minions.length-1;j>=0;j--)if(minions[j].hp<=0||Math.abs(minions[j].x)>52){scene.remove(minions[j].model);minions.splice(j,1);}
 }
 function updateTowers(dt){
  for(const t of towers){
-  t.cooldown-=dt;
+  updateHealthBar(t.healthBar,t.hp,t.maxHp);t.cooldown-=dt;
   t.cap.rotation.y+=dt*1.25;
   t.glow.rotation.z+=dt*.7;
   t.model.position.y=2.55+Math.sin(performance.now()*.002+t.x)*.06;
@@ -225,12 +230,14 @@ function updateTowers(dt){
  }
 }
 function animateWorld(dt,now){
+ for(const m of jungleMonsters){m.phase+=dt*2.2;m.model.position.y=.08+Math.sin(m.phase)*.12;m.model.rotation.y=Math.sin(m.phase*.55)*.18;m.model.children.forEach((part,i)=>{if(part.userData.homeY===undefined)part.userData.homeY=part.position.y;if(i>=3)part.rotation.x=Math.sin(m.phase*2+i)*.16;else part.position.y=part.userData.homeY+Math.sin(m.phase*1.4+i)*.06;});updateHealthBar(m.healthBar,m.hp,m.maxHp);}
  for(const a of mapMotion){
   const o=a.obj;if(!o.parent)continue;
   if(a.type==='OctahedronGeometry'){o.rotation.y+=dt*.9;o.position.y=a.baseY+Math.sin(now*.002+a.phase)*.22;}
   else if(a.type==='TorusGeometry'){o.rotation.z+=dt*.18;}
   else if(a.type==='DodecahedronGeometry'){o.rotation.y+=dt*.12;o.position.y=a.baseY+Math.sin(now*.0018+a.phase)*.08;}
   else if(a.type==='IcosahedronGeometry'){o.rotation.y+=dt*.22;o.position.y=a.baseY+Math.sin(now*.002+a.phase)*.12;}
+  else if(a.type==='Road'){o.position.y=a.baseY;}
   else if(a.type==='River'){o.position.y=a.baseY+Math.sin(now*.002+a.phase)*.035;o.rotation.z=a.baseRot+Math.sin(now*.0015+a.phase)*.025;}
   else if(a.type==='BeastGroup'){o.position.y=a.baseY+Math.sin(now*.003+a.phase)*.16;o.rotation.y=Math.sin(now*.001+a.phase)*.12;}
   else if(a.type==='SphereGeometry'&&a.baseY>.3){o.scale.y=1+Math.sin(now*.0015+a.phase)*.025;}
@@ -244,7 +251,7 @@ function animateFighters(now,dt){
   p.model.position.y=Math.abs(Math.sin(p._walkPhase))*(moving?.13:.035);
   p.model.rotation.z=moving?Math.sin(p._walkPhase)*.025:0;
   p._lastX=p.x;p._lastZ=p.z;
-  p.model.children.forEach((part,j)=>{if(!part.userData.baseRotZ)part.userData.baseRotZ=part.rotation.z; if(j===1||j===2)part.rotation.z=part.userData.baseRotZ+(moving?Math.sin(p._walkPhase+j)*.22:0);});
+  p.model.children.forEach((part,j)=>{if(part.userData.baseRotZ===undefined){part.userData.baseRotZ=part.rotation.z;part.userData.baseY=part.position.y;part.userData.phase=j*.73;}const swing=moving?Math.sin(p._walkPhase+part.userData.phase):Math.sin(p._walkPhase*.35+part.userData.phase)*.08;if(part.userData.baseY<1.4)part.position.y=part.userData.baseY+Math.abs(swing)*.1;else if(part.userData.baseY<2.7)part.rotation.z=part.userData.baseRotZ+swing*.16;else part.rotation.z=part.userData.baseRotZ+swing*.035;});updateHealthBar(p.healthBar,p.hp,p.maxHp||100);
  }
 }
 function fx(px,pz,c,r){
@@ -337,6 +344,7 @@ function skill(i){if(cd[i]>0)return;cd[i]=[6,10,32][i];let h=heroes.find(a=>a[0]
  if(channelReady)channel.send({type:'broadcast',event:'fx',payload:{id:myId,x:px,z:pz,color:c,r}});}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')skill(0);if(e.code==='KeyE')skill(1);if(e.code==='KeyR')skill(2);});addEventListener('keyup',e=>keys[e.code]=false);
 $('#attackBtn').onclick=attack;['Q','E','R'].forEach((v,i)=>$('#skill'+v).onclick=()=>skill(i));
+for(const m of jungleMonsters)m.healthBar=addHealthBar(m.model,m.kind==='boss'?2.8:2.1,3.25);
 const mini=$('#miniMap'),miniCtx=mini?.getContext('2d');let miniClock=0;
 function drawMinimap(now){
  if(!miniCtx||now-miniClock<100)return;miniClock=now;
@@ -350,6 +358,7 @@ function drawMinimap(now){
  c.fillStyle='#4f7350';for(let side of [-1,1])for(let j=0;j<19;j++){const xx=side*(12+(j%4)*8),zz=-42+Math.floor(j/4)*18+(j%2)*4;c.beginPath();c.arc(px(xx),py(zz),2.2,0,Math.PI*2);c.fill();}
  for(const t of towers){c.fillStyle=t.team<0?'#69caff':'#ff827a';c.fillRect(px(t.x)-2.5,py(t.z)-2.5,5,5);}
  for(const m of minions){if(m.hp<=0)continue;c.fillStyle=m.team<0?'#a7dfff':'#ffc0b8';c.beginPath();c.arc(px(m.x),py(m.z),1.7,0,Math.PI*2);c.fill();}
+ for(const j of jungleMonsters){c.fillStyle='#e5bd63';c.beginPath();c.arc(px(j.x),py(j.z),2.5,0,Math.PI*2);c.fill();}
  for(const p of Object.values(players)){if(p.hp<=0)continue;c.fillStyle=p.team<0?'#42c9ff':'#ff665e';c.beginPath();c.arc(px(p.x),py(p.z),3.2,0,Math.PI*2);c.fill();}
  c.fillStyle='#70d7ff';c.beginPath();c.arc(px(x),py(z),4.2,0,Math.PI*2);c.fill();c.strokeStyle='#fff';c.lineWidth=1;c.stroke();
  c.fillStyle='#78b9ff';c.fillRect(px(-65)-5,py(0)-5,10,10);c.fillStyle='#ff8178';c.fillRect(px(65)-5,py(0)-5,10,10);
