@@ -80,6 +80,21 @@ function build(){
    }
    let core=new THREE.Mesh(new THREE.OctahedronGeometry(camp===1?1.05:.72),new THREE.MeshBasicMaterial({color:camp===0?0x9d56d8:camp===1?0xe06b4e:0x62b8df}));
    core.position.set(cx,.95,cz);scene.add(core);
+   // Quái rừng trang trí theo từng bãi, tạo silhouette dễ nhận ra từ góc nhìn xa.
+   let beast=new THREE.Group();
+   let body=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15,1),material(camp===0?0x714b87:camp===1?0x9a5941:0x587f83));
+   body.scale.set(1.25,.9,1.05);body.position.y=1.05;beast.add(body);
+   let head=new THREE.Mesh(new THREE.SphereGeometry(.62,8,7),material(camp===0?0x9872ad:camp===1?0xb87855:0x78a8a8));
+   head.position.set(0,1.85,.65);beast.add(head);
+   for(let s of [-1,1]){
+    let horn=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),material(0xd7c6a0));
+    horn.position.set(s*.42,2.45,.55);horn.rotation.z=s*.35;beast.add(horn);
+    let eye=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),new THREE.MeshBasicMaterial({color:0xffdf8a}));
+    eye.position.set(s*.22,1.95,1.18);beast.add(eye);
+    let leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.75,6),material(0x343b38));
+    leg.position.set(s*.55,.42,.1);beast.add(leg);
+   }
+   beast.position.set(cx,.08,cz);scene.add(beast);
   }
  }
  // Trụ ba lớp mỗi đường cho cả hai đội.
