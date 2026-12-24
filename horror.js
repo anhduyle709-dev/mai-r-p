@@ -50,7 +50,7 @@ function build(){
   let z0=-34+k*6.1, x0=Math.sin(k*.62)*7;
   let seg=new THREE.Mesh(new THREE.PlaneGeometry(5.5,7.2),material(river));
   seg.rotation.x=-Math.PI/2;seg.rotation.z=Math.sin(k*.62)*-.18;
-  seg.position.set(x0,.035,z0);scene.add(seg);
+  seg.position.set(x0,.035,z0);scene.add(seg);mapMotion.push({obj:seg,type:'River',baseY:.035,phase:k*.8,baseRot:seg.rotation.z});
   let bank=new THREE.Mesh(new THREE.TorusGeometry(2.7,.16,5,14),material(0x68765b));
   bank.rotation.x=Math.PI/2;bank.position.set(x0,.07,z0);bank.scale.set(1,.65,1);scene.add(bank);
  }
@@ -95,7 +95,7 @@ function build(){
     let leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.75,6),material(0x343b38));
     leg.position.set(s*.55,.42,.1);beast.add(leg);
    }
-   beast.position.set(cx,.08,cz);scene.add(beast);
+   beast.position.set(cx,.08,cz);scene.add(beast);mapMotion.push({obj:beast,type:'BeastGroup',baseY:.08,phase:camp*2+side});
   }
  }
  // Trụ phòng thủ thật: có máu, tầm bắn, hồi chiêu và đạn gây sát thương.
@@ -201,6 +201,8 @@ function updateTowers(dt){
   t.cooldown-=dt;
   t.cap.rotation.y+=dt*1.25;
   t.glow.rotation.z+=dt*.7;
+  t.model.position.y=2.55+Math.sin(performance.now()*.002+t.x)*.06;
+  t.model.rotation.y=Math.sin(performance.now()*.001+t.z)*.025;
   let candidates=[];
   for(const m of minions)if(m.hp>0&&m.team!==t.team&&Math.abs(m.z-t.z)<5)candidates.push(m);
   for(const p of Object.values(players))if(p.hp>0&&p.team!==t.team)candidates.push(p);
@@ -229,6 +231,8 @@ function animateWorld(dt,now){
   else if(a.type==='TorusGeometry'){o.rotation.z+=dt*.18;}
   else if(a.type==='DodecahedronGeometry'){o.rotation.y+=dt*.12;o.position.y=a.baseY+Math.sin(now*.0018+a.phase)*.08;}
   else if(a.type==='IcosahedronGeometry'){o.rotation.y+=dt*.22;o.position.y=a.baseY+Math.sin(now*.002+a.phase)*.12;}
+  else if(a.type==='River'){o.position.y=a.baseY+Math.sin(now*.002+a.phase)*.035;o.rotation.z=a.baseRot+Math.sin(now*.0015+a.phase)*.025;}
+  else if(a.type==='BeastGroup'){o.position.y=a.baseY+Math.sin(now*.003+a.phase)*.16;o.rotation.y=Math.sin(now*.001+a.phase)*.12;}
   else if(a.type==='SphereGeometry'&&a.baseY>.3){o.scale.y=1+Math.sin(now*.0015+a.phase)*.025;}
  }
 }
