@@ -143,7 +143,6 @@ function buildDetailedHand(wrist,side){
  part(thumbTip,.025,.008,.03,nailMat,side*.025,.018,-.067);
  return {fingers,thumbRoot,thumbTip};
 }
-const rightArm=new THREE.Group();rightArm.position.set(.29,-.49,.05);weapon.add(rightArm);part(rightArm,.22,.22,.48,sleeve,0,-.01,.15,.38,0,.06);
 const rightWrist=new THREE.Group();rightWrist.position.set(.04,.01,-.17);rightArm.add(rightWrist);
 const rightHand=buildDetailedHand(rightWrist,1),rightFingers=rightHand.fingers;
 part(rightArm,.245,.235,.12,mat(0x344d58),0,-.01,-.055,.38,0,.06);part(rightArm,.19,.018,.025,mat(0x607984),0,.095,.115);
