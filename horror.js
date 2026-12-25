@@ -92,7 +92,7 @@ function findZombiePath(from,to){
 function setArenaMap(id){id=THREE.MathUtils.clamp(Number(id)||0,0,3);if(id!==currentMapId)buildArenaMap(id);}
 buildArenaMap(0);
 
-const weapon=new THREE.Group();const weapon=new THREE.Group();camera.add(weapon);scene.add(camera);
+const weapon=new THREE.Group();camera.add(weapon);scene.add(camera);
 const gunMat=mat(0x222b30,.3,.72),poly=mat(0x252c2f,.72,.05),tan=mat(0xc6a45f,.72,.08),rubber=mat(0x171d20,.9),metal=mat(0x78838a,.28,.78),skin=mat(0xb98260,.82),sleeve=mat(0x263a43,.9);
 function part(parent,w,h,d,material,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);parent.add(o);return o;}
 function capsulePart(parent,r,len,material,x,y,z,rx=Math.PI/2,ry=0,rz=0){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,3,8),material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);parent.add(o);return o;}
