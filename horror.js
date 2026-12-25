@@ -45,7 +45,7 @@ function buildArenaMap(mapId=0){
   for(const z of [-20,20]){cover(-20,z,10,2.2,2.6,0x59656a);cover(0,z,10,2.2,2.6,0x657176);cover(20,z,10,2.2,2.6,0x59656a);}
   for(const x of [-28,28]){cover(x,-9,2,12,2.8,0x68777c);cover(x,9,2,12,2.8,0x68777c);}
   for(const p of [[-20,-9],[20,-9],[-20,9],[20,9]]){const tank=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,3,12),mat(0x697e86,.45,.35));tank.position.set(p[0],1.5,p[1]);addArenaObject(tank);obstacles.push({x:p[0],z:p[1],w:3.2,d:3.2,h:3,mesh:tank});}
-  for(let i=-3;i<=3;i++)cover(i*5,0,2.2,2.2,1.3,0x768084);
+  for(let i=-3;i<=3;i++)if(i!==0)cover(i*5,0,2.2,2.2,1.3,0x768084);
   cover(0,-34,16,2,2.2,0x69767b);cover(0,34,16,2,2.2,0x69767b);
  }else{
   scene.background=new THREE.Color(0x94a9b2);scene.fog=new THREE.Fog(0x94a9b2,40,115);arenaFloor(0x777879,0xa2a6a2);arenaBounds(0x3e4547);
