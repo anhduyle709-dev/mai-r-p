@@ -109,7 +109,7 @@ part(weaponModel,.24,.24,.64,gunMat,.34,-.25,-.61);part(weaponModel,.29,.19,.48,
 part(weaponModel,.28,.1,.34,poly,.34,-.16,-.46);part(weaponModel,.22,.22,.38,poly,.34,-.26,-.26);part(weaponModel,.2,.38,.23,rubber,.34,-.52,-.43,-.2);part(weaponModel,.18,.38,.14,poly,.34,-.57,-.78,-.12);
 const optic=new THREE.Group();optic.position.set(.34,-.07,-.72);weaponModel.add(optic);part(optic,.22,.12,.23,rubber,0,.04,0);
 const lens=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.025,20),new THREE.MeshBasicMaterial({color:0x68c6d4,transparent:true,opacity:.7}));lens.rotation.x=Math.PI/2;lens.position.set(0,.06,-.01);optic.add(lens);
-const rightArm=new THREE.Group();rightArm.position.set(.29,-.49,.05);weapon.add(rightArm);part(rightArm,.22,.22,.48,sleeve,0,-.01,.15,.38,0,.06);
+const rightArm=new THREE.Group();rightArm.position.set(.29,-.49,.05);weapon.add(rightArm);part(rightArm,.205,.19,.48,sleeve,0,-.015,-.12,.22,0,.035);
 function buildDetailedHand(wrist,side){
  const palmMat=skin,knuckleMat=skin,nailMat=mat(0xc9917e),creaseMat=mat(0x9b6958),fingers=[],joints=[];
  // Palm: tapered low-poly volume with raised palm pads and wrist transition.
@@ -143,11 +143,11 @@ function buildDetailedHand(wrist,side){
  part(thumbTip,.025,.008,.03,nailMat,side*.025,.018,-.067);
  return {fingers,thumbRoot,thumbTip};
 }
-const rightWrist=new THREE.Group();rightWrist.position.set(.04,.01,-.20);rightWrist.rotation.set(Math.PI/2,0,0);rightWrist.scale.setScalar(.92);rightArm.add(rightWrist);
+const rightWrist=new THREE.Group();rightWrist.position.set(.155,-.03,-.45);rightWrist.rotation.set(0,Math.PI/2,0);rightWrist.scale.setScalar(.88);rightArm.add(rightWrist);
 const rightHand=buildDetailedHand(rightWrist,1),rightFingers=rightHand.fingers;
 part(rightArm,.245,.235,.12,mat(0x344d58),0,-.01,-.055,.38,0,.06);part(rightArm,.19,.018,.025,mat(0x607984),0,.095,.115);
-const leftArm=new THREE.Group();leftArm.position.set(.12,-.25,-.78);weapon.add(leftArm);part(leftArm,.2,.2,.4,sleeve,0,-.015,.13,.42,0,-.12);
-const leftWrist=new THREE.Group();leftWrist.position.set(.015,.04,-.20);leftWrist.rotation.set(Math.PI/2,0,0);leftWrist.scale.setScalar(.9);leftArm.add(leftWrist);
+const leftArm=new THREE.Group();leftArm.position.set(.10,-.50,-.75);weapon.add(leftArm);part(leftArm,.19,.18,.43,sleeve,0,-.015,.12,.30,0,-.10);
+const leftWrist=new THREE.Group();leftWrist.position.set(.135,.18,-.20);leftWrist.rotation.set(0,-Math.PI/2,0);leftWrist.scale.setScalar(.84);leftArm.add(leftWrist);
 const leftHand=buildDetailedHand(leftWrist,-1),leftFingers=leftHand.fingers;
 part(leftArm,.225,.22,.12,mat(0x344d58),0,-.015,-.055,.42,0,-.12);part(leftArm,.18,.018,.025,mat(0x607984),0,.09,.12);
 const mag=part(weaponModel,.16,.38,.22,gunMat,.34,-.52,-.79,-.18);part(weaponModel,.17,.045,.23,metal,.34,-.71,-.82,-.18);
@@ -395,19 +395,19 @@ function drawRadar(){if(!radarCtx)return;const w=radar.width,h=radar.height;rada
 function loop(){requestAnimationFrame(loop);const dt=Math.min(.04,clock.getDelta()),now=performance.now();if(started){if(fireHeld)shoot();const f=(move.w?1:0)-(move.s?1:0),s=(move.d?1:0)-(move.a?1:0);const dir=new THREE.Vector3(s,0,-f).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);if(dir.lengthSq()){dir.normalize();const nx=camera.position.x+dir.x*dt*7,nz=camera.position.z+dir.z*dt*7;const blocked=obstacles.some(o=>Math.abs(nx-o.x)<o.w/2+.42&&Math.abs(nz-o.z)<o.d/2+.42&&camera.position.y<o.h+.4);if(!blocked){camera.position.x=nx;camera.position.z=nz;}else{if(!obstacles.some(o=>Math.abs(nx-o.x)<o.w/2+.42&&Math.abs(camera.position.z-o.z)<o.d/2+.42&&camera.position.y<o.h+.4))camera.position.x=nx;if(!obstacles.some(o=>Math.abs(camera.position.x-o.x)<o.w/2+.42&&Math.abs(nz-o.z)<o.d/2+.42&&camera.position.y<o.h+.4))camera.position.z=nz;}}camera.position.x=THREE.MathUtils.clamp(camera.position.x,-40,40);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-40,40);if(!onGround){camera.position.y+=jumpVelocity*dt;jumpVelocity-=16*dt;if(camera.position.y<=1.7){camera.position.y=1.7;jumpVelocity=0;onGround=true;}}const moving=dir.lengthSq()>0;camera.fov=THREE.MathUtils.damp(camera.fov,ads?48:76,10,dt);camera.updateProjectionMatrix();weapon.position.x=THREE.MathUtils.damp(weapon.position.x,(ads?-.19:0)+(moving?Math.sin(now*.009)*.012:0),8,dt);const switchT=switchPhase?Math.min(1,(now-switchFrom)/360):1;if(switchPhase&&switchT>=1)switchPhase=0;weapon.position.y=THREE.MathUtils.damp(weapon.position.y,(ads?.045:0)+(moving?Math.abs(Math.sin(now*.012))*.018:0)-(reloading?.04:0)-(switchPhase?Math.sin(switchT*Math.PI)*.48:0),10,dt);weapon.position.z=THREE.MathUtils.damp(weapon.position.z,-recoil*.14,18,dt);weapon.rotation.x=THREE.MathUtils.damp(weapon.rotation.x,recoil*(ads?.09:.18)+(moving?Math.sin(now*.012)*.008:0),16,dt);const runBob=moving?Math.sin(now*.014)*.032:0,jumpPose=onGround?0:-.10,aimPose=ads?-.045:0,reloadPose=reloading?Math.sin(Math.min(1,(now-reloadTimer)/weaponStats[weaponType].reload)*Math.PI):0;rightArm.rotation.x=THREE.MathUtils.damp(rightArm.rotation.x,(reloading?-.18:recoil*.055)+runBob+jumpPose+aimPose,15,dt);leftArm.rotation.x=THREE.MathUtils.damp(leftArm.rotation.x,(reloading?.22*reloadPose:recoil*.035)-runBob*.72+jumpPose+aimPose*.7,15,dt);rightArm.rotation.z=THREE.MathUtils.damp(rightArm.rotation.z,moving?Math.cos(now*.014)*.018:0,14,dt);leftArm.rotation.z=THREE.MathUtils.damp(leftArm.rotation.z,moving?-Math.cos(now*.014)*.022:0,14,dt);const handRun=Math.sin(now*.014),handFire=fireHeld&&!reloading,handReload=reloading?Math.sin(Math.min(1,(now-reloadTimer)/weaponStats[weaponType].reload)*Math.PI):0;
 for(let i=0;i<4;i++){
  const r=rightFingers[i],l=leftFingers[i],trigger=i===1? (handFire?-.42:0):0;
- const curlR=(i===1?-.42:-.62)+trigger+(reloading?.34:0)+Math.max(0,recoil)*.025;
- const curlL=(i===0||i===3?-.48:-.58)+(reloading?-.42*handReload:0);
+ const curlR=(i===1?-.36:-.82)+trigger+(reloading?.26:0)+Math.max(0,recoil)*.02;
+ const curlL=(i===0||i===3?-.62:-.78)+(reloading?-.38*handReload:0);
  r.root.rotation.x=THREE.MathUtils.damp(r.root.rotation.x,curlR,16,dt);
- r.mid.rotation.x=THREE.MathUtils.damp(r.mid.rotation.x,reloading?.52:-.24,16,dt);
- r.tip.rotation.x=THREE.MathUtils.damp(r.tip.rotation.x,reloading?.34:-.16,16,dt);
+ r.mid.rotation.x=THREE.MathUtils.damp(r.mid.rotation.x,reloading?.42:-.50,18,dt);
+ r.tip.rotation.x=THREE.MathUtils.damp(r.tip.rotation.x,reloading?.28:-.28,18,dt);
  l.root.rotation.x=THREE.MathUtils.damp(l.root.rotation.x,curlL,14,dt);
- l.mid.rotation.x=THREE.MathUtils.damp(l.mid.rotation.x,reloading?.55:-.22,14,dt);
- l.tip.rotation.x=THREE.MathUtils.damp(l.tip.rotation.x,reloading?.34:-.14,14,dt);
+ l.mid.rotation.x=THREE.MathUtils.damp(l.mid.rotation.x,reloading?.46:-.46,17,dt);
+ l.tip.rotation.x=THREE.MathUtils.damp(l.tip.rotation.x,reloading?.28:-.26,17,dt);
 }
-rightHand.thumbRoot.rotation.x=THREE.MathUtils.damp(rightHand.thumbRoot.rotation.x,reloading?.35:handFire?-.18:0,14,dt);
-rightHand.thumbTip.rotation.x=THREE.MathUtils.damp(rightHand.thumbTip.rotation.x,reloading?.25:0,14,dt);
-leftHand.thumbRoot.rotation.x=THREE.MathUtils.damp(leftHand.thumbRoot.rotation.x,reloading?-.35:-.08,14,dt);
-leftHand.thumbTip.rotation.x=THREE.MathUtils.damp(leftHand.thumbTip.rotation.x,reloading?-.25:0,14,dt);
+rightHand.thumbRoot.rotation.x=THREE.MathUtils.damp(rightHand.thumbRoot.rotation.x,reloading?.22:handFire?-.55:-.42,17,dt);
+rightHand.thumbTip.rotation.x=THREE.MathUtils.damp(rightHand.thumbTip.rotation.x,reloading?.18:-.28,17,dt);
+leftHand.thumbRoot.rotation.x=THREE.MathUtils.damp(leftHand.thumbRoot.rotation.x,reloading?-.32:-.45,17,dt);
+leftHand.thumbTip.rotation.x=THREE.MathUtils.damp(leftHand.thumbTip.rotation.x,reloading?-.22:-.26,17,dt);
 rightWrist.rotation.z=THREE.MathUtils.damp(rightWrist.rotation.z,(reloading?-.32:0)+handRun*.025,12,dt);
 leftWrist.rotation.z=THREE.MathUtils.damp(leftWrist.rotation.z,(reloading?.42*handReload:0)-handRun*.02,12,dt);
 rightWrist.rotation.z=THREE.MathUtils.damp(rightWrist.rotation.z,(reloading?-.12:0)+handRun*.012,18,dt);
