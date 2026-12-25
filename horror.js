@@ -75,21 +75,22 @@ function findZombieSpawn(){
  for(let ring=0;ring<8;ring++)for(let a=0;a<32;a++){const ang=a*Math.PI/16,x=Math.cos(ang)*(34-ring*2),z=Math.sin(ang)*(34-ring*2),d=Math.hypot(x-camera.position.x,z-camera.position.z);if(isWalkable(x,z,.58)&&d>bestDist){bestDist=d;best=new THREE.Vector3(x,0,z);}}
  return best||new THREE.Vector3(0,0,35);
 }
-const NAV_N=37,NAV_MIN=-39.6,NAV_STEP=2.2;
+const NAV_N=37,NAV_MIN=-39.6,NAV_STEP=2.2;let navCache=null;
+function getNavCache(){if(navCache)return navCache;navCache=new Uint8Array(NAV_N*NAV_N);for(let i=0;i<navCache.length;i++){const p=navPoint(i);navCache[i]=isWalkable(p.x,p.z,.48)?1:0;}return navCache;}
 function navPoint(index){const x=index%NAV_N,z=Math.floor(index/NAV_N);return {x:NAV_MIN+x*NAV_STEP,z:NAV_MIN+z*NAV_STEP};}
 function nearestNavIndex(pos){
  const ix=THREE.MathUtils.clamp(Math.round((pos.x-NAV_MIN)/NAV_STEP),0,NAV_N-1),iz=THREE.MathUtils.clamp(Math.round((pos.z-NAV_MIN)/NAV_STEP),0,NAV_N-1);
- for(let r=0;r<7;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;const x=ix+dx,z=iz+dz;if(x<0||z<0||x>=NAV_N||z>=NAV_N)continue;const idx=z*NAV_N+x,p=navPoint(idx);if(isWalkable(p.x,p.z,.48))return idx;}
+ for(let r=0;r<7;r++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;const x=ix+dx,z=iz+dz;if(x<0||z<0||x>=NAV_N||z>=NAV_N)continue;const idx=z*NAV_N+x;if(getNavCache()[idx])return idx;}
  return -1;
 }
 function findZombiePath(from,to){
  const start=nearestNavIndex(from),goal=nearestNavIndex(to);if(start<0||goal<0)return [];
  const total=NAV_N*NAV_N,parent=new Int32Array(total),queue=new Int32Array(total);parent.fill(-2);let head=0,tail=0;queue[tail++]=start;parent[start]=-1;
- while(head<tail&&parent[goal]===-2){const cur=queue[head++],x=cur%NAV_N,z=Math.floor(cur/NAV_N),next=[x>0?cur-1:-1,x<NAV_N-1?cur+1:-1,z>0?cur-NAV_N:-1,z<NAV_N-1?cur+NAV_N:-1];for(const n of next){if(n<0||parent[n]!==-2)continue;const p=navPoint(n);if(!isWalkable(p.x,p.z,.48))continue;parent[n]=cur;queue[tail++]=n;}}
+ while(head<tail&&parent[goal]===-2){const cur=queue[head++],x=cur%NAV_N,z=Math.floor(cur/NAV_N),next=[x>0?cur-1:-1,x<NAV_N-1?cur+1:-1,z>0?cur-NAV_N:-1,z<NAV_N-1?cur+NAV_N:-1];for(const n of next){if(n<0||parent[n]!==-2)continue;if(!getNavCache()[n])continue;parent[n]=cur;queue[tail++]=n;}}
  if(parent[goal]===-2)return [];
  const path=[];for(let cur=goal;cur!==-1&&cur!==start;cur=parent[cur])path.push(navPoint(cur));path.reverse();return path;
 }
-function setArenaMap(id){id=THREE.MathUtils.clamp(Number(id)||0,0,3);if(id!==currentMapId)buildArenaMap(id);}
+function setArenaMap(id){id=THREE.MathUtils.clamp(Number(id)||0,0,3);if(id!==currentMapId){buildArenaMap(id);navCache=null;}}
 buildArenaMap(0);
 
 const weapon=new THREE.Group();camera.add(weapon);scene.add(camera);
