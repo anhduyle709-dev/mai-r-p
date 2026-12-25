@@ -91,6 +91,21 @@ addDetailedWeapon('mg42',{length:.9,barrel:.92,mag:'drum',bipod:true,handguard:g
 addDetailedWeapon('m60',{length:.95,barrel:1.02,mag:'drum',bipod:true,handguard:poly});
 addDetailedWeapon('minigun',{length:.68,barrel:.75,stock:false,mag:'none',sixBarrel:true,handguard:gunMat});
 addDetailedWeapon('rpg',{length:1.05,barrel:1.05,stock:false,mag:'none',launcher:true,handguard:poly});
+addDetailedWeapon('l86',{length:.94,barrel:.88,mag:'none',bipod:true,optic:true,handguard:poly});
+addDetailedWeapon('mg36',{length:.82,barrel:.82,mag:'drum',optic:true,handguard:tan});
+addDetailedWeapon('pkp',{length:1,barrel:1.04,mag:'drum',bipod:true,handguard:gunMat});
+addDetailedWeapon('mk46',{length:.92,barrel:.96,mag:'drum',bipod:true,handguard:poly});
+addDetailedWeapon('ksg12',{length:.72,barrel:.7,mag:'none',handguard:gunMat});
+addDetailedWeapon('striker',{length:.7,barrel:.62,mag:'drum',stock:true,handguard:poly});
+addDetailedWeapon('m1887',{length:.82,barrel:.72,wood:true,mag:'none',handguard:tan});
+addDetailedWeapon('springfield',{length:1.12,barrel:1.16,wood:true,mag:'none',optic:true,handguard:tan});
+addDetailedWeapon('mosin',{length:1.12,barrel:1.15,wood:true,mag:'none',handguard:tan});
+addDetailedWeapon('svt40',{length:.98,barrel:.98,wood:true,mag:'none',handguard:tan});
+addDetailedWeapon('thompson',{length:.78,barrel:.67,wood:true,mag:'drum',handguard:tan});
+addDetailedWeapon('dp28',{length:.98,barrel:1,mag:'drum',bipod:true,handguard:gunMat});
+addDetailedWeapon('stg44',{length:.84,barrel:.85,wood:true,curved:true,handguard:tan});
+addDetailedWeapon('m1a1',{length:.72,barrel:.68,wood:true,curved:true,handguard:tan});
+addDetailedWeapon('bar',{length:1,barrel:1.02,wood:true,mag:'none',bipod:true,handguard:tan});
 const weaponStats={
  pistol:{label:'M1911',mag:12,reserve:48,delay:285,damage:28,reload:1250,kick:.55},
  rifle:{label:'AK-47',mag:30,reserve:150,delay:115,damage:22,reload:1650,kick:.85},
@@ -106,7 +121,22 @@ const weaponStats={
  mg42:{label:'MG42',mag:90,reserve:270,delay:58,damage:10,reload:2700,kick:.65},
  m60:{label:'M60E4',mag:100,reserve:300,delay:78,damage:14,reload:2850,kick:.72},
  minigun:{label:'6 NÒNG',mag:150,reserve:450,delay:48,damage:8,reload:3300,kick:.38},
- rpg:{label:'RPG',mag:1,reserve:8,delay:1150,damage:130,reload:2350,kick:2.2,explosive:true}
+ rpg:{label:'RPG',mag:1,reserve:8,delay:1150,damage:130,reload:2350,kick:2.2,explosive:true},
+ l86:{label:'L86 LSW',mag:30,reserve:180,delay:110,damage:16,reload:1900,kick:.72},
+ mg36:{label:'MG36',mag:100,reserve:300,delay:70,damage:12,reload:2600,kick:.62},
+ pkp:{label:'PKP',mag:100,reserve:300,delay:75,damage:14,reload:2900,kick:.78},
+ mk46:{label:'MK46',mag:80,reserve:240,delay:68,damage:13,reload:2700,kick:.67},
+ ksg12:{label:'KSG-12',mag:14,reserve:84,delay:430,damage:38,reload:2100,kick:1.25},
+ striker:{label:'STRIKER',mag:12,reserve:72,delay:400,damage:34,reload:2050,kick:1.15},
+ m1887:{label:'MODEL 1887',mag:2,reserve:24,delay:780,damage:90,reload:1600,kick:1.65},
+ springfield:{label:'SPRINGFIELD',mag:5,reserve:30,delay:900,damage:88,reload:2200,kick:1.7},
+ mosin:{label:'MOSIN NAGANT',mag:5,reserve:35,delay:880,damage:86,reload:2200,kick:1.7},
+ svt40:{label:'SVT-40',mag:10,reserve:80,delay:360,damage:48,reload:1950,kick:1.05},
+ thompson:{label:'THOMPSON',mag:50,reserve:200,delay:90,damage:13,reload:1850,kick:.62},
+ dp28:{label:'DP-28',mag:47,reserve:188,delay:95,damage:14,reload:2500,kick:.72},
+ stg44:{label:'STG-44',mag:30,reserve:150,delay:110,damage:20,reload:1650,kick:.8},
+ m1a1:{label:'M1A1 CARBINE',mag:30,reserve:150,delay:115,damage:18,reload:1550,kick:.65},
+ bar:{label:'BAR',mag:20,reserve:120,delay:150,damage:25,reload:2000,kick:1.05}
 };
 function chooseWeapon(type,force=false){if(!weaponStats[type]||(!force&&type===weaponType))return;switchFrom=performance.now();switchPhase=1;weaponType=type;for(const [key,g] of Object.entries(weaponVariants))g.visible=key===type;ammo=weaponStats[type].mag;reserve=weaponStats[type].reserve;reloading=false;fireAt=0;refreshHud();document.querySelectorAll('[data-weapon]').forEach(b=>b.classList.toggle('active',b.dataset.weapon===type));const selector=$('#weaponSelect');if(selector)selector.value=type;}
 for(const [key,g] of Object.entries(weaponVariants))g.visible=key==='rifle';for(const [key,g] of Object.entries(weaponVariants))g.visible=key==='rifle';
@@ -128,7 +158,7 @@ function makeZombie(){
  g.userData={arms,legs,torso,head,patch};scene.add(g);return g;
 }
 function clearZombieWave(){for(const z of zombies.values())scene.remove(z.model);zombies.clear();zombiesAlive=0;zombiesToSpawn=0;waveBreakAt=0;}
-function startZombieWave(n){survivalWave=n;zombiesToSpawn=Math.min(28,4+n*2);zombieSpawnAt=performance.now()+900;waveBreakAt=0;combatNotice('WAVE '+n+' · '+zombiesToSpawn+' ZOMBIE');refreshHud();}
+function startZombieWave(n){survivalWave=n;zombiesToSpawn=Math.min(28,4+n*2);zombieSpawnAt=performance.now()+900;waveBreakAt=0;const banner=$('#waveBanner');if(banner){banner.textContent='WAVE '+n;banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');}combatNotice('WAVE '+n+' · '+zombiesToSpawn+' ZOMBIE');refreshHud();}
 function spawnZombie(){
  const edge=Math.floor(Math.random()*4),v=THREE.MathUtils.randFloat(-36,36),x=edge===0?-37:edge===1?37:v,z=edge===2?-37:edge===3?37:v;
  const model=makeZombie(),id='Z'+(++zombieSerial);model.position.set(x,0,z);
@@ -185,9 +215,9 @@ function shoot(){
  if(mode==='zombie')for(const z of zombies.values())targets.push({id:z.id,model:z.model,kind:'zombie',zombie:z});
  const hits=raycaster.intersectObjects(targets.map(t=>t.model),true),coverHits=raycaster.intersectObjects(coverMeshes,false);
  const clearHit=hits.length&&(!coverHits.length||hits[0].distance<coverHits[0].distance);
- if(mode==='zombie'&&weaponStats[weaponType].explosive){
+ if(weaponStats[weaponType].explosive){
   const impact=clearHit?hits[0].point:(coverHits.length?coverHits[0].point:camera.position.clone().add(raycaster.ray.direction.clone().multiplyScalar(34)));
-  launchRocketVisual(impact);damageZombieArea(impact,5.4,weaponStats[weaponType].damage);showHit(!!clearHit);
+  launchRocketVisual(impact);if(mode==='zombie')damageZombieArea(impact,5.4,weaponStats[weaponType].damage);showHit(!!clearHit);
  }
  if(clearHit){
   let root=hits[0].object;while(root.parent&&!targets.some(t=>t.model===root))root=root.parent;
@@ -222,7 +252,7 @@ $('#modeSelect').onchange=()=>{};$('#roomCode').oninput=e=>room=e.target.value;
 function jump(){if(!started||!onGround)return;onGround=false;jumpVelocity=6.2;audio('jump');}document.addEventListener('keydown',e=>{if(e.code==='KeyW')move.w=true;if(e.code==='KeyA')move.a=true;if(e.code==='KeyS')move.s=true;if(e.code==='KeyD')move.d=true;if(e.code==='KeyR')reload();if(e.code==='Digit1')chooseWeapon('pistol');if(e.code==='Digit2')chooseWeapon('rifle');if(e.code==='Digit3')chooseWeapon('smg');if(e.code==='Digit4')chooseWeapon('shotgun');if(e.code==='Digit5')chooseWeapon('sniper');if(e.code==='KeyQ'){const order=Object.keys(weaponStats);chooseWeapon(order[(order.indexOf(weaponType)+1)%order.length]);}if(e.code==='Space'){e.preventDefault();jump();}});
 document.addEventListener('keyup',e=>{if(e.code==='KeyW')move.w=false;if(e.code==='KeyA')move.a=false;if(e.code==='KeyS')move.s=false;if(e.code==='KeyD')move.d=false;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=Math.max(-1.15,Math.min(1.15,pitch-e.movementY*.0022));camera.rotation.set(pitch,yaw,0,'YXZ');}});
-renderer.domElement.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});document.addEventListener('mousedown',e=>{if(started&&document.pointerLockElement===renderer.domElement&&e.button===0)shoot();if(started&&e.button===2)ads=true;});document.addEventListener('mouseup',e=>{if(e.button===2)ads=false;});document.addEventListener('contextmenu',e=>e.preventDefault());
+renderer.domElement.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});document.addEventListener('mousedown',e=>{if(started&&document.pointerLockElement===renderer.domElement&&e.button===0){fireHeld=true;shoot();}if(started&&e.button===2)ads=true;});document.addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false;if(e.button===2)ads=false;});document.addEventListener('contextmenu',e=>e.preventDefault());
 function updateBot(dt,now){if(mode!=='1vBot')return;if(!bot.alive){if(now>bot.respawn){bot.alive=true;bot.hp=100;bot.pos.set(0,1,Math.random()*12-6);}return;}const target=camera.position,dir=new THREE.Vector3(target.x-bot.pos.x,0,target.z-bot.pos.z),dist=dir.length();if(dist>6){dir.normalize();bot.pos.addScaledVector(dir,dt*2.4);}if(dist<20&&now>bot.nextShot){bot.nextShot=now+1700;hp=Math.max(0,hp-7);audio('hit');if(hp<=0){hp=100;camera.position.set(-32,1.7,0);}refreshHud();}if(!bot.model)bot.model=makeEnemy(0xe65b53);bot.model.visible=true;bot.model.position.copy(bot.pos);bot.model.rotation.y=Math.atan2(target.x-bot.pos.x,target.z-bot.pos.z);}
 let lastState=0;
 const radar=$('#miniMap');const radarCtx=radar?.getContext('2d');
