@@ -55,3 +55,24 @@
 .fps-weapon-info{display:flex;flex-direction:column;gap:4px;background:#101c25d9;padding:7px 9px;border-radius:8px}.fps-weapon-info>b{font-size:10px;letter-spacing:2px;color:#f2cf91}.fps-loadout{display:flex;gap:4px;flex-wrap:wrap;max-width:310px}.fps-loadout button{height:27px!important;width:auto!important;border-radius:5px!important;padding:0 7px!important;background:#243a43!important;border:1px solid #ffffff38!important;font-size:9px}.fps-loadout button.active{background:#b47b3f!important;border-color:#ffe1a0!important}#adsBtn{border-radius:12px!important;width:auto!important;height:48px!important;padding:0 12px!important;background:#344c57!important}@media(max-width:700px){.fps-loadout{max-width:145px}.fps-loadout button{height:23px!important;padding:0 5px!important;font-size:8px}.fps-weapon-info{padding:5px}.fps-bottom{flex-wrap:wrap}#adsBtn{width:58px!important;height:48px!important;padding:0 4px!important;font-size:9px}}
 .hit-marker{position:absolute;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%) scale(.65);opacity:0;pointer-events:none;z-index:8}.hit-marker:before,.hit-marker:after,.hit-marker i,.hit-marker b{content:"";position:absolute;left:13px;top:1px;width:2px;height:9px;background:#fff;border-radius:2px;transform-origin:1px 13px}.hit-marker:before{transform:rotate(45deg)}.hit-marker:after{transform:rotate(135deg)}.hit-marker i{transform:rotate(225deg)}.hit-marker b{transform:rotate(315deg)}.hit-marker.show{animation:hitPop .22s ease-out forwards}.hit-marker.kill:before,.hit-marker.kill:after,.hit-marker.kill i,.hit-marker.kill b{background:#ffc45f;height:12px}.combat-notice{position:absolute;top:22%;left:50%;transform:translate(-50%,-8px);opacity:0;color:#ffe0a0;font-weight:900;letter-spacing:2px;text-shadow:0 2px 10px #000;font-size:clamp(14px,2vw,22px);pointer-events:none}.combat-notice.show{animation:noticePop 1.15s ease-out forwards}.damage-flash{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(255,55,55,.38) 100%)}.damage-flash.show{animation:damagePulse .32s ease-out}@keyframes hitPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}@keyframes noticePop{0%{opacity:0;transform:translate(-50%,-8px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-5px)}}@keyframes damagePulse{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
 #miniMap{position:absolute;top:58px;right:16px;width:176px;height:138px;border:2px solid #d9c58b;border-radius:9px;background:#102019e8;box-shadow:0 4px 16px #0009;z-index:7;pointer-events:none}@media(max-width:700px){#miniMap{top:48px;right:7px;width:116px;height:92px;border-width:1px}}
+
+/* Mobile FPS controls */
+.move-stick{display:none;position:absolute;left:18px;bottom:28px;width:132px;height:132px;border:2px solid #ffffff88;border-radius:50%;background:radial-gradient(circle,#ffffff12 35%,#dce9e533 36%);box-shadow:0 5px 18px #0009,inset 0 0 22px #0008;z-index:12;touch-action:none}
+.move-stick .stick-knob{position:absolute;left:41px;top:41px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#d7e2df 35%,#647d85);border:2px solid #fff;box-shadow:0 4px 14px #000b;pointer-events:none}
+.look-hint{display:none;position:absolute;right:12px;top:47%;color:#ffffff80;font:10px Arial;pointer-events:none;text-shadow:0 1px 4px #000}
+#adsBtn.active{background:#d39a4e!important;border-color:#fff0bf}
+@media(max-width:700px),(pointer:coarse){
+ .move-stick{display:block}
+ .fps-bottom{left:0;right:0;bottom:0;height:190px;pointer-events:none;display:block}
+ .fps-bottom>*{pointer-events:auto}
+ .hpbox{position:absolute;left:12px;bottom:169px;width:112px}
+ .fps-weapon-info{position:absolute;left:12px;bottom:8px;max-width:150px}
+ .fps-loadout{max-width:145px}
+ #reloadBtn{position:absolute;right:105px;bottom:22px;width:64px!important;height:48px!important;font-size:9px}
+ #adsBtn{position:absolute;right:105px;bottom:78px;width:64px!important;height:48px!important}
+ #swapBtn{position:absolute;right:18px;bottom:118px;width:72px!important;height:42px!important;border-radius:10px!important;font-size:9px}
+ #fireBtn{position:absolute;right:16px;bottom:24px;width:82px!important;height:82px!important;font-size:13px;border-width:3px}
+ .look-hint{display:block}
+ #miniMap{top:49px;right:8px}
+}
+@media(min-width:701px) and (pointer:fine){.move-stick,.look-hint{display:none}#swapBtn{border-radius:10px;width:auto;padding:0 12px;height:48px}}
