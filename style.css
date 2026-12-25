@@ -88,3 +88,10 @@
 .wave-banner.show{animation:wavePop 1.7s ease-out forwards}
 @keyframes wavePop{0%{opacity:0;transform:translate(-50%,-14px) scale(.82)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px) scale(1)}}
 @media(max-width:700px),(pointer:coarse){#weaponSelect{max-width:138px;height:25px;font-size:9px;padding:0 3px}.fps-game.survival-mode .fps-top{gap:4px}.fps-game.survival-mode .fps-top span{padding:5px 6px;font-size:9px}.wave-banner{top:29%;letter-spacing:2px}}
+
+/* Keep the larger weapon panel clear of the mobile movement joystick. */
+@media(max-width:700px),(pointer:coarse){
+ .fps-bottom{top:0;bottom:0;height:auto}
+ .fps-weapon-info{position:absolute;left:10px;top:54px;bottom:auto;max-width:148px;max-height:158px;overflow-y:auto;overscroll-behavior:contain}
+ .fps-game.survival-mode .fps-top{flex-wrap:wrap;right:6px;max-width:calc(100% - 12px)}
+}
