@@ -143,24 +143,15 @@ function buildDetailedHand(wrist,side){
  part(thumbTip,.025,.008,.03,nailMat,side*.025,.018,-.067);
  return {fingers,thumbRoot,thumbTip};
 }
-const rightWrist=new THREE.Group();rightWrist.position.set(.02,-.015,-.15);rightWrist.rotation.set(0,0,0);rightWrist.scale.setScalar(.96);rightArm.add(rightWrist);
+const rightWrist=new THREE.Group();rightWrist.position.set(.08,-.03,-.30);rightWrist.rotation.set(0,-Math.PI/2,0);rightWrist.scale.setScalar(.96);rightArm.add(rightWrist);
 const rightHand=buildDetailedHand(rightWrist,1),rightFingers=rightHand.fingers;
 part(rightArm,.245,.235,.12,mat(0x344d58),0,-.01,-.055,.38,0,.06);part(rightArm,.19,.018,.025,mat(0x607984),0,.095,.115);
 const leftArm=new THREE.Group();leftArm.position.set(.10,-.50,-.40);weapon.add(leftArm);part(leftArm,.19,.18,.43,sleeve,0,-.015,.12,.30,0,-.10);
 const leftWrist=new THREE.Group();leftWrist.position.set(.20,.22,-.08);leftWrist.rotation.set(0,0,0);leftWrist.scale.setScalar(.92);leftArm.add(leftWrist);
 const leftHand=buildDetailedHand(leftWrist,-1),leftFingers=leftHand.fingers;
- // Keep detailed hands in front of the weapon geometry so they cannot disappear behind the gun.
- function forceHandVisible(root,order){
-  root.traverse(o=>{
-   if(!o.isMesh)return;
-   o.renderOrder=order;
-   const materials=Array.isArray(o.material)?o.material:[o.material];
-   for(const m of materials){m.depthTest=false;m.depthWrite=false;}
-  });
- }
- forceHandVisible(rightWrist,30);forceHandVisible(leftWrist,30);
+ // Natural depth testing keeps the hand seated against the rifle grip.
  rightWrist.visible=true;leftWrist.visible=true;rightArm.visible=true;leftArm.visible=true;
-part(leftArm,.225,.22,.12,mat(0x344d58),0,-.015,-.055,.42,0,-.12);part(leftArm,.18,.018,.025,mat(0x607984),0,.09,.12);
+ part(leftArm,.225,.22,.12,mat(0x344d58),0,-.015,-.055,.42,0,-.12);part(leftArm,.18,.018,.025,mat(0x607984),0,.09,.12);
 const mag=part(weaponModel,.16,.38,.22,gunMat,.34,-.52,-.79,-.18);part(weaponModel,.17,.045,.23,metal,.34,-.71,-.82,-.18);
 const flash=new THREE.PointLight(0xffb65c,0,7);flash.position.set(.34,-.22,-1.8);weaponModel.add(flash);
 const weaponVariants={rifle:weaponModel};
