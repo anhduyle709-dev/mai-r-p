@@ -78,3 +78,13 @@
 @media(min-width:701px) and (pointer:fine){.move-stick,.look-hint{display:none}#swapBtn{border-radius:10px;width:auto;padding:0 12px;height:48px}}
 
 #jumpBtn{border-radius:12px!important;width:auto!important;height:48px!important;padding:0 13px!important;background:#3a6572!important}@media(max-width:700px),(pointer:coarse){#jumpBtn{position:absolute;right:22px;bottom:215px;width:60px!important;height:52px!important;padding:0 4px!important;font-size:10px}#swapBtn{bottom:128px}}
+
+/* Zombie survival and expanded weapon selector */
+.survival-only{display:none!important}
+.fps-game.survival-mode .survival-only{display:inline-flex!important;color:#d8f5a3;border-color:#b7e878}
+#weaponSelect{display:block;width:100%;max-width:230px;height:28px;margin:2px 0 3px;padding:0 7px;background:#182b32;color:#fff;border:1px solid #9bb4b0;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.3px}
+#weaponSelect option{background:#17262d;color:#fff}
+.wave-banner{position:absolute;top:25%;left:50%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;z-index:9;color:#d8f5a3;font:1000 clamp(24px,5vw,48px) Arial;letter-spacing:5px;text-shadow:0 3px 18px #000,0 0 18px #8acb5a}
+.wave-banner.show{animation:wavePop 1.7s ease-out forwards}
+@keyframes wavePop{0%{opacity:0;transform:translate(-50%,-14px) scale(.82)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px) scale(1)}}
+@media(max-width:700px),(pointer:coarse){#weaponSelect{max-width:138px;height:25px;font-size:9px;padding:0 3px}.fps-game.survival-mode .fps-top{gap:4px}.fps-game.survival-mode .fps-top span{padding:5px 6px;font-size:9px}.wave-banner{top:29%;letter-spacing:2px}}
