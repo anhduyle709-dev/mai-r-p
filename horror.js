@@ -65,15 +65,21 @@ function isWalkable(x,z,radius=.48){
  return true;
 }
 function findZombieSpawn(){
- let best=null,bestDist=-1;
- for(let i=0;i<100;i++){
-  const edge=Math.floor(Math.random()*4),v=THREE.MathUtils.randFloat(-39,39),x=edge===0?-40:edge===1?40:v,z=edge===2?-40:edge===3?40:v,d=Math.hypot(x-camera.position.x,z-camera.position.z);
-  if(d>13&&isWalkable(x,z,.58))return new THREE.Vector3(x,0,z);
-  if(d>bestDist&&isWalkable(x,z,.58)){bestDist=d;best=new THREE.Vector3(x,0,z);}
+ const candidates=[];
+ for(let i=0;i<900;i++){
+  const x=THREE.MathUtils.randFloat(-39,39),z=THREE.MathUtils.randFloat(-39,39),d=Math.hypot(x-camera.position.x,z-camera.position.z);
+  if(d<15||!isWalkable(x,z,.95))continue;
+  let clear=true;for(const other of zombies.values()){if(Math.hypot(other.model.position.x-x,other.model.position.z-z)<1.65){clear=false;break;}}
+  if(clear)candidates.push({x,z,d});
  }
- if(best)return best;
- for(let ring=0;ring<8;ring++)for(let a=0;a<32;a++){const ang=a*Math.PI/16,x=Math.cos(ang)*(34-ring*2),z=Math.sin(ang)*(34-ring*2),d=Math.hypot(x-camera.position.x,z-camera.position.z);if(isWalkable(x,z,.58)&&d>bestDist){bestDist=d;best=new THREE.Vector3(x,0,z);}}
- return best||new THREE.Vector3(0,0,35);
+ if(!candidates.length){
+  const nav=getNavCache();
+  for(let i=0;i<nav.length;i++){if(!nav[i])continue;const p=navPoint(i),d=Math.hypot(p.x-camera.position.x,p.z-camera.position.z);if(d<12||!isWalkable(p.x,p.z,.95))continue;let clear=true;for(const other of zombies.values()){if(Math.hypot(other.model.position.x-p.x,other.model.position.z-p.z)<1.65){clear=false;break;}}if(clear)candidates.push({x:p.x,z:p.z,d});}
+ }
+ if(!candidates.length)return null;
+ candidates.sort((a,b)=>b.d-a.d);
+ const pool=candidates.slice(0,Math.min(18,candidates.length)),pick=pool[Math.floor(Math.random()*pool.length)];
+ return new THREE.Vector3(pick.x,0,pick.z);
 }
 const NAV_N=37,NAV_MIN=-39.6,NAV_STEP=2.2;let navCache=null;
 function getNavCache(){if(navCache)return navCache;navCache=new Uint8Array(NAV_N*NAV_N);for(let i=0;i<navCache.length;i++){const p=navPoint(i);navCache[i]=isWalkable(p.x,p.z,.48)?1:0;}return navCache;}
@@ -221,9 +227,10 @@ function makeZombie(){
 function disposeZombieModel(model){model.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();}});}function clearZombieWave(){for(const z of zombies.values()){scene.remove(z.model);disposeZombieModel(z.model);}zombies.clear();zombiesAlive=0;zombiesToSpawn=0;waveBreakAt=0;}
 function startZombieWave(n){survivalWave=n;zombiesToSpawn=Math.min(28,4+n*2);zombieSpawnAt=performance.now()+900;waveBreakAt=0;const banner=$('#waveBanner');if(banner){banner.textContent='WAVE '+n;banner.classList.remove('show');void banner.offsetWidth;banner.classList.add('show');}combatNotice('WAVE '+n+' · '+zombiesToSpawn+' ZOMBIE');refreshHud();}
 function spawnZombie(){
- const spawn=findZombieSpawn(),model=makeZombie(),id='Z'+(++zombieSerial);model.position.copy(spawn);
+ const spawn=findZombieSpawn();if(!spawn)return false;
+ const model=makeZombie(),id='Z'+(++zombieSerial);model.position.copy(spawn);
  const obj={id,model,hp:68+survivalWave*13,speed:1.15+Math.min(.9,survivalWave*.055),attackAt:0,phase:Math.random()*6,path:[],pathIndex:0,repathAt:0,pathGoal:new THREE.Vector3(Infinity,0,Infinity),stuckTime:0,lastPosition:spawn.clone()};
- zombies.set(id,obj);zombiesAlive++;refreshHud();
+ zombies.set(id,obj);zombiesAlive++;refreshHud();return true;
 }
 function killZombie(z){
  if(!z||!zombies.has(z.id))return;
@@ -242,7 +249,7 @@ function launchRocketVisual(end){
 }
 function updateZombieSurvival(dt,now){
  if(mode!=='zombie')return;
- if(zombiesToSpawn>0&&now>=zombieSpawnAt){spawnZombie();zombiesToSpawn--;zombieSpawnAt=now+Math.max(330,850-survivalWave*18);refreshHud();}
+ if(zombiesToSpawn>0&&now>=zombieSpawnAt){if(spawnZombie()){zombiesToSpawn--;zombieSpawnAt=now+Math.max(420,900-survivalWave*18);}else{zombieSpawnAt=now+650;combatNotice('ĐANG TÌM VỊ TRÍ SPAWN AN TOÀN');}refreshHud();}
  for(const z of [...zombies.values()]){
   const p=z.model.position,dx=camera.position.x-p.x,dz=camera.position.z-p.z,dist=Math.hypot(dx,dz);z.phase+=dt*7;
   if(dist>1.32){
@@ -300,6 +307,7 @@ function reload(){if(!started||reloading||ammo===weaponStats[weaponType].mag||re
 function sendState(){if(mode!=='zombie'&&channel&&ready)channel.send({type:'broadcast',event:'fps-state',payload:{id:myId,team,pos:camera.position.toArray(),yaw,pitch,hp}});}
 function connect(){const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);channel=sb.channel('fps-'+room,{config:{presence:{key:myId},broadcast:{self:false}}});channel.on('presence',{event:'sync'},async()=>{const all=Object.values(channel.presenceState()).flat().sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));const idx=all.findIndex(p=>p.id===myId);team=idx%2;camera.position.set(team===0?-32:32,1.7,0);yaw=team===0?-Math.PI/2:Math.PI/2;camera.rotation.set(pitch,yaw,0,'YXZ');$('#teamText').textContent=team===0?'ĐỘI XANH':'ĐỘI ĐỎ';});channel.on('broadcast',{event:'fps-state'},({payload:p})=>{if(!p||p.id===myId)return;let o=remote.get(p.id);if(!o){o=makeEnemy(p.team===team?0x52b8e8:0xe56a5c);remote.set(p.id,o);}o.position.set(p.pos[0],0,p.pos[2]);o.rotation.y=p.yaw;o.team=p.team;});channel.on('broadcast',{event:'fps-hit'},({payload:p})=>{if(p?.target===myId){hp=Math.max(0,hp-p.damage);showDamage();audio('hit');if(hp<=0){combatNotice('BẠN ĐÃ BỊ HẠ');hp=100;camera.position.set(team===0?-32:32,1.7,0);}refreshHud();}});channel.on('broadcast',{event:'fps-shot'},({payload:p})=>{if(p?.id!==myId){for(let i=0;i<3;i++)addParticle(new THREE.Vector3(...p.pos),0xffd08a);}});channel.subscribe(async status=>{if(status==='SUBSCRIBED'){ready=true;await channel.track({id:myId,name:$('#playerName').value,joinedAt:Date.now()});$('#connection').textContent='ĐÃ KẾT NỐI';}});}
 function start(){mode=$('#modeSelect').value;room=($('#roomCode').value||'FPS01').toUpperCase();setArenaMap($('#mapSelect')?.value||0);started=true;hp=100;kills=0;clearZombieWave();clearRemotePlayers();if(channel){channel.unsubscribe();channel=null;ready=false;}if(bot.model)bot.model.visible=false;setText('connection',mode==='zombie'?'SOLO':mode==='1vBot'?'BOT':'ĐANG KẾT NỐI');$('#game').classList.toggle('survival-mode',mode==='zombie');$('#menu').classList.add('hidden');$('#game').classList.remove('hidden');if(mode==='zombie'){team=0;camera.position.set(0,1.7,0);yaw=0;const pool=Object.keys(weaponStats),gift=pool[Math.floor(Math.random()*pool.length)];chooseWeapon(gift,true);startZombieWave(1);}else{camera.position.set(-32,1.7,0);yaw=-Math.PI/2;if(mode!=='1vBot')connect();else{team=0;bot.pos.set(8,1,0);bot.hp=100;bot.alive=true;}}camera.rotation.set(pitch,yaw,0,'YXZ');refreshHud();renderer.domElement.requestPointerLock?.();}
+const mapSelect=$('#mapSelect');if(mapSelect){const mapInfo=[['KHU HUẤN LUYỆN','Đấu trường chiến thuật · Nhiều vị trí ẩn nấp'],['PHẾ TÍCH SA MẠC','Hành lang đá · Sân trong rộng'],['KHO CÔNG NGHIỆP','Container · Nhà kho · Bồn chứa'],['THÀNH PHỐ LOW-POLY','Đường phố · Nhà cao tầng · Xe bỏ lại']];const updateMapPreview=()=>{const info=mapInfo[Number(mapSelect.value)]||mapInfo[0];setText('mapPreviewTitle',info[0]);setText('mapPreviewDesc',info[1]);};mapSelect.addEventListener('change',updateMapPreview);updateMapPreview();}
 const startBtn=$('#startBtn'),adsBtn=$('#adsBtn'),fireBtn=$('#fireBtn'),reloadBtn=$('#reloadBtn'),exitBtn=$('#exitBtn');if(startBtn)startBtn.onclick=start;document.querySelectorAll('[data-weapon]').forEach(b=>b.addEventListener('click',()=>chooseWeapon(b.dataset.weapon)));if(adsBtn){adsBtn.addEventListener('pointerdown',e=>{e.preventDefault();ads=true;});adsBtn.addEventListener('pointerup',()=>ads=false);adsBtn.addEventListener('pointerleave',()=>ads=false);adsBtn.addEventListener('pointercancel',()=>ads=false);}if(fireBtn){fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;fireBtn.setPointerCapture?.(e.pointerId);shoot();});for(const ev of ['pointerup','pointercancel','pointerleave'])fireBtn.addEventListener(ev,()=>fireHeld=false);}
 if(reloadBtn)reloadBtn.onclick=reload;const jumpBtn=$('#jumpBtn');if(jumpBtn)jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jump();});
 const stick=$('#moveStick'),knob=$('#stickKnob');let stickId=null,stickRect=null;
