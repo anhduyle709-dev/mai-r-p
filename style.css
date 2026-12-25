@@ -95,3 +95,13 @@
  .fps-weapon-info{position:absolute;left:10px;top:54px;bottom:auto;max-width:148px;max-height:158px;overflow-y:auto;overscroll-behavior:contain}
  .fps-game.survival-mode .fps-top{flex-wrap:wrap;right:6px;max-width:calc(100% - 12px)}
 }
+
+/* Map picker and remaining-zombie counter */
+#mapSelect{width:100%;padding:10px 12px;margin-top:5px;background:#14232a;color:#fff;border:1px solid #d5b575;border-radius:8px;font-weight:800}
+#mapSelect option{background:#17262d;color:#fff}
+#mapName{color:#f2d59b;border-color:#d3a85d!important}
+@media(max-width:700px),(pointer:coarse){
+ #mapSelect{padding:8px 9px;font-size:13px}
+ #mapName{display:none!important}
+ .fps-game.survival-mode #zombiesText{color:#d8f5a3;border-color:#b7e878}
+}
