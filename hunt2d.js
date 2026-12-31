@@ -22,7 +22,7 @@ mada:{name:'MA DA',faction:'hunter',skills:['KÉO CHÂN','VỰC NƯỚC','BÓNG 
 quyrom:{name:'QUỶ RƠM',faction:'hunter',skills:['RƠM BAY','LỬA MA','HÓA HÌNH'],desc:'Quỷ Rơm tạo phân thân, đốt lối đi và đánh lạc hướng.',glyph:'🎃'},
 hoghi:{name:'KẺ GÁC MỘ',faction:'hunter',skills:['MÙ SƯƠNG','XÍCH ÂM','GỌI VONG'],desc:'Kẻ Gác Mộ gọi sương mù, xích bóng và truy đuổi mục tiêu.',glyph:'⚰'},
 holydem:{name:'HỒ LY ĐÊM',faction:'hunter',skills:['ẢO MỊ','HỒ HỎA','LƯỚT ĐÊM'],desc:'Hồ Ly tạo ảo ảnh, hồ hỏa và những cú lướt bất ngờ.',glyph:'🦊'}
-}let guardCharacter='deathguard',hunterCharacter='ongbabi',characterId='deathguard';
+};let guardCharacter='deathguard',hunterCharacter='ongbabi',characterId='deathguard';
 let sb=null,channel=null,connected=false,room='SAFE01',name='Người chơi',players=new Map(),hostId=null,mapId=0,match=null,role='guard',started=false,soloMode=false;
 let me={x:800,y:550,hp:100,captured:false,dir:0},npcHp=100,roundEnd=0,worldTime=0,lastSend=0,lastNpcHit=0,lastAction=0;
 let keys={},joy={x:0,y:0},lastFrame=0,cam={x:800,y:550},toastTimer=0,activeEffects=[],traps=[],captured=new Set();
