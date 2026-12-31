@@ -39,7 +39,7 @@ function update(dt){if(!started)return;const now=Date.now(),v=moveInput(),speed=
  for(const t of traps){if(t.expires<now)continue;if(role==='guard'&&!me.captured&&Math.hypot(me.x-t.x,me.y-t.y)<30){me.captured=true;channel?.send({type:'broadcast',event:'capture',payload:{id:uid}});setToast('BẠN DÍNH BẪY!');}}
  for(const p of activeEffects){if(p.expires<now)continue;if(p.kind==='flash'&&role==='hunter'&&Math.hypot(me.x-p.x,me.y-p.y)<170)dashUntil=0;}
  if(npcHp<=0){channel?.send({type:'broadcast',event:'match-end',payload:{winner:'hunter'}});started=false;}if(now>=roundEnd){channel?.send({type:'broadcast',event:'match-end',payload:{winner:'guards'}});started=false;}
- if(now>=match.startAt)started=true;
+
  if(channel&&connected&&now-lastSend>70){lastSend=now;channel.send({type:'broadcast',event:'player-state',payload:{id:uid,name,x:me.x,y:me.y,hp:me.hp,captured:me.captured,role}});}
  updateHud();updateSkillButtons();}
 function drawMap(){const m=maps[mapId];ctx.fillStyle=m.grass;ctx.fillRect(0,0,W,H);ctx.globalAlpha=.13;ctx.strokeStyle='#d5e1bd';ctx.lineWidth=1;for(let x=0;x<W;x+=54){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=54){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.globalAlpha=1;ctx.fillStyle=m.road;ctx.fillRect(0,260,W,62);ctx.fillRect(280,0,58,H);ctx.fillStyle='#d3c9a0';ctx.globalAlpha=.55;for(let x=0;x<W;x+=70)ctx.fillRect(x,289,35,3);ctx.globalAlpha=1;
