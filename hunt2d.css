@@ -35,3 +35,9 @@
 @keyframes portraitShine{0%,65%{transform:translateX(-55%)}100%{transform:translateX(55%)}}
 @keyframes resultBurst{50%{box-shadow:0 0 0 8px #fff3,0 0 45px #fff,0 0 90px #ffc85a}}
 @media(max-width:600px){.skillbar{right:10px;bottom:12px;gap:6px}.skill{width:60px;height:60px}.spin-card{width:82px;height:108px}.spin-card .portrait{width:62px;height:68px;font-size:38px}.spin-focus{width:98px;height:122px}}
+
+.player-health{position:absolute;top:62px;left:14px;width:min(220px,42vw);padding:9px 11px;border-radius:11px;background:#101827e8;border:1px solid #ffffff30;box-shadow:0 7px 22px #0007;backdrop-filter:blur(8px)}
+.health-head{display:flex;justify-content:space-between;gap:8px;color:#fff;font-size:10px;letter-spacing:.5px}.health-head span{color:#d8e5f0;font-variant-numeric:tabular-nums}
+.health-track{height:9px;margin-top:6px;background:#3a2630;border:1px solid #ffffff33;border-radius:20px;overflow:hidden}.health-track i{display:block;width:100%;height:100%;border-radius:20px;background:linear-gradient(90deg,#2dc979,#9cff9c);box-shadow:0 0 12px #52f69b;transition:width .18s}
+.health-team-note{margin-top:4px;font-size:8px;color:#b9c8d6}
+@media(max-width:600px){.player-health{top:54px;left:8px;width:150px;padding:7px 8px}.health-head{font-size:9px}.health-team-note{font-size:7px}}
