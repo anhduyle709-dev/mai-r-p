@@ -118,6 +118,7 @@ else if(cid==='thanhgiong'){ctx.beginPath();ctx.moveTo(15,-8);ctx.lineTo(28,18);
 else if(['kiemsi','tranquoc'].includes(cid)){ctx.beginPath();ctx.moveTo(15,-7);ctx.lineTo(27,18);ctx.stroke();ctx.beginPath();ctx.moveTo(10,-4);ctx.lineTo(19,-9);ctx.stroke();}
 else if(cid==='phapsubang'){ctx.strokeStyle='#9beaff';ctx.beginPath();ctx.moveTo(15,-6);ctx.lineTo(26,18);ctx.stroke();ctx.beginPath();ctx.arc(27,19,5,0,Math.PI*2);ctx.stroke();}
 else{ctx.strokeStyle=c[1];ctx.beginPath();ctx.moveTo(14,-5);ctx.lineTo(24,16);ctx.stroke();ctx.fillStyle=c[2];ctx.beginPath();ctx.arc(24,16,4,0,Math.PI*2);ctx.fill();}
+if(isMe&&Date.now()<dashUntil){ctx.save();ctx.globalAlpha=.72;ctx.strokeStyle=c[1];ctx.shadowColor=c[1];ctx.shadowBlur=22;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-8,8);ctx.lineTo(-34,24);ctx.moveTo(0,10);ctx.lineTo(-26,34);ctx.moveTo(8,8);ctx.lineTo(-18,40);ctx.stroke();ctx.restore();ctx.save();ctx.translate(0,-10);ctx.rotate(-.65);ctx.fillStyle=c[2];ctx.shadowColor=c[1];ctx.shadowBlur=20;ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(8,0);ctx.lineTo(0,22);ctx.lineTo(-8,0);ctx.closePath();ctx.fill();ctx.restore();}
 ctx.restore();
 // Character aura and nameplate
 ctx.save();ctx.globalAlpha=.28+.12*Math.sin(worldTime*5);ctx.strokeStyle=c[1];ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y+3,19,23,0,0,Math.PI*2);ctx.stroke();ctx.restore();
