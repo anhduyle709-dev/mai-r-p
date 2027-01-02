@@ -54,7 +54,7 @@ function move(p,dt){const left=p.id===1?'KeyA':'ArrowLeft',right=p.id===1?'KeyD'
 }
 function update(dt){if(state!=='fight')return;elapsed+=dt;roundTime-=dt;flash=Math.max(0,flash-dt*2.8);shake=Math.max(0,shake-dt*25);move(p1,dt);move(p2,dt);
  if(keys.has('KeyF')){if(!p1._held){attack(p1,110,10,.22,'OOF!');p1._held=true}}else p1._held=false;
- if(keys.has('KeyJ')){if(!p2._held){attack(p2,118,11,.24,'CAM HIT!');p2._held=true}}else p2._held=false;
+ if(keys.has('Digit1')){if(!p2._held){attack(p2,118,11,.24,'CAM HIT!');p2._held=true}}else p2._held=false;
  if(keys.has('KeyG')){if(!p1._g){skill(p1,0);p1._g=true}}else p1._g=false;
  if(keys.has('KeyH')){if(!p1._h){skill(p1,1);p1._h=true}}else p1._h=false;
  if(keys.has('Digit2')){if(!p2._two){skill(p2,1);p2._two=true}}else p2._two=false;
